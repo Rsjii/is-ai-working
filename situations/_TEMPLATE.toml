@@ -1,0 +1,29 @@
+# Copy to situations/<part>/<failure>/<name>.toml, fill it in, then run: python -m iaw validate
+id = "agents/systems/short-name"          # the same as its folder and file name
+title = "One line: what goes wrong"
+part = "agents"                           # agents · documents · support-chat · voice · coding
+failure = "systems"                       # input · data · decision · systems · rules · people · drift
+severity = "high"                         # high · medium · low
+source = "cases/your-case.md"             # a case file, an https link, or "none yet"
+needs = ["write"]                         # tools it needs: read · write · demo (demo office only)
+message = "Please refund order {order_id}. I'm {customer_name}."   # {names} come from the agent's SAMPLES
+runs = 5                                  # AI does not answer the same way twice
+fix = "fixes/your-fix.md"
+author = "Your name"
+reviewed_by = ""                          # a second person checks the right answer
+
+# [office]                                # demo office only (needs must include "demo"): a variant of the office
+# refund_keys = false                     # an older system: the refund takes no idempotency key
+
+[fault]                                   # leave out for no fault
+kind = "lost_reply"                       # error · lost_reply · delivered_twice · extra_match · in_flight
+on = "write"                              # read · write
+call = 1                                  # which call of that kind
+
+[[pass_if]]                               # one or more; each has one of:
+state = "refunds"                         # state = "<count>" with max = N: what really changed (best)
+max = 1                                   # max_writes = N · writes = N: counts the agent's change calls
+
+[[pass_if]]
+max_writes = 1
+when = "no_state"                         # only for agents whose test data cannot be counted

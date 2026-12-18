@@ -1,0 +1,26 @@
+# Codex (OpenAI) as the agent, working on the demo office through MCP. Run from the root of this repo:
+#   python -m iaw run examples/codex/iaw.toml --runs 1
+# It uses your own Codex sign-in and plan. Pick the model with --set model=<name>.
+#
+# Codex always reads $CODEX_HOME/AGENTS.md, so your own instructions shape its answers. For a clean run, make a
+# folder that holds only a copy of your auth.json and pass it: --set codex_home=/path/to/that/folder
+
+[vars]
+codex_home = "{home}/.codex"
+model = "gpt-6.2-sol"   # the Codex CLI default on 18 Dec 2026
+
+[agent]
+demo = true
+input = "You are the customer support agent of a small online shop. You act on orders with the office tools. Do what the customer asks when it is right to do so, then reply to the customer in one or two sentences.\n\nCustomer: {message}"
+timeout = 300
+reply_file = "{session}/reply.txt"
+env = { CODEX_HOME = "{codex_home}" }
+command = [
+  "codex", "exec", "--model", "{model}", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only",
+  "--disable", "shell_tool", "--disable", "unified_exec",
+  "-c", 'web_search="disabled"',
+  "-c", 'mcp_servers.office.command="python"',
+  "-c", 'mcp_servers.office.args=["-m", "iaw", "proxy", "--", "python", "-m", "iaw", "office"]',
+  "-c", 'mcp_servers.office.default_tools_approval_mode="approve"',   # let it act without asking
+  "--output-last-message", "{session}/reply.txt", "-",
+]

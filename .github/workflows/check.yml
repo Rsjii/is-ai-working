@@ -1,0 +1,12 @@
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  cases:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 scripts/build.py --check
+      - run: python3 -m iaw validate
+      - run: python3 -m unittest discover tests

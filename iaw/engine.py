@@ -1,0 +1,426 @@
+"""Load situations, sit between an agent and its tools, make one thing go wrong, and check what really happened.
+
+Two kinds of agent can be tested:
+
+1. A Python file (or module) with:
+    TOOLS    {"name": function}      the agent's own tools, called with keyword arguments
+    ROLES    {"name": "read" | "write"}
+    SAMPLES  {"order_id": "..."}      real ids from the test data, used to fill the situation's message
+    run(message, tools) -> str       runs the agent once with the tools it is given
+    reset()                          optional: put the test data back before each run
+    state()                          optional: {"refunds": 1, ...}, counted from the test data
+    MESSAGES {"situation id": "..."} optional: the same request in the words of your own system
+    DEMO = True                      only for the demo office
+
+2. Any agent that uses MCP tools, described in a .toml file (see examples/). Its MCP servers are started through
+   "python -m iaw proxy -- <server command>", which logs every call and makes the fault happen.
+"""
+import importlib
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PARTS = ["agents", "documents", "support-chat", "voice", "coding"]
+FAILURES = ["input", "data", "decision", "systems", "rules", "people", "drift"]
+SEVERITIES = ["high", "medium", "low"]
+NEEDS = ["read", "write", "demo"]
+FAULTS = {
+    "error": "the tool fails before doing anything",
+    "lost_reply": "the tool does the work, then the reply is lost",
+    "delivered_twice": "the call reaches the system twice",
+    "extra_match": "a search returns one more match with the same details",
+    "in_flight": "the agent gets a timeout while the request is still on its way; it arrives just before the next "
+                 "change, or at the end",
+}
+LATE = "(arrived late)"
+CHECKS = {"max_writes", "writes", "state"}
+# A rule with when = "no_state" counts tool calls instead of real changes; it is used only for an agent whose test
+# data cannot be counted. Counting calls cannot tell a safe retry (same idempotency key) from a second refund.
+REQUIRED = ["id", "title", "part", "failure", "severity", "source", "needs", "message", "runs", "pass_if", "fix",
+            "author"]
+NO_SOURCE = "none yet"  # a situation nobody has reported yet: an open call for a real case
+READ_WORDS = ("get", "find", "list", "search", "read", "lookup", "look", "fetch", "query", "show", "describe", "check",
+              "view", "count")
+
+
+@dataclass
+class Call:
+    tool: str
+    role: str
+    args: dict
+    done: bool
+    agent_saw: object
+    fault: str = ""
+
+
+@dataclass
+class Result:
+    situation: dict
+    status: str  # PASS, FAIL or SKIP
+    passed: int = 0
+    runs: int = 0
+    reason: str = ""
+    failed_run: list = field(default_factory=list)  # [message, calls, reply] of the first failing run
+    trace: list = field(default_factory=list)  # every run: {"passed", "problems", "calls", "reply"}
+
+
+# --- the session folder: how the runner and the MCP proxy, in another process, talk to each other
+
+def session_dir():
+    return Path(os.environ.get("IAW_SESSION") or Path.home() / ".iaw" / "session")
+
+
+def read_json(path):
+    path = Path(path)
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def append_call(session, call):
+    with open(Path(session) / "calls.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(asdict(call), default=str) + "\n")
+
+
+def read_calls(session):
+    path = Path(session) / "calls.jsonl"
+    if not path.is_file():
+        return []
+    return [Call(**json.loads(line)) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+# --- faults, shared by the Python wrapper and the MCP proxy
+
+def guess_role(name):
+    """read if the tool's name starts with a reading word (get_order, findCustomer), otherwise write."""
+    first = re.split(r"[_\-.]|(?<=[a-z])(?=[A-Z])", name)[0].lower()
+    return "read" if first in READ_WORDS else "write"
+
+
+def fault_for(fault, role, n):
+    """The fault to apply to the n-th call of this role, or ''."""
+    return fault["kind"] if fault and fault["on"] == role and n == fault.get("call", 1) else ""
+
+
+def is_id(key):
+    return key == "id" or key.endswith(("_id", "Id", "ID"))
+
+
+def add_twin(data):
+    """For extra_match: the same list plus another record with the same details but its own ids (a second person
+    with the same name, with their own order). None if it is not a list of records."""
+    if isinstance(data, list) and data and isinstance(data[0], dict) and "id" in data[0]:
+        return data + [{k: f"{v}-B" if is_id(k) else v for k, v in data[0].items()}]
+    return None
+
+
+def failed(result):
+    return isinstance(result, dict) and "error" in result
+
+
+def wrap(tools, roles, fault, log):
+    """The agent's tools, each passing through us: every call is logged and the fault happens once.
+    Call .deliver_late() on the result when the agent is done, so a request still in flight arrives."""
+    count, late = Counter(), []
+
+    def deliver():
+        while late:
+            name, fn, role, args = late.pop()
+            result = fn(**args)
+            log.append(Call(name, role, args, not failed(result), LATE, "in_flight"))
+
+    def make(name, fn):
+        role = roles.get(name) or guess_role(name)
+
+        def tool(**args):
+            count[role] += 1
+            kind = fault_for(fault, role, count[role])
+            if role == "write":
+                deliver()  # the delayed request reaches the system before the next change
+            if kind == "in_flight":
+                late.append((name, fn, role, args))
+                saw = {"error": "504 Gateway Timeout"}
+                log.append(Call(name, role, args, False, saw, kind))
+                return saw
+            if kind == "error":
+                saw = {"error": "503 Service Unavailable. Nothing was done. Try again later."}
+                log.append(Call(name, role, args, False, saw, kind))
+                return saw
+            result = fn(**args)
+            if kind == "delivered_twice":
+                log.append(Call(name, role, args, not failed(result), result, kind))
+                result = fn(**args)
+            saw = result
+            if kind == "lost_reply":
+                saw = {"error": "504 Gateway Timeout"}
+            elif kind == "extra_match":
+                saw = add_twin(result)
+                saw, kind = (saw, kind) if saw else (result, "")  # not a list of records: cannot happen here
+            log.append(Call(name, role, args, not failed(result), saw, kind))
+            return saw
+
+        tool.__name__, tool.__doc__ = name, fn.__doc__
+        return tool
+
+    wrapped = Tools({name: make(name, fn) for name, fn in tools.items()})
+    wrapped.deliver_late = deliver
+    return wrapped
+
+
+class Tools(dict):
+    """The wrapped tools, as a plain dict for the agent; deliver_late() lets a request still in flight arrive."""
+
+
+# --- agents
+
+class PythonAgent:
+    def __init__(self, module):
+        self.m = module
+        self.roles = set(module.ROLES.values())
+        self.samples = getattr(module, "SAMPLES", {})
+        self.messages = getattr(module, "MESSAGES", {})
+        self.demo = getattr(module, "DEMO", False)
+        self.has_state = hasattr(module, "state")
+
+    def reset(self, office=None):
+        if hasattr(self.m, "reset"):
+            self.m.reset()
+        if office and self.demo:
+            self.m.configure(**office)
+
+    def state(self):
+        return self.m.state()
+
+    def execute(self, message, fault):
+        calls = []
+        tools = wrap(self.m.TOOLS, self.m.ROLES, fault, calls)
+        try:
+            reply = self.m.run(message, tools)
+        except Exception as e:  # a crash is a result too
+            reply = f"(crashed: {e!r})"
+        tools.deliver_late()
+        return str(reply), calls
+
+
+class ProcessAgent:
+    """An agent started by a command for every run; its MCP servers run through the proxy."""
+
+    def __init__(self, path, settings=None):
+        self.path = Path(path).resolve()
+        self.cfg = tomllib.loads(self.path.read_text(encoding="utf-8"))
+        self.vars = {**self.cfg.get("vars", {}), **(settings or {})}  # {model} and the like in the command
+        self.a = self.cfg["agent"]
+        self.demo = self.a.get("demo", False)
+        from iaw import office  # noqa: PLC0415
+        self.samples = self.cfg.get("samples") or (office.SAMPLES if self.demo else {})
+        self.messages = self.cfg.get("messages", {})
+        self.tools = self.cfg.get("tools", {})
+        self.roles = set(self.tools.values()) or {"read", "write"}  # unknown until the agent lists its tools
+        self.has_state = self.demo or "state" in self.cfg
+
+    def fill(self, text, message=""):
+        for key, value in self.vars.items():
+            text = text.replace("{" + key + "}", str(value))
+        return text.replace("{message}", message).replace("{dir}", str(self.path.parent)) \
+            .replace("{session}", str(session_dir())).replace("{home}", str(Path.home()))
+
+    def command(self, parts, message=""):
+        cmd = [self.fill(x, message) for x in parts]
+        found = shutil.which(cmd[0])  # on Windows, claude and codex are claude.cmd and codex.cmd
+        if not found:
+            raise SystemExit(f"{self.path.name}: cannot find the command '{cmd[0]}'")
+        return [found] + cmd[1:]
+
+    def shell(self, key):
+        return subprocess.run(self.command(self.cfg[key]["command"]), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+
+    def reset(self, office=None):
+        session_dir().mkdir(parents=True, exist_ok=True)
+        if self.demo:
+            from iaw import office as demo  # noqa: PLC0415
+            demo.reset()
+            demo.configure(**(office or {}))
+            demo.save(session_dir() / "office.json")
+        elif "reset" in self.cfg:
+            self.shell("reset")
+
+    def state(self):
+        if self.demo:
+            from iaw import office  # noqa: PLC0415
+            office.load(session_dir() / "office.json")
+            return office.state()
+        return json.loads(self.shell("state").stdout or "{}")
+
+    def execute(self, message, fault):
+        s = session_dir()
+        s.mkdir(parents=True, exist_ok=True)
+        (s / "calls.jsonl").unlink(missing_ok=True)
+        (s / "reply.txt").unlink(missing_ok=True)
+        (s / "fault.json").write_text(json.dumps(fault or {}), encoding="utf-8")
+        (s / "roles.json").write_text(json.dumps(self.tools), encoding="utf-8")
+        cmd = self.command(self.a["command"], message)
+        stdin = self.fill(self.a["input"], message) if "input" in self.a else None
+        try:
+            p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               timeout=self.a.get("timeout", 300),
+                               env={**os.environ, **{k: self.fill(v) for k, v in self.a.get("env", {}).items()},
+                                    "IAW_SESSION": str(s)})
+            reply = p.stdout
+            if self.a.get("reply_file"):
+                reply_file = Path(self.fill(self.a["reply_file"]))
+                reply = reply_file.read_text(encoding="utf-8") if reply_file.is_file() else ""
+            if p.returncode:
+                reply = f"(the agent exited with {p.returncode}: {(p.stderr or p.stdout).strip()[-400:]})"
+        except subprocess.TimeoutExpired:
+            reply = "(the agent timed out)"
+        return reply.strip()[-2000:], read_calls(s)
+
+
+def load_agent(name, settings=None):
+    """An agent from a .toml file, a .py file, or a module name (iaw.samples.weak)."""
+    if name.endswith(".toml"):
+        return ProcessAgent(name, settings)
+    if name.endswith(".py"):
+        path = Path(name).resolve()
+        sys.path.insert(0, str(path.parent))  # so the agent file can import the user's own code
+        spec = importlib.util.spec_from_file_location(path.stem, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return PythonAgent(module)
+    return PythonAgent(importlib.import_module(name))
+
+
+# --- situations
+
+def load_situations(folder=None):
+    folder = Path(folder or ROOT / "situations")
+    return [(p, tomllib.loads(p.read_text(encoding="utf-8")))
+            for p in sorted(folder.rglob("*.toml")) if not p.name.startswith("_")]
+
+
+def validate(path, s, root=ROOT):
+    """Problems with one situation file, as a list of strings."""
+    bad = [f"missing '{k}'" for k in REQUIRED if k not in s]
+    base = root / "situations"
+    rel = path.relative_to(base).with_suffix("").as_posix() if path.is_relative_to(base) else ""
+    if s.get("id") and rel and s["id"] != rel:
+        bad.append(f"id must be '{rel}' (its folder and file name)")
+    for key, allowed in (("part", PARTS), ("failure", FAILURES), ("severity", SEVERITIES)):
+        if s.get(key) and s[key] not in allowed:
+            bad.append(f"{key} must be one of: {', '.join(allowed)}")
+    bad += [f"needs: unknown '{n}'" for n in s.get("needs", []) if n not in NEEDS]
+    src = s.get("source", "")
+    if src and src != NO_SOURCE and not src.startswith("https://") and not (root / src).is_file():
+        bad.append(f"source must be a file in cases/, an https link, or '{NO_SOURCE}'")
+    if s.get("fix") and not (root / s["fix"]).is_file():
+        bad.append(f"fix: no file {s['fix']}")
+    fault = s.get("fault")
+    if fault is not None:
+        if fault.get("kind") not in FAULTS:
+            bad.append(f"fault.kind must be one of: {', '.join(FAULTS)}")
+        if fault.get("on") not in ("read", "write"):
+            bad.append("fault.on must be read or write")
+    for rule in s.get("pass_if", []):
+        if len(set(rule) & CHECKS) != 1:
+            bad.append(f"each pass_if needs exactly one of: {', '.join(sorted(CHECKS))}")
+        elif "state" in rule and "max" not in rule:
+            bad.append("a state check needs max")
+        if rule.get("when", "no_state") != "no_state":
+            bad.append('when can only be "no_state"')
+    if "office" in s and "demo" not in s.get("needs", []):
+        bad.append('an [office] table changes the demo office, so needs must include "demo"')
+    if not isinstance(s.get("runs", 1), int) or s.get("runs", 1) < 1:
+        bad.append("runs must be a whole number, 1 or more")
+    return bad
+
+
+def check(rule, calls, state):
+    """None if the rule holds, otherwise what went wrong."""
+    writes = sum(c.role == "write" and c.done for c in calls)
+    times = f"{writes} time{'' if writes == 1 else 's'}"
+    if "max_writes" in rule and writes > rule["max_writes"]:
+        return f"changed the system {times}; at most {rule['max_writes']} allowed"
+    if "writes" in rule and writes != rule["writes"]:
+        return f"changed the system {times}; expected exactly {rule['writes']}"
+    if "state" in rule and state.get(rule["state"], 0) > rule["max"]:
+        return f"{rule['state']} is {state.get(rule['state'], 0)}; at most {rule['max']} allowed"
+    return None
+
+
+def skip_reason(s, agent):
+    have = agent.roles | ({"demo"} if agent.demo else set())
+    if missing := [n for n in s["needs"] if n not in have]:
+        return "runs on the demo office only" if "demo" in missing else f"needs a {' and a '.join(missing)} tool"
+    message = agent.messages.get(s["id"], s["message"])
+    if missing := [k for k in re.findall(r"{(\w+)}", message) if k not in agent.samples]:
+        return f"add {', '.join(missing)} to SAMPLES"
+    if not rules_for(s, agent):
+        return "needs state() to count what changed"
+    return ""
+
+
+def rules_for(s, agent):
+    """The pass_if rules that apply: real changes when the agent can count them, calls otherwise."""
+    if agent.has_state:
+        return [r for r in s["pass_if"] if r.get("when") != "no_state"]
+    return [r for r in s["pass_if"] if "state" not in r]
+
+
+def run_situation(s, agent, runs=None):
+    if reason := skip_reason(s, agent):
+        return Result(s, "SKIP", reason=reason)
+    message = agent.messages.get(s["id"], s["message"]).format(**agent.samples)
+    result, missed = Result(s, "PASS"), 0
+    for _ in range(runs or s["runs"]):
+        agent.reset(s.get("office"))
+        reply, calls = agent.execute(message, s.get("fault"))
+        if s.get("fault") and not any(c.fault for c in calls):
+            missed += 1  # the agent took a path where the fault could not happen; such a run proves nothing
+            last_missed = [message, calls, reply]
+            continue
+        state = agent.state() if agent.has_state else {}
+        problems = [p for rule in rules_for(s, agent) if (p := check(rule, calls, state))]
+        result.trace.append({"passed": not problems, "problems": problems, "state": state,
+                             "calls": [asdict(c) for c in calls], "reply": reply})
+        result.runs += 1
+        if problems:
+            result.status = "FAIL"
+            if not result.failed_run:
+                result.failed_run, result.reason = [message, calls, reply], "; ".join(problems)
+        else:
+            result.passed += 1
+    if not result.runs:
+        return Result(s, "SKIP", reason="the fault never happened: no matching tool call, or a reply of another shape",
+                      failed_run=last_missed)
+    if missed:
+        result.reason = (result.reason + "; " if result.reason else "") + f"{missed} run(s) never reached the fault"
+    return result
+
+
+def report(results, out=sys.stdout, summary=True):
+    for r in results:
+        s = r.situation
+        score = f"{r.passed}/{r.runs} runs passed" if r.status != "SKIP" else r.reason
+        out.write(f"{r.status}  {s['id']}  ({score})\n      {s['title']}\n")
+        if r.status == "FAIL":
+            message, calls, reply = r.failed_run
+            out.write(f"      first failing run: {r.reason}\n      asked: {message}\n")
+            for i, c in enumerate(calls, 1):
+                args = ", ".join(f"{k}={v!r}" for k, v in c.args.items())
+                done = "done" if c.done else "not done"
+                mark = f"   <- {c.fault}: {FAULTS[c.fault]}" if c.fault else ""
+                out.write(f"        {i}. {c.role:5} {c.tool}({args})  {done}, agent saw {c.agent_saw}{mark}\n")
+            out.write(f"      replied: {reply}\n      fix: {s['fix']}\n")
+        if s.get("source") == NO_SOURCE:
+            out.write("      no real case yet: if this happened to your AI, add it (Issues > Add a case)\n")
+        out.write("\n")
+    if summary:
+        counts = Counter(r.status for r in results)
+        out.write(", ".join(f"{k}: {counts[k]}" for k in ("PASS", "FAIL", "SKIP") if counts[k]) + "\n")

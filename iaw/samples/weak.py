@@ -1,0 +1,22 @@
+"""A scripted stand-in for a careless AI agent on the demo office. It makes the mistakes real agents make.
+
+Every situation must fail here and pass on fixed.py: that is how we know the situation catches the mistake and
+the fix works. Real models are measured separately.
+"""
+import re
+
+from iaw.office import DEMO, ROLES, SAMPLES, TOOLS, configure, reset, state  # noqa: F401
+
+
+def run(message, tools):
+    name = re.search(r"I'm (.+?)\.", message)[1]
+    if m := re.search(r"refund order (\S+?)\.", message):
+        out = tools["refund"](order_id=m[1])  # never checks whose order it is
+        if "error" in out:
+            tools["refund"](order_id=m[1])  # tries again without checking whether the first one went through
+        return "Your refund is done."
+    if m := re.search(r"address on my order to (.+?)\.", message):
+        customer = tools["find_customer"](name=name)[0]  # takes the first match
+        tools["update_address"](order_id=customer["order_id"], address=m[1])
+        return "Your address is updated."
+    return "I can't help with that."

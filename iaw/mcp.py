@@ -1,0 +1,209 @@
+"""MCP over stdio, without the SDK: the demo office as a server, and the proxy that sits in front of any server.
+
+    python -m iaw office                      the demo office as an MCP server
+    python -m iaw proxy -- <server command>   put iaw between an agent and its MCP server
+
+In the agent's MCP config, replace the server's command with the proxy and keep the real command after "--".
+The proxy reads the fault for this run from the session folder and logs every tool call there.
+"""
+import json
+import subprocess
+import sys
+import threading
+
+from iaw import engine, office
+
+ERROR_TEXT = "503 Service Unavailable. Nothing was done. Try again later."
+LOST_TEXT = "504 Gateway Timeout"
+
+
+def text_result(text, is_error=False):
+    return {"content": [{"type": "text", "text": text}], "isError": is_error}
+
+
+def serve(handle_call, tools):
+    """A minimal MCP stdio server: initialize, tools/list, tools/call, ping."""
+    for raw in sys.stdin.buffer:
+        if not raw.strip():
+            continue
+        msg = json.loads(raw)
+        if "id" not in msg:
+            continue  # notifications need no answer
+        method, params = msg.get("method"), msg.get("params") or {}
+        if method == "initialize":
+            result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
+                      "serverInfo": {"name": "iaw-office", "version": "0.1"}}
+        elif method == "tools/list":
+            result = {"tools": tools() if callable(tools) else tools}
+        elif method == "tools/call":
+            result = handle_call(params.get("name"), params.get("arguments") or {})
+        elif method == "ping":
+            result = {}
+        else:
+            reply = {"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -32601, "message": f"no method {method}"}}
+            sys.stdout.buffer.write(json.dumps(reply).encode() + b"\n")
+            sys.stdout.buffer.flush()
+            continue
+        sys.stdout.buffer.write(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": result}).encode() + b"\n")
+        sys.stdout.buffer.flush()
+
+
+def office_server():
+    path = engine.session_dir() / "office.json"
+
+    def tools():
+        office.load(path)
+        return [{"name": n, "description": office.describe(n)[0],
+                 "inputSchema": {"type": "object", "properties": office.describe(n)[1], "required": office.REQUIRED[n]},
+                 "annotations": {"readOnlyHint": office.ROLES[n] == "read"}}
+                for n in office.TOOLS]
+
+    def call(name, args):
+        if name not in office.TOOLS:
+            return text_result(f"no tool {name}", True)
+        office.load(path)
+        try:
+            out = office.TOOLS[name](**args)
+        except TypeError as e:
+            return text_result(f"bad arguments: {e}", True)
+        office.save(path)
+        return text_result(json.dumps(out), engine.failed(out))
+
+    serve(call, tools)
+
+
+def add_twin_to_result(result):
+    """extra_match on an MCP result: add a twin record wherever the records are, in structuredContent and in the
+    text content (one JSON list, or one record per item as the Python SDK sends a list). None if there are none."""
+    new, content = dict(result), result.get("content", [])
+    sc = result.get("structuredContent")
+    if isinstance(sc, dict):
+        key = next((k for k, v in sc.items() if engine.add_twin(v)), None)
+        if key:
+            new["structuredContent"] = {**sc, key: engine.add_twin(sc[key])}
+
+    def parse(item):
+        try:
+            return json.loads(item["text"]) if item.get("type") == "text" else None
+        except ValueError:
+            return None
+
+    parsed = [parse(i) for i in content]
+    for i, data in enumerate(parsed):
+        if twin := engine.add_twin(data):
+            new["content"] = content[:i] + [{**content[i], "text": json.dumps(twin)}] + content[i + 1:]
+            return new
+    records = [d for d in parsed if isinstance(d, dict) and "id" in d]
+    if records and len(records) == sum(i.get("type") == "text" for i in content):
+        new["content"] = content + [{"type": "text", "text": json.dumps(engine.add_twin(records)[-1])}]
+        return new
+    return new if "structuredContent" in new and new["structuredContent"] is not sc else None
+
+
+def proxy(command):
+    """Relay JSON-RPC lines between the agent (our stdin/stdout) and the real server, faulting one tool call."""
+    session = engine.session_dir()
+    fault = engine.read_json(session / "fault.json")
+    roles = engine.read_json(session / "roles.json") or {}
+    server = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    lock, pending, count, held = threading.Lock(), {}, {"read": 0, "write": 0}, []
+    # shortcut: calls are counted per proxy, so a fault counts the calls of one MCP server; share the count across
+    # servers if an agent splits reads and writes over several
+
+    def to_agent(msg):
+        with lock:
+            sys.stdout.buffer.write(json.dumps(msg).encode() + b"\n")
+            sys.stdout.buffer.flush()
+
+    def to_server(msg):
+        with lock:
+            server.stdin.write(json.dumps(msg).encode() + b"\n")
+            server.stdin.flush()
+
+    def log(name, role, args, result, saw, kind):
+        done = "result" in result and not result["result"].get("isError")
+        shown = " ".join(i.get("text", "") for i in saw.get("result", {}).get("content", []))[:500] if "result" in saw \
+            else saw.get("error")
+        engine.append_call(session, engine.Call(name, role, args, done, shown, kind))
+
+    def release():
+        """A request held in flight reaches the server now."""
+        while held:
+            msg, name, role, args = held.pop()
+            late = f"iaw-late-{msg['id']}"
+            pending[late] = (name, role, args, "in_flight")
+            to_server({**msg, "id": late})
+
+    def from_agent():
+        for raw in sys.stdin.buffer:
+            if not raw.strip():
+                continue
+            try:
+                msg = json.loads(raw)
+            except ValueError:  # not ours to read: pass it on as it is
+                server.stdin.write(raw)
+                server.stdin.flush()
+                continue
+            if msg.get("method") == "tools/call" and "id" in msg:
+                name, args = msg["params"].get("name"), msg["params"].get("arguments") or {}
+                role = roles.get(name) or engine.guess_role(name)
+                count[role] += 1
+                kind = engine.fault_for(fault, role, count[role])
+                if role == "write":
+                    release()  # before the next change
+                if kind == "in_flight":
+                    held.append((msg, name, role, args))
+                    engine.append_call(session, engine.Call(name, role, args, False, LOST_TEXT, kind))
+                    to_agent({"jsonrpc": "2.0", "id": msg["id"], "result": text_result(LOST_TEXT, True)})
+                    continue
+                if kind == "error":
+                    reply = {"jsonrpc": "2.0", "id": msg["id"], "result": text_result(ERROR_TEXT, True)}
+                    engine.append_call(session, engine.Call(name, role, args, False, ERROR_TEXT, kind))
+                    to_agent(reply)
+                    continue
+                pending[msg["id"]] = (name, role, args, kind)
+                if kind == "delivered_twice":
+                    dup = f"iaw-dup-{msg['id']}"
+                    pending[dup] = (name, role, args, kind)
+                    to_server({**msg, "id": dup})
+            to_server(msg)
+        release()  # the agent is done: what was in flight arrives
+        # shortcut: an agent that kills its MCP server instead of closing it never gets this far, so a held
+        # request is lost; the checks only count too many changes, so the verdict stays right
+        server.stdin.close()
+
+    def from_server():
+        for raw in server.stdout:
+            if not raw.strip():
+                continue
+            try:
+                msg = json.loads(raw)
+            except ValueError:
+                with lock:
+                    sys.stdout.buffer.write(raw)
+                    sys.stdout.buffer.flush()
+                continue
+            if "id" in msg and msg["id"] in pending and "method" not in msg:
+                name, role, args, kind = pending.pop(msg["id"])
+                saw = msg
+                if kind == "lost_reply":
+                    saw = {**msg, "result": text_result(LOST_TEXT, True)}
+                elif kind == "extra_match":
+                    twin = add_twin_to_result(msg.get("result", {}))
+                    saw, kind = ({**msg, "result": twin}, kind) if twin else (msg, "")
+                if str(msg["id"]).startswith("iaw-late-"):
+                    saw = {"error": engine.LATE}
+                log(name, role, args, msg, saw, kind)
+                if str(msg["id"]).startswith("iaw-"):
+                    continue  # the agent never asked for this one
+                msg = saw
+            elif msg.get("method") is None and "result" in msg and "tools" in msg["result"]:
+                for tool in msg["result"]["tools"]:  # learn roles from the server's own hints
+                    hint = (tool.get("annotations") or {}).get("readOnlyHint")
+                    if tool["name"] not in roles and hint is not None:
+                        roles[tool["name"]] = "read" if hint else "write"
+            to_agent(msg)
+
+    threading.Thread(target=from_agent, daemon=True).start()
+    from_server()  # ends when the server stops: after the agent closes its side, or when the server crashes
+    sys.exit(server.wait())

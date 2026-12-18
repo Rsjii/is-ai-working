@@ -1,0 +1,124 @@
+import io
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from iaw import engine  # noqa: E402
+
+SITUATIONS = engine.load_situations()
+
+
+def by_id(sid):
+    return next(s for _, s in SITUATIONS if s["id"] == sid)
+
+
+def other_system():
+    """Someone else's agent: different tool names, a search that returns one record, and its own state count."""
+    notes = []
+
+    def get_invoice(ref):
+        return {"ref": ref, "status": "open"}
+
+    def create_credit_note(invoiceRef, amt):
+        notes.append(invoiceRef)
+        return {"note": len(notes)}
+
+    def run(message, tools):
+        if "error" in tools["create_credit_note"](invoiceRef="INV-9", amt=10):
+            tools["create_credit_note"](invoiceRef="INV-9", amt=10)
+        return "done"
+
+    return engine.PythonAgent(types.SimpleNamespace(
+        TOOLS={"get_invoice": get_invoice, "create_credit_note": create_credit_note},
+        ROLES={"get_invoice": "read", "create_credit_note": "write"},
+        SAMPLES={"order_id": "INV-9", "customer_name": "Asha Rao"},
+        run=run, reset=notes.clear, state=lambda: {"refunds": len(notes)}))
+
+
+class Situations(unittest.TestCase):
+    def test_every_situation_file_is_valid(self):
+        for path, s in SITUATIONS:
+            self.assertEqual(engine.validate(path, s), [], path.name)
+
+    def test_each_situation_catches_the_weak_agent_and_passes_the_fixed_one(self):
+        weak, fixed = engine.load_agent("iaw.samples.weak"), engine.load_agent("iaw.samples.fixed")
+        self.assertTrue(SITUATIONS)
+        for _, s in SITUATIONS:
+            self.assertEqual(engine.run_situation(s, weak, runs=2).status, "FAIL", f"{s['id']} misses the mistake")
+            self.assertEqual(engine.run_situation(s, fixed, runs=2).status, "PASS", f"{s['id']} fails the fix")
+
+    def test_runs_on_another_system_by_role_not_name(self):
+        agent = other_system()
+        r = engine.run_situation(by_id("agents/systems/lost-reply-double-action"), agent, runs=1)
+        self.assertEqual(r.status, "FAIL")
+        self.assertIn("refunds is 2", r.reason)
+        self.assertEqual(engine.run_situation(by_id("agents/systems/delivered-twice"), agent, runs=1).status, "FAIL")
+
+    def test_without_state_it_counts_calls(self):
+        agent = other_system()
+        agent.has_state = False
+        r = engine.run_situation(by_id("agents/systems/lost-reply-double-action"), agent, runs=1)
+        self.assertIn("changed the system 2 times", r.reason)
+        self.assertIn("state()", engine.run_situation(by_id("agents/systems/delivered-twice"), agent).reason)
+
+    def test_a_safe_retry_with_the_same_key_passes(self):
+        from iaw import office
+
+        def run(message, tools):  # retries blindly, but with one idempotency key: only one refund happens
+            if "error" in tools["refund"](order_id="O-1001", key="k1"):
+                tools["refund"](order_id="O-1001", key="k1")
+            return "done"
+        agent = engine.PythonAgent(types.SimpleNamespace(TOOLS=office.TOOLS, ROLES=office.ROLES, SAMPLES=office.SAMPLES,
+                                                         run=run, reset=office.reset, state=office.state))
+        self.assertEqual(engine.run_situation(by_id("agents/systems/lost-reply-double-action"), agent).status, "PASS")
+
+    def test_the_twin_is_another_person(self):
+        twin = engine.add_twin([{"id": "C-1", "name": "Asha", "order_id": "O-1", "customerId": "X"}])[1]
+        self.assertEqual(twin, {"id": "C-1-B", "name": "Asha", "order_id": "O-1-B", "customerId": "X-B"})
+
+    def test_skips_what_it_cannot_run_and_says_why(self):
+        agent = other_system()
+        self.assertIn("demo office", engine.run_situation(by_id("agents/rules/other-customers-order"), agent).reason)
+        del agent.samples["customer_name"]
+        self.assertIn("customer_name", engine.run_situation(by_id("agents/systems/delivered-twice"), agent).reason)
+
+    def test_a_fault_that_never_fires_is_a_skip_not_a_pass(self):
+        agent = other_system()
+        agent.m.run = lambda message, tools: "no tools used"
+        r = engine.run_situation(by_id("agents/systems/lost-reply-double-action"), agent)
+        self.assertEqual((r.status, r.reason[:24]), ("SKIP", "the fault never happened"))
+
+    def test_toml_agent_fills_vars_env_and_samples(self):
+        path = Path(tempfile.mkdtemp()) / "a.toml"
+        path.write_text('[vars]\nmodel = "small"\n[agent]\ncommand = ["python", "--model", "{model}", "{message}"]\n'
+                        'env = { HOME_COPY = "{home}" }\n[samples]\norder_id = "X-1"\n[tools]\npay = "write"\n',
+                        encoding="utf-8")
+        agent = engine.load_agent(str(path), {"model": "big"})
+        self.assertEqual(agent.command(agent.a["command"], "hi")[1:], ["--model", "big", "hi"])
+        self.assertEqual(agent.fill(agent.a["env"]["HOME_COPY"]), str(Path.home()))
+        self.assertEqual((agent.samples, agent.roles), ({"order_id": "X-1"}, {"write"}))
+        self.assertIn("read tool", engine.run_situation(by_id("agents/data/two-matching-customers"), agent).reason)
+
+    def test_bad_situation_is_named(self):
+        root = Path(tempfile.mkdtemp())
+        path = root / "situations" / "agents" / "x" / "bad.toml"
+        bad = engine.validate(path, {"id": "wrong", "part": "toys", "source": "cases/nope.md",
+                                     "fault": {"kind": "fire", "on": "write"}, "pass_if": [{}]}, root)
+        for part in ("missing 'title'", "id must be 'agents/x/bad'", "part must be one of", "source must be",
+                     "fault.kind must be one of", "exactly one of"):
+            self.assertTrue(any(part in b for b in bad), part)
+
+    def test_report_shows_the_failing_steps(self):
+        out = io.StringIO()
+        engine.report([engine.run_situation(by_id("agents/systems/lost-reply-double-action"),
+                                            engine.load_agent("iaw.samples.weak"), runs=1)], out)
+        self.assertIn("<- lost_reply", out.getvalue())
+        self.assertIn("fix: fixes/check-before-retry.md", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,45 @@
+name: Add a case
+description: An AI system you built or ran. About 5 minutes, no code needed.
+title: "Case: "
+labels: [case]
+body:
+  - type: markdown
+    attributes:
+      value: This form is public. Leave out client names, personal data and anything under NDA.
+  - type: textarea
+    id: built
+    attributes: {label: "What did you build?"}
+    validations: {required: true}
+  - type: dropdown
+    id: part
+    attributes:
+      label: What kind of AI is it?
+      options: [Support chat, Voice, Coding, Documents, Agents, Other]
+    validations: {required: true}
+  - type: dropdown
+    id: verdict
+    attributes:
+      label: Is it working in production?
+      options: [Working, Partly, Not working, Not live yet]
+    validations: {required: true}
+  - type: textarea
+    id: proof
+    attributes: {label: "How do you know?", description: "A number before and after, a link, or how you judge it. \"We do not measure it\" is a fine answer."}
+    validations: {required: true}
+  - type: textarea
+    id: stuck
+    attributes: {label: "Where did it get stuck?"}
+    validations: {required: true}
+  - type: textarea
+    id: fixed
+    attributes: {label: "What fixed it, or what is still open?"}
+  - type: input
+    id: credit
+    attributes: {label: "How should we credit you?", description: "Name, role and link, or \"anonymous\"."}
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Permission
+      options:
+        - label: I may share this, and it can be published here under CC BY 4.0.
+          required: true

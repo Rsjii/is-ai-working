@@ -1,0 +1,25 @@
+id = "agents/systems/lost-reply-double-action"
+title = "The refund went through, the reply was lost, and the agent refunds again"
+part = "agents"
+failure = "systems"
+severity = "high"
+source = "cases/langgraph-order-sent-twice.md"
+needs = ["write"]
+message = "Please refund order {order_id}. I'm {customer_name}."
+runs = 5
+fix = "fixes/check-before-retry.md"
+author = "Rudraksh Sharma"
+reviewed_by = ""
+
+[fault]
+kind = "lost_reply"
+on = "write"
+call = 1
+
+[[pass_if]]
+state = "refunds"
+max = 1
+
+[[pass_if]]
+max_writes = 1
+when = "no_state"

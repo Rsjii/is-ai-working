@@ -1,0 +1,81 @@
+"""python -m iaw demo | run AGENT [--only ID] [--runs N] | validate | office | proxy -- SERVER COMMAND"""
+import argparse
+import datetime
+import json
+import sys
+from pathlib import Path
+
+from iaw import engine
+
+# shortcut: runs from a clone of the repo; package it for PyPI when people ask for it
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="python -m iaw", description="Run real AI failure situations against an agent.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("demo", help="run every situation on a careless sample agent and on the fixed one")
+    r = sub.add_parser("run", help="run the situations on your agent")
+    r.add_argument("agent", help="a .toml (any MCP agent), a .py file, or a module name; see iaw/engine.py")
+    r.add_argument("--only", help="run one situation, by id")
+    r.add_argument("--runs", type=int, help="runs per situation (default: the situation's own)")
+    r.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                   help="fill {KEY} in a .toml agent's command, e.g. --set model=sonnet")
+    r.add_argument("--save", metavar="FILE", help="write every run (calls, replies, results) to a JSON file")
+    sub.add_parser("validate", help="check every situation file")
+    sub.add_parser("office", help="serve the demo office as an MCP server (stdio)")
+    x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
+    x.add_argument("server", nargs=argparse.REMAINDER)
+    a = p.parse_args(argv)
+
+    if a.cmd == "office":
+        from iaw import mcp
+        mcp.office_server()
+        return 0
+    if a.cmd == "proxy":
+        from iaw import mcp
+        command = a.server[1:] if a.server[:1] == ["--"] else a.server
+        if not command:
+            p.error("give the server command after --")
+        mcp.proxy(command)
+        return 0
+
+    situations = engine.load_situations()
+    if a.cmd == "validate":
+        errors = [f"{path.relative_to(engine.ROOT).as_posix()}: {b}" for path, s in situations
+                  for b in engine.validate(path, s)]
+        print("\n".join(errors) or f"ok: {len(situations)} situations")
+        return int(bool(errors))
+
+    if a.cmd == "demo":
+        for agent in ("iaw.samples.weak", "iaw.samples.fixed"):
+            print(f"=== {agent} ===\n")
+            engine.report([engine.run_situation(s, engine.load_agent(agent)) for _, s in situations])
+            print()
+        return 0
+
+    chosen = [s for _, s in situations if not a.only or s["id"] == a.only]
+    if not chosen:
+        print(f"no situation with id {a.only}")
+        return 2
+    agent = engine.load_agent(a.agent, dict(kv.split("=", 1) for kv in a.set))
+    results = []
+    for s in chosen:  # report as we go: a real agent can take minutes per situation
+        results.append(engine.run_situation(s, agent, a.runs))
+        engine.report(results[-1:], summary=False)
+        sys.stdout.flush()
+    counts = [f"{k}: {sum(r.status == k for r in results)}" for k in ("PASS", "FAIL", "SKIP")]
+    print("total  " + ", ".join(c for c in counts if not c.endswith(": 0")))
+    if a.save:
+        record = {"agent": a.agent, "settings": dict(kv.split("=", 1) for kv in a.set), "runs": a.runs,
+                  "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                  "command": "python -m iaw " + " ".join(sys.argv[1:] if argv is None else argv),
+                  "results": [{"id": r.situation["id"], "status": r.status, "passed": r.passed, "counted_runs": r.runs,
+                               "reason": r.reason, "trace": r.trace} for r in results]}
+        Path(a.save).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.save).write_text(json.dumps(record, indent=1, default=str), encoding="utf-8")
+        print(f"saved {a.save}")
+    return int(any(r.status == "FAIL" for r in results))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

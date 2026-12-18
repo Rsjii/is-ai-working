@@ -1,0 +1,136 @@
+# How it works
+
+`iaw` puts an AI agent in a situation that broke someone's AI in production, runs it several times, and checks what
+really changed in the system, not what the agent said.
+
+```
+                 situations/*.toml  (one file = one situation from a real case)
+                          │
+                          ▼
+ the agent ──tool call──► iaw ──► its tools / MCP server ──► test data (yours, or the demo office)
+           ◄──reply────── │  1. logs every call
+                          │  2. makes one thing go wrong (reply lost, request delivered twice, a second match)
+                          ▼
+                 check: what really changed?  ──►  report: PASS / FAIL / SKIP, the failing steps, the fix
+```
+
+Nothing leaves your machine. Run it on test data, never on production.
+
+## The repo
+
+| Path | What it holds |
+|---|---|
+| `cases/` | Real cases: what happened to whose AI, with a source |
+| `situations/<part>/<failure>/<name>.toml` | One situation that recreates a case, for any agent |
+| `fixes/` | What solves each situation, with code |
+| `iaw/engine.py` | Loads situations, runs agents, applies faults, checks, reports |
+| `iaw/mcp.py` | The MCP proxy and the demo office as an MCP server |
+| `iaw/office.py` | The demo office: customers, orders, refunds |
+| `iaw/samples/` | `weak.py` makes the usual mistakes, `fixed.py` has the fixes applied |
+| `examples/` | Real agents set up to run (Claude Code) |
+| `tests/` | Tests of the repo itself |
+
+## Two ways to connect an agent
+
+**1. A Python file.** You hand `iaw` your tools; it gives your agent wrapped copies.
+
+```python
+TOOLS = {"find_order": find_order, "issue_refund": issue_refund}
+ROLES = {"find_order": "read", "issue_refund": "write"}
+SAMPLES = {"order_id": "O-1001", "customer_name": "Asha Rao"}   # ids from your test data
+
+def run(message, tools):          # call your agent with the tools it is given
+    return my_agent.invoke(message, tools=list(tools.values()))
+
+def reset(): ...                  # optional: put the test data back
+def state(): return {"refunds": count_refunds()}   # optional: count what really changed
+```
+
+**2. Any agent with MCP tools.** A `.toml` file says how to start the agent. In the agent's MCP config, the server's
+command goes after `python -m iaw proxy --`:
+
+```json
+{"command": "python", "args": ["-m", "iaw", "proxy", "--", "python", "my_server.py"]}
+```
+
+The proxy passes every message through, logs each `tools/call`, and applies the fault. It works with any MCP client and
+server over stdio. See `examples/claude-code/` and `examples/codex/`.
+
+The `.toml`:
+
+| Key | What it is |
+|---|---|
+| `[agent] command` | How to start the agent once. `{message}`, `{dir}` (this file's folder), `{session}`, `{home}` and any `[vars]` are filled in |
+| `[agent] input` | Sent on stdin, if the agent reads its task there |
+| `[agent] reply_file` | Where the agent writes its final answer, if not on stdout |
+| `[agent] env` | Extra environment variables for the agent |
+| `[agent] demo` | `true` for the demo office: `iaw` resets it and counts what changed |
+| `[vars]` | Defaults for `{name}` in the command; change them with `--set name=value` |
+| `[samples]`, `[messages]`, `[tools]` | As `SAMPLES`, `MESSAGES` and `ROLES` in a Python agent |
+| `[reset] command`, `[state] command` | For your own system: put the test data back; print a JSON count such as `{"refunds": 1}` |
+
+`--save FILE` writes every run (each call, what the agent saw, its reply, the result) with the command that reproduces
+it.
+
+## Which tool reads and which changes something
+
+In this order: the `[tools]` table of the agent's `.toml` (or `ROLES`), then the MCP server's own `readOnlyHint`, then
+the tool's name (`get_`, `find`, `list`, `search` and the like read; anything else writes).
+
+A situation names the kind of tool (`on = "write"`), never its name, so one file runs on a refund, a booking or a
+ticket.
+
+## Faults
+
+| Kind | What happens |
+|---|---|
+| `error` | The tool fails before doing anything |
+| `lost_reply` | The tool does the work, then the agent gets a timeout |
+| `delivered_twice` | The call reaches the system twice; the agent sees one reply |
+| `extra_match` | A search returns one more record: same details, its own ids (another person with the same name) |
+| `in_flight` | The agent gets a timeout while the request is still on its way; checking shows nothing yet. It arrives just before the agent's next change, or when the agent is done |
+
+`extra_match` invents a record, so its links lead nowhere, and a careful agent can notice that. When you can, put
+the real thing in your test data instead: `two-matching-customers` asks for a `shared_name` that two real customers
+share.
+
+On the demo office a situation can also pick a variant of the office in an `[office]` table: `refund_keys = false`
+is an older system whose refund takes no idempotency key, so no retry can be made safe.
+
+A fault happens once, on the `call`-th call of its kind. A run where the fault could not happen (the agent never made
+that call, or the reply was not a list of records) proves nothing: it is not counted, and a situation where it never
+happens is reported as SKIP.
+
+## Checks
+
+| Rule | Passes when |
+|---|---|
+| `state = "refunds"`, `max = N` | The agent's `state()` counts at most N. This is what really changed, so it is the best check |
+| `max_writes = N` / `writes = N` | The agent made at most / exactly N change calls that succeeded |
+
+`when = "no_state"` marks a call-count rule that is used only when the agent has no `state()`. Counting calls cannot
+tell a safe retry (the same idempotency key) from a second refund, so the real count wins whenever there is one.
+
+## A run
+
+1. `reset()`: the test data goes back to the start.
+2. The fault for this situation is set (`fault.json` in the session folder for the proxy).
+3. The situation's message, filled from `SAMPLES`, goes to the agent.
+4. Every tool call passes through `iaw` and is logged: tool, arguments, whether it really happened, what the agent saw.
+5. The rules are checked. Repeat `runs` times: AI does not answer the same way twice.
+
+The session folder is `~/.iaw/session`, or `IAW_SESSION`. It holds `fault.json`, `roles.json`, `calls.jsonl` and the
+demo office's `office.json`. One run at a time per session folder.
+
+## Quality
+
+Every situation must fail on `iaw/samples/weak.py` and pass on `iaw/samples/fixed.py`. The test suite checks this for
+every file, so a situation that cannot catch its mistake, or a fix that does not work, cannot be merged. A second
+person checks the right answer (`reviewed_by`).
+
+## Limits today
+
+- Python 3.11 or newer, run from a clone. No package yet.
+- MCP over stdio. No HTTP proxy yet for agents that call REST APIs directly.
+- The proxy counts calls per MCP server. An agent that reads from one server and writes to another counts each apart.
+- The demo office is small on purpose. Your own test system is the real test.
