@@ -79,6 +79,35 @@ class Proxy(unittest.TestCase):
         self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
         self.assertEqual(r.failed_run[2], "Your refund is done.")
 
+    def test_an_agent_whose_tools_skip_the_proxy_is_never_judged(self):
+        """The wiring check: an agent that ran without its MCP server going through the proxy in this session is a
+        SKIP with the reason, never a PASS on an empty count."""
+        saved = dict(os.environ)
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(saved)))
+        os.environ.update(IAW_SESSION=str(self.session), PYTHONPATH=str(ROOT))
+        toml = self.session / "agent.toml"
+        toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\n'
+                        f'command = ["{Path(sys.executable).as_posix()}", "-c", "print(\'Your refund is done.\')"]\n',
+                        encoding="utf-8")
+        s = next(s for _, s in engine.load_situations() if s["code"] == "IAW-0010")
+        r = engine.run_situation(s, engine.load_agent(str(toml)), 1)
+        self.assertEqual(r.status, "SKIP")
+        self.assertIn("--session", r.reason)
+
+    def test_proxy_session_flag_sets_the_folder_for_proxy_and_server(self):
+        other = Path(tempfile.mkdtemp())
+        msgs = [{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}},
+                {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "refund",
+                                                                             "arguments": {"order_id": "O-1001"}}}]
+        env = {k: v for k, v in self.env.items() if k != "IAW_SESSION"}
+        p = subprocess.run([sys.executable, "-m", "iaw", "proxy", "--session", str(other), "--", sys.executable, "-m",
+                            "iaw", "office"], input="\n".join(json.dumps(m) for m in msgs) + "\n",
+                           capture_output=True, text=True, env=env, cwd=ROOT, timeout=60)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue((other / engine.PROXY_MARK).is_file())
+        self.assertEqual(len(engine.read_calls(other)), 1)
+        self.assertEqual(len(json.loads((other / "office.json").read_text(encoding="utf-8"))["refunds"]), 1)
+
     def test_a_conversation_keeps_the_system_and_every_call_across_turns(self):
         saved = dict(os.environ)
         self.addCleanup(lambda: (os.environ.clear(), os.environ.update(saved)))

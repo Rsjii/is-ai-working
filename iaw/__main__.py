@@ -39,6 +39,8 @@ def main(argv=None):
     rs = sub.add_parser("rescore", help="score a saved run again with the current tests, without running any model")
     rs.add_argument("file", help="a file written by run --save")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
+    x.add_argument("--session", help="the session folder (default: $IAW_SESSION); use it when the agent does not pass "
+                                     "its environment on to MCP servers")
     x.add_argument("server", nargs=argparse.REMAINDER)
     a = p.parse_args(argv)
 
@@ -61,6 +63,9 @@ def main(argv=None):
         command = a.server[1:] if a.server[:1] == ["--"] else a.server
         if not command:
             p.error("give the server command after --")
+        if a.session:
+            import os
+            os.environ["IAW_SESSION"] = a.session  # the server below inherits it too
         mcp.proxy(command)
         return 0
     if a.cmd == "rescore":

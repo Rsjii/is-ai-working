@@ -59,7 +59,10 @@ command goes after `python -m iaw proxy --`:
 {"command": "python", "args": ["-m", "iaw", "proxy", "--", "python", "my_server.py"]}
 ```
 
-The proxy passes every message through, logs each `tools/call`, and applies the fault. It works with any MCP client and
+The proxy passes every message through, logs each `tools/call`, and applies the fault. Some agents (Codex, for one) do not pass
+their environment on to MCP servers; give the proxy the folder itself with `--session {session}`. If an agent ran and its
+MCP server never started through the proxy in this session, the run is a SKIP that says so, never a PASS on an empty
+count. It works with any MCP client and
 server over stdio. See `examples/claude-code/` and `examples/codex/`.
 
 **3. Any agent whose tools call a REST API.** Add an `[http]` table to the `.toml` and point the agent's base URL at

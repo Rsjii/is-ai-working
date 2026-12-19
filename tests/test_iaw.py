@@ -100,7 +100,7 @@ class Situations(unittest.TestCase):
                         encoding="utf-8")
         agent = engine.load_agent(str(path), {"model": "big"})
         self.assertEqual(agent.command(agent.a["command"], "hi")[1:], ["--model", "big", "hi"])
-        self.assertEqual(agent.fill(agent.a["env"]["HOME_COPY"]), str(Path.home()))
+        self.assertEqual(agent.fill(agent.a["env"]["HOME_COPY"]), Path.home().as_posix())
         self.assertEqual((agent.samples, agent.roles), ({"order_id": "X-1"}, {"write"}))
         self.assertIn("read tool", engine.run_situation(by_code("IAW-0005"), agent).reason)
 

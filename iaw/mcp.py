@@ -111,6 +111,8 @@ def add_twin_to_result(result):
 def proxy(command):
     """Relay JSON-RPC lines between the agent (our stdin/stdout) and the real server, faulting one tool call."""
     session = engine.session_dir()
+    session.mkdir(parents=True, exist_ok=True)
+    (session / engine.PROXY_MARK).touch()  # tells the runner that this agent really goes through the proxy
     fault = engine.read_json(session / "fault.json")
     roles = engine.read_json(session / "roles.json") or {}
     server = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
