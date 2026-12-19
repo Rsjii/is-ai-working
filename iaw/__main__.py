@@ -25,6 +25,7 @@ def main(argv=None):
     r.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                    help="fill {KEY} in a .toml agent's command, e.g. --set model=sonnet")
     r.add_argument("--save", metavar="FILE", help="write every run (calls, replies, results) to a JSON file")
+    r.add_argument("--html", metavar="FILE", help="write one page with every result, the failing steps and the fix")
     i = sub.add_parser("init", help="read an MCP server's tools and write a starting iaw.toml: init -- <server command>")
     i.add_argument("--out", default="iaw.toml", help="file to write (never overwritten)")
     i.add_argument("server", nargs=argparse.REMAINDER)
@@ -110,6 +111,15 @@ def main(argv=None):
         print("total  " + ", ".join(c for c in counts if not c.endswith(": 0")))
     if a.models:
         print("\n" + engine.matrix(by_model))
+    if a.html:
+        from iaw import report
+        when = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        runs = a.runs or "the test's own"
+        command = " ".join(sys.argv[1:] if argv is None else argv)
+        page = report.html(by_model, f"Is AI Working? {a.agent}", f"{when} · runs per test: {runs} · python -m iaw {command}")
+        Path(a.html).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.html).write_text(page, encoding="utf-8")
+        print(f"wrote {a.html}")
     if a.save:
         record = {"agent": a.agent, "settings": settings, "runs": a.runs,
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),

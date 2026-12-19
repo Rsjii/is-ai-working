@@ -105,7 +105,8 @@ The `.toml`:
 
 `--save FILE` writes every run (each call, what the agent saw, its reply, the result) with the command that reproduces
 it. `--models a,b,c` runs the same situations once per model (it fills `{model}`) and prints one table, a column per
-model. `--only` takes an id or a code.
+model. `--only` takes an id or a code. `--html FILE` writes one self-contained page (no scripts): the table of
+results, then for each failing test the request, every step, the reply, the fix and the source.
 
 Every test has a `code` (`IAW-0001`): its public name, given once and never reused. `validate` refuses a code
 that is malformed or already taken.

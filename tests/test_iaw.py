@@ -137,6 +137,18 @@ class Situations(unittest.TestCase):
         self.assertTrue(any("goes in situations/" in b for b in bad))
         self.assertIn("the author cannot review their own test", bad)
 
+    def test_html_report_shows_results_steps_and_fix(self):
+        from iaw import report
+        s = by_code("IAW-0001")
+        page = report.html({"weak": [engine.run_situation(s, engine.load_agent("iaw.samples.weak"), runs=1)],
+                            "fixed": [engine.run_situation(s, engine.load_agent("iaw.samples.fixed"), runs=1)]},
+                           "t <x>", "meta")
+        self.assertIn("t &lt;x&gt;", page)  # escaped
+        self.assertIn('<span class="FAIL">FAIL</span> 0/1', page)
+        self.assertIn('<span class="PASS">PASS</span> 1/1', page)
+        self.assertIn("lost_reply", page)
+        self.assertIn("fixes/check-before-retry.md", page)
+
     def test_find_by_id_or_code(self):
         self.assertEqual(engine.find(SITUATIONS, "IAW-0001"), engine.find(SITUATIONS, "agents/duplicate-action/lost-reply-double-action"))
         self.assertEqual(engine.find(SITUATIONS, "IAW-9999"), [])

@@ -38,6 +38,7 @@ python -m iaw run iaw.toml                          # after you fill in how to s
 python -m iaw run iaw.toml --profile money          # a named set: quick, money, high (profiles/)
 python -m iaw run iaw.toml --only IAW-0003          # one test
 python -m iaw run iaw.toml --models haiku,sonnet    # the same tests on several models, one table
+python -m iaw run iaw.toml --html report.html       # one page to share: every result, the failing steps, the fix
 ```
 
 Four ways in: any agent with MCP tools over stdio (`init`) or over HTTP, any agent that calls a REST API (an `[http]`
