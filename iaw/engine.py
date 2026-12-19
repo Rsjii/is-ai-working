@@ -301,7 +301,8 @@ class ProcessAgent:
         rest = None
         if self.http:
             from iaw import rest as rest_proxy  # noqa: PLC0415
-            rest = rest_proxy.Proxy(self.http["target"], self.http.get("port", 8765), s, fault, self.tools).start()
+            rest = rest_proxy.Proxy(self.http["target"], self.http.get("port", 8765), s, fault, self.tools,
+                                   self.http.get("mcp", False)).start()
         try:
             p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=self.a.get("timeout", 300),

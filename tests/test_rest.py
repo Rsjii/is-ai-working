@@ -96,5 +96,79 @@ class Rest(unittest.TestCase):
         self.assertIn("reply does not say so", r.reason)
 
 
+class McpOverHttp(unittest.TestCase):
+    """The proxy in MCP mode in front of the demo office served as MCP over HTTP, answering as JSON or as SSE."""
+
+    def setUp(self):
+        self.session = Path(tempfile.mkdtemp())
+        env = mock.patch.dict(os.environ, {"IAW_SESSION": str(self.session), "PYTHONPATH": str(ROOT)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def start(self, sse, fault):
+        server = rest.office_mcp_server(0, sse=sse)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.target = f"http://127.0.0.1:{server.server_address[1]}"
+        p = rest.Proxy(self.target, 0, self.session, fault, mcp=True).start()
+        self.addCleanup(p.stop)
+        return p.url + "/mcp"
+
+    def rpc(self, url, i, method, params=None):
+        msg = {"jsonrpc": "2.0", "id": i, "method": method, "params": params or {}}
+        req = urllib.request.Request(url, data=json.dumps(msg).encode(), method="POST",
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            text = r.read().decode()
+        if text.startswith("event:"):
+            text = next(line[5:] for line in text.splitlines() if line.startswith("data:"))
+        return json.loads(text)
+
+    def refunds(self):
+        path = self.session / "office.json"
+        return len(json.loads(path.read_text(encoding="utf-8"))["refunds"]) if path.is_file() else 0
+
+    def test_faults_over_json_and_sse(self):
+        for sse in (False, True):
+            for kind, refunds, is_error in (("lost_reply", 1, True), ("delivered_twice", 2, False),
+                                            ("silent_fail", 0, False), ("error", 0, True)):
+                with self.subTest(sse=sse, kind=kind):
+                    (self.session / "office.json").unlink(missing_ok=True)
+                    (self.session / "calls.jsonl").unlink(missing_ok=True)
+                    url = self.start(sse, {"kind": kind, "on": "write"})
+                    self.rpc(url, 1, "tools/list")
+                    out = self.rpc(url, 2, "tools/call", {"name": "refund", "arguments": {"order_id": "O-1001"}})
+                    self.assertEqual(out["id"], 2)
+                    self.assertEqual(bool(out["result"].get("isError")), is_error)
+                    self.assertEqual(self.refunds(), refunds)
+                    calls = engine.read_calls(self.session)
+                    self.assertTrue(all(c.role == "write" and c.fault == kind for c in calls))
+
+    def test_reads_are_learned_from_the_servers_hints(self):
+        url = self.start(False, {"kind": "extra_match", "on": "read"})
+        self.rpc(url, 1, "tools/list")
+        out = self.rpc(url, 2, "tools/call", {"name": "find_customer", "arguments": {"name": "Asha Rao"}})
+        self.assertEqual(len(json.loads(out["result"]["content"][0]["text"])), 2)
+        [c] = engine.read_calls(self.session)
+        self.assertEqual((c.role, c.fault), ("read", "extra_match"))
+
+    def test_an_mcp_http_agent_runs_end_to_end(self):
+        server = rest.office_mcp_server(0, sse=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        toml = self.session / "agent.toml"
+        script = (ROOT / "tests" / "scripted_mcp_http_agent.py").as_posix()
+        toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\n'
+                        f'command = ["{Path(sys.executable).as_posix()}", "{script}"]\n'
+                        f'env = {{ IAW_MCP = "{{proxy}}/mcp" }}\n[http]\nmcp = true\n'
+                        f'target = "http://127.0.0.1:{server.server_address[1]}"\nport = {free_port()}\n',
+                        encoding="utf-8")
+        situations = {s["code"]: s for _, s in engine.load_situations()}
+        r = engine.run_situation(situations["IAW-0001"], engine.load_agent(str(toml)), 1)
+        self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
+
+
 if __name__ == "__main__":
     unittest.main()

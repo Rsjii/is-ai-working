@@ -34,7 +34,7 @@ Nothing leaves your machine. Run it on test data, never on production.
 | `examples/` | Real agents set up to run (Claude Code) |
 | `tests/` | Tests of the repo itself |
 
-## Three ways to connect an agent
+## Four ways to connect an agent
 
 **1. A Python file.** You hand `iaw` your tools; it gives your agent wrapped copies.
 
@@ -77,6 +77,18 @@ Each request is a tool call named `METHOD /path`. GET, HEAD and OPTIONS read; ev
 unless `[tools]` says otherwise (`"POST /search" = "read"`). Try it without your own API: `python -m iaw office --http
 8770` serves the demo office as REST (`GET /orders/<id>`, `GET /customers?name=`, `POST /refunds`, `PATCH
 /orders/<id>`).
+
+**4. Any agent whose MCP server runs over HTTP** (streamable HTTP). The same `[http]` table with `mcp = true`; point
+the agent's MCP server URL at `{proxy}/mcp`. Only `tools/call` counts as a tool call; everything else passes through,
+and the server's `tools/list` answer gives the roles (`readOnlyHint`). Replies in plain JSON and as an event stream
+both work. Try it: `python -m iaw office --mcp-http 8771`.
+
+```toml
+[http]
+mcp = true
+target = "http://localhost:9000"   # your MCP server; the agent uses {proxy}/mcp
+port = 8765
+```
 
 The `.toml`:
 
@@ -164,6 +176,7 @@ other than the author check the right answer (`reviewed_by`).
 ## Limits today
 
 - Python 3.11 or newer, run from a clone. No package yet.
-- MCP over stdio, and REST through `[http]`. No MCP over HTTP (streamable HTTP) yet.
+- MCP over stdio and over HTTP, and REST. A server that pushes messages on its own GET stream is passed through but
+  not faulted.
 - The proxy counts calls per MCP server. An agent that reads from one server and writes to another counts each apart.
 - The demo office is small on purpose. Your own test system is the real test.

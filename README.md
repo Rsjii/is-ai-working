@@ -40,8 +40,8 @@ python -m iaw run iaw.toml --only IAW-0003          # one test
 python -m iaw run iaw.toml --models haiku,sonnet    # the same tests on several models, one table
 ```
 
-Three ways in: any agent with MCP tools (`init`), any agent that calls a REST API (an `[http]` table), or a Python
-file that hands over its tools. Runs on your machine, on your test data. **Never point it at production.** Details:
+Four ways in: any agent with MCP tools over stdio (`init`) or over HTTP, any agent that calls a REST API (an `[http]`
+table), or a Python file that hands over its tools. Runs on your machine, on your test data. **Never point it at production.** Details:
 [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## The library

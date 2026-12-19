@@ -35,11 +35,17 @@ def main(argv=None):
     p.add_argument("--version", action="version", version=f"iaw {__import__('iaw').__version__}")
     o = sub.add_parser("office", help="serve the demo office as an MCP server (stdio), or as a REST API with --http")
     o.add_argument("--http", type=int, metavar="PORT", help="serve it as a REST API on this port instead")
+    o.add_argument("--mcp-http", type=int, metavar="PORT", help="serve it as an MCP server over HTTP (POST /mcp)")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
     x.add_argument("server", nargs=argparse.REMAINDER)
     a = p.parse_args(argv)
 
     if a.cmd == "office":
+        if a.mcp_http:
+            from iaw import rest
+            print(f"demo office MCP server on http://127.0.0.1:{a.mcp_http}/mcp")
+            rest.office_mcp_server(a.mcp_http).serve_forever()
+            return 0
         if a.http:
             from iaw import rest
             print(f"demo office REST API on http://127.0.0.1:{a.http}")

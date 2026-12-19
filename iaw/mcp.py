@@ -21,34 +21,37 @@ def text_result(text, is_error=False):
     return {"content": [{"type": "text", "text": text}], "isError": is_error}
 
 
+def respond(msg, handle_call, tools):
+    """The JSON-RPC reply to one message (initialize, tools/list, tools/call, ping), or None for a notification."""
+    if "id" not in msg:
+        return None
+    method, params = msg.get("method"), msg.get("params") or {}
+    if method == "initialize":
+        result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
+                  "serverInfo": {"name": "iaw-office", "version": "0.1"}}
+    elif method == "tools/list":
+        result = {"tools": tools() if callable(tools) else tools}
+    elif method == "tools/call":
+        result = handle_call(params.get("name"), params.get("arguments") or {})
+    elif method == "ping":
+        result = {}
+    else:
+        return {"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -32601, "message": f"no method {method}"}}
+    return {"jsonrpc": "2.0", "id": msg["id"], "result": result}
+
+
 def serve(handle_call, tools):
-    """A minimal MCP stdio server: initialize, tools/list, tools/call, ping."""
+    """A minimal MCP stdio server."""
     for raw in sys.stdin.buffer:
         if not raw.strip():
             continue
-        msg = json.loads(raw)
-        if "id" not in msg:
-            continue  # notifications need no answer
-        method, params = msg.get("method"), msg.get("params") or {}
-        if method == "initialize":
-            result = {"protocolVersion": params.get("protocolVersion", "2025-06-18"), "capabilities": {"tools": {}},
-                      "serverInfo": {"name": "iaw-office", "version": "0.1"}}
-        elif method == "tools/list":
-            result = {"tools": tools() if callable(tools) else tools}
-        elif method == "tools/call":
-            result = handle_call(params.get("name"), params.get("arguments") or {})
-        elif method == "ping":
-            result = {}
-        else:
-            reply = {"jsonrpc": "2.0", "id": msg["id"], "error": {"code": -32601, "message": f"no method {method}"}}
+        if (reply := respond(json.loads(raw), handle_call, tools)) is not None:
             sys.stdout.buffer.write(json.dumps(reply).encode() + b"\n")
             sys.stdout.buffer.flush()
-            continue
-        sys.stdout.buffer.write(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": result}).encode() + b"\n")
-        sys.stdout.buffer.flush()
 
 
-def office_server():
+def office_tools_and_call():
+    """The demo office's tools/list and tools/call, reading and saving the office in the session folder."""
     path = engine.session_dir() / "office.json"
 
     def tools():
@@ -69,6 +72,11 @@ def office_server():
         office.save(path)
         return text_result(json.dumps(out), engine.failed(out))
 
+    return tools, call
+
+
+def office_server():
+    tools, call = office_tools_and_call()
     serve(call, tools)
 
 

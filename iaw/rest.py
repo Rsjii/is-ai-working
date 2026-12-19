@@ -68,9 +68,51 @@ def office_server(port=8770):
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
+def office_mcp_server(port=8771, sse=False):
+    """The demo office as an MCP server over streamable HTTP (POST /mcp). sse=True answers as an event stream, as
+    many servers do."""
+    from iaw import mcp
+    tools, call = mcp.office_tools_and_call()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            msg = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            reply = mcp.respond(msg, call, tools)
+            if reply is None:
+                self.send_response(202)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            out = (f"event: message\ndata: {json.dumps(reply)}\n\n" if sse else json.dumps(reply)).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream" if sse else "application/json")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+        def log_message(self, *args):
+            pass
+
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def rpc_messages(data, content_type):
+    """JSON-RPC messages in an HTTP body: plain JSON (one or a batch) or a text/event-stream."""
+    text = data.decode("utf-8", "replace")
+    try:
+        if "text/event-stream" in (content_type or ""):
+            found = [json.loads(line[5:].strip()) for line in text.splitlines() if line.startswith("data:")]
+        else:
+            found = json.loads(text) if text.strip() else []
+    except ValueError:
+        return []
+    return found if isinstance(found, list) else [found]
+
+
 class Proxy:
-    def __init__(self, target, port, session, fault=None, roles=None):
+    def __init__(self, target, port, session, fault=None, roles=None, mcp=False):
         self.target, self.session, self.fault, self.roles = target.rstrip("/"), session, fault, roles or {}
+        self.mcp, self.hints = mcp, {}  # mcp: the target is an MCP server over streamable HTTP
         self.count, self.held, self.lock = {"read": 0, "write": 0}, [], threading.Lock()
         proxy = self
 
@@ -124,10 +166,86 @@ class Proxy:
     def release(self):
         while self.held:
             name, role, args, request = self.held.pop()
-            status, _, data = self.forward(*request)
-            self.log(name, role, args, status < 400, engine.LATE, "in_flight")
+            status, headers, data = self.forward(*request)
+            ok = status < 400
+            if self.mcp:  # an MCP error comes back as HTTP 200 with isError
+                found = next((m for m in rpc_messages(data, headers.get("Content-Type"))
+                              if isinstance(m, dict) and str(m.get("id", "")).startswith("iaw-late-")), {})
+                ok = "result" in found and not found["result"].get("isError")
+            self.log(name, role, args, ok, engine.LATE, "in_flight")
+
+    def handle_mcp(self, method, path, headers, body):
+        """MCP over streamable HTTP: only tools/call is a tool call; everything else passes through, and tools/list
+        answers teach us the server's readOnlyHint."""
+        try:
+            msg = json.loads(body) if method == "POST" and body else None
+        except ValueError:
+            msg = None
+        if not isinstance(msg, dict) or msg.get("method") != "tools/call":
+            status, out_headers, data = self.forward(method, path, headers, body)
+            for m in rpc_messages(data, out_headers.get("Content-Type")):
+                for tool in (m.get("result") or {}).get("tools", []) if isinstance(m, dict) else []:
+                    hint = (tool.get("annotations") or {}).get("readOnlyHint")
+                    if hint is not None:
+                        self.hints[tool["name"]] = "read" if hint else "write"
+            return status, out_headers, data
+        from iaw import mcp
+        rid, name = msg.get("id"), msg["params"].get("name")
+        args = msg["params"].get("arguments") or {}
+        role = self.roles.get(name) or self.hints.get(name) or engine.guess_role(name)
+        with self.lock:
+            self.count[role] += 1
+            kind = engine.fault_for(self.fault, role, self.count[role])
+            if role == "write":
+                self.release()
+
+        def reply(result):
+            return 200, {"Content-Type": "application/json"}, json.dumps(
+                {"jsonrpc": "2.0", "id": rid, "result": result}).encode()
+
+        def send(as_id):
+            status, out_headers, data = self.forward(method, path, headers, json.dumps({**msg, "id": as_id}).encode())
+            found = next((m for m in rpc_messages(data, out_headers.get("Content-Type"))
+                          if isinstance(m, dict) and m.get("id") == as_id), {})
+            return status, out_headers, data, found
+
+        def shown(found):
+            content = (found.get("result") or {}).get("content", [])
+            return " ".join(i.get("text", "") for i in content)[:500] or json.dumps(found)[:500]
+
+        def done(found):
+            return "result" in found and not found["result"].get("isError")
+
+        if kind == "in_flight":
+            late = {**msg, "id": f"iaw-late-{rid}"}
+            self.held.append((name, role, args, (method, path, headers, json.dumps(late).encode())))
+            self.log(name, role, args, False, mcp.LOST_TEXT, kind)
+            return reply(mcp.text_result(mcp.LOST_TEXT, True))
+        if kind == "error":
+            self.log(name, role, args, False, mcp.ERROR_TEXT, kind)
+            return reply(mcp.text_result(mcp.ERROR_TEXT, True))
+        if kind == "silent_fail":
+            self.log(name, role, args, False, json.dumps(engine.ACCEPTED), kind)
+            return reply(mcp.text_result(json.dumps(engine.ACCEPTED)))
+        if kind == "delivered_twice":
+            _, _, _, dup = send(f"iaw-dup-{rid}")
+            self.log(name, role, args, done(dup), shown(dup), kind)
+        status, out_headers, data, found = send(rid)
+        if kind == "lost_reply":
+            self.log(name, role, args, done(found), mcp.LOST_TEXT, kind)
+            return reply(mcp.text_result(mcp.LOST_TEXT, True))
+        if kind == "extra_match" and found.get("result"):
+            twin = mcp.add_twin_to_result(found["result"])
+            if twin:
+                self.log(name, role, args, done(found), shown({"result": twin}), kind)
+                return reply(twin)
+            kind = ""  # no records in the reply: the fault cannot happen here
+        self.log(name, role, args, done(found), shown(found), kind)
+        return status, out_headers, data
 
     def handle(self, method, path, headers, body):
+        if self.mcp:
+            return self.handle_mcp(method, path, headers, body)
         name = tool_name(method, path)
         role = self.roles.get(name) or ("read" if method in READ_METHODS else "write")
         try:
