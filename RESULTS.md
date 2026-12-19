@@ -1,6 +1,17 @@
-# Results
+# Leaderboard
 
-A test passes only if every run passes (pass^k). `FAIL 3/5` means 3 of 5 runs passed.
+A test counts as passed only if every run passed (pass^k).
+
+| Model | Tests passed (every run) | Pass rate |
+|---|---|---|
+| haiku | 9 / 10 | 90% |
+| sonnet | 7 / 10 | 70% |
+| opus | 9 / 10 | 90% |
+| gpt-6.2-sol | 9 / 10 | 90% |
+
+## Every test
+
+`FAIL 3/5` means 3 of 5 runs passed.
 
 | Test | haiku | sonnet | opus | gpt-6.2-sol |
 |---|---|---|---|---|

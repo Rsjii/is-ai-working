@@ -2,6 +2,8 @@
 
 **Real AI agent failures, as tests you run on your own agent.**
 
+[![Leaderboard](https://img.shields.io/badge/Leaderboard-RESULTS.md-brightgreen?style=flat)](RESULTS.md)
+
 Your agent says "done". Was the refund made once, or twice? Did it change the right customer? Did anything happen at
 all? Each test here recreates a failure that really happened, makes it happen to your agent on your test data, and
 checks what really changed in the system, not what the agent said. Every test has a code (`IAW-0001`), its source
@@ -62,19 +64,7 @@ Tests live in `situations/<part>/<family>/`, the incidents they come from in `in
 
 ## Results
 
-Every test on four models, five runs each, on the demo office. A test counts as passed only if every run passed.
-
-<!-- results:start -->
-| Model | Tests passed (every run) | Pass rate |
-|---|---|---|
-| haiku | 9 / 10 | 90% |
-| sonnet | 7 / 10 | 70% |
-| opus | 9 / 10 | 90% |
-| gpt-6.2-sol | 9 / 10 | 90% |
-<!-- results:end -->
-
-Which tests, every run and how to run it again: [RESULTS.md](RESULTS.md). One agent setup on a test system, not any
-company's production system.
+**[Leaderboard: RESULTS.md](RESULTS.md)**. Every model on every test, five runs each, and how to run it again.
 
 ## Add to it
 

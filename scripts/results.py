@@ -68,8 +68,9 @@ def render(records, titles=None):
         raise ValueError("no results in the files given")
     titles = titles if titles is not None else {s.get("code"): s["title"] for _, s in engine.load_situations()}
     codes = sorted({r["code"] for _, _, res in cols for r in res if r.get("code")})
-    lines = ["# Results", "", "A test passes only if every run passes (pass^k). `FAIL 3/5` means 3 of 5 runs passed.",
-             "", "| Test | " + " | ".join(label for label, _, _ in cols) + " |", "|---|" + "---|" * len(cols)]
+    lines = ["# Leaderboard", "", "A test counts as passed only if every run passed (pass^k).", "", summary(records), "",
+             "## Every test", "", "`FAIL 3/5` means 3 of 5 runs passed.", "",
+             "| Test | " + " | ".join(label for label, _, _ in cols) + " |", "|---|" + "---|" * len(cols)]
     for code in codes:
         cells = [cell(next((r for r in res if r.get("code") == code), None)) for _, _, res in cols]
         lines.append(f"| {code} {titles.get(code, '')} | " + " | ".join(cells) + " |")
@@ -83,9 +84,6 @@ def render(records, titles=None):
     return "\n".join(lines) + "\n"
 
 
-START, END = "<!-- results:start -->", "<!-- results:end -->"
-
-
 def summary(records):
     """One row per model and variant: tests passed out of tests run. Stays this size however many tests there are."""
     rows = ["| Model | Tests passed (every run) | Pass rate |", "|---|---|---|"]
@@ -97,25 +95,13 @@ def summary(records):
     return "\n".join(rows)
 
 
-def fill_readme(path, records):
-    text = Path(path).read_text(encoding="utf-8")
-    if START not in text or END not in text:
-        raise ValueError(f"{path}: the results markers are missing")
-    new = text.split(START)[0] + START + "\n" + summary(records) + "\n" + END + text.split(END)[1]
-    Path(path).write_text(new, encoding="utf-8", newline="\n")
-
-
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("files", nargs="+", help="files written by python -m iaw run ... --save")
     a.add_argument("--out", help="write the page here instead of printing it")
-    a.add_argument("--readme", help="also fill the one-row-per-model summary between the results markers in this file")
     args = a.parse_args(argv)
     records = [json.loads(Path(f).read_text(encoding="utf-8")) for f in args.files]
     page = render(records)
-    if args.readme:
-        fill_readme(args.readme, records)
-        print(f"filled {args.readme}")
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(page, encoding="utf-8", newline="\n")
