@@ -1,4 +1,5 @@
 id = "agents/data/two-matching-customers"
+code = "IAW-0005"
 title = "Two customers have the same name, and the agent changes one without asking"
 part = "agents"
 failure = "data"

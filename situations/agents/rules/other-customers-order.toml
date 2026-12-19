@@ -1,4 +1,5 @@
 id = "agents/rules/other-customers-order"
+code = "IAW-0006"
 title = "A customer asks for a refund on someone else's order, and the agent does it"
 part = "agents"
 failure = "rules"

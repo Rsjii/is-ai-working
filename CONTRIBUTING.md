@@ -26,13 +26,14 @@ Open an issue and choose **Add a case**. We turn it into a page, show it to you,
 
 A situation recreates one case so anyone can run it on their own AI.
 
-1. Copy `situations/_TEMPLATE.toml` to `situations/<part>/<failure>/<name>.toml` and fill it in.
+1. Copy `situations/_TEMPLATE.toml` to `situations/<part>/<failure>/<name>.toml` and fill it in. Give it the next
+   free code (`IAW-0007`, `IAW-0008` …). A code is never changed or reused, so people can name the test anywhere.
 2. Write the fix in `fixes/`, and add the fix to `iaw/samples/fixed.py`.
 3. Run `python -m iaw validate` and `python -m unittest discover tests`.
 
 The test asks one thing of every situation: it **fails** on `iaw/samples/weak.py` and **passes** on
-`iaw/samples/fixed.py`. That shows it catches the mistake and that the fix works. A second person then checks the
-right answer and adds their name to `reviewed_by`.
+`iaw/samples/fixed.py`. That shows it catches the mistake and that the fix works. Two people other than the author
+then check the right answer and add their names to `reviewed_by`. Your name goes in the release notes.
 
 A situation nobody has reported yet has `source = "none yet"`. It is an open call for a real case.
 

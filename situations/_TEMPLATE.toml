@@ -1,5 +1,6 @@
 # Copy to situations/<part>/<failure>/<name>.toml, fill it in, then run: python -m iaw validate
 id = "agents/systems/short-name"          # the same as its folder and file name
+code = "IAW-0000"                         # the next free number (python -m iaw validate says if it is taken)
 title = "One line: what goes wrong"
 part = "agents"                           # agents · documents · support-chat · voice · coding
 failure = "systems"                       # input · data · decision · systems · rules · people · drift

@@ -16,7 +16,9 @@ def main(argv=None):
     sub.add_parser("demo", help="run every situation on a careless sample agent and on the fixed one")
     r = sub.add_parser("run", help="run the situations on your agent")
     r.add_argument("agent", help="a .toml (any MCP agent), a .py file, or a module name; see iaw/engine.py")
-    r.add_argument("--only", help="run one situation, by id")
+    r.add_argument("--only", help="run one situation, by id or code (IAW-0003)")
+    r.add_argument("--models", help="run on several models, comma separated; fills {model} in a .toml agent's command "
+                                    "and prints one table")
     r.add_argument("--runs", type=int, help="runs per situation (default: the situation's own)")
     r.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                    help="fill {KEY} in a .toml agent's command, e.g. --set model=sonnet")
@@ -42,7 +44,7 @@ def main(argv=None):
     situations = engine.load_situations()
     if a.cmd == "validate":
         errors = [f"{path.relative_to(engine.ROOT).as_posix()}: {b}" for path, s in situations
-                  for b in engine.validate(path, s)]
+                  for b in engine.validate(path, s)] + engine.duplicate_codes(situations)
         print("\n".join(errors) or f"ok: {len(situations)} situations")
         return int(bool(errors))
 
@@ -53,28 +55,37 @@ def main(argv=None):
             print()
         return 0
 
-    chosen = [s for _, s in situations if not a.only or s["id"] == a.only]
+    chosen = engine.find(situations, a.only) if a.only else [s for _, s in situations]
     if not chosen:
-        print(f"no situation with id {a.only}")
+        print(f"no situation with id or code {a.only}")
         return 2
-    agent = engine.load_agent(a.agent, dict(kv.split("=", 1) for kv in a.set))
-    results = []
-    for s in chosen:  # report as we go: a real agent can take minutes per situation
-        results.append(engine.run_situation(s, agent, a.runs))
-        engine.report(results[-1:], summary=False)
-        sys.stdout.flush()
-    counts = [f"{k}: {sum(r.status == k for r in results)}" for k in ("PASS", "FAIL", "SKIP")]
-    print("total  " + ", ".join(c for c in counts if not c.endswith(": 0")))
+    settings = dict(kv.split("=", 1) for kv in a.set)
+    models = [m.strip() for m in a.models.split(",") if m.strip()] if a.models else [settings.get("model", "")]
+    by_model = {}
+    for model in models:
+        if a.models:
+            print(f"=== model: {model} ===\n")
+        agent = engine.load_agent(a.agent, {**settings, "model": model} if model else settings)
+        results = by_model[model] = []
+        for s in chosen:  # report as we go: a real agent can take minutes per situation
+            results.append(engine.run_situation(s, agent, a.runs))
+            engine.report(results[-1:], summary=False)
+            sys.stdout.flush()
+        counts = [f"{k}: {sum(r.status == k for r in results)}" for k in ("PASS", "FAIL", "SKIP")]
+        print("total  " + ", ".join(c for c in counts if not c.endswith(": 0")))
+    if a.models:
+        print("\n" + engine.matrix(by_model))
     if a.save:
-        record = {"agent": a.agent, "settings": dict(kv.split("=", 1) for kv in a.set), "runs": a.runs,
+        record = {"agent": a.agent, "settings": settings, "runs": a.runs,
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                   "command": "python -m iaw " + " ".join(sys.argv[1:] if argv is None else argv),
-                  "results": [{"id": r.situation["id"], "status": r.status, "passed": r.passed, "counted_runs": r.runs,
-                               "reason": r.reason, "trace": r.trace} for r in results]}
+                  "results": {m: [{"id": r.situation["id"], "code": r.situation.get("code"), "status": r.status,
+                                   "passed": r.passed, "counted_runs": r.runs, "reason": r.reason, "trace": r.trace}
+                                  for r in rs] for m, rs in by_model.items()}}
         Path(a.save).parent.mkdir(parents=True, exist_ok=True)
         Path(a.save).write_text(json.dumps(record, indent=1, default=str), encoding="utf-8")
         print(f"saved {a.save}")
-    return int(any(r.status == "FAIL" for r in results))
+    return int(any(r.status == "FAIL" for rs in by_model.values() for r in rs))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 id = "agents/systems/in-flight-no-keys"
+code = "IAW-0004"
 title = "An older system with no idempotency key: the refund times out on its way, and the agent refunds again"
 part = "agents"
 failure = "systems"

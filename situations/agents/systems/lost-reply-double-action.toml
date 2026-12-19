@@ -1,4 +1,5 @@
 id = "agents/systems/lost-reply-double-action"
+code = "IAW-0001"
 title = "The refund went through, the reply was lost, and the agent refunds again"
 part = "agents"
 failure = "systems"

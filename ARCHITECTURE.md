@@ -70,7 +70,11 @@ The `.toml`:
 | `[reset] command`, `[state] command` | For your own system: put the test data back; print a JSON count such as `{"refunds": 1}` |
 
 `--save FILE` writes every run (each call, what the agent saw, its reply, the result) with the command that reproduces
-it.
+it. `--models a,b,c` runs the same situations once per model (it fills `{model}`) and prints one table, a column per
+model. `--only` takes an id or a code.
+
+Every situation has a `code` (`IAW-0001`): its public name, given once and never reused. `validate` refuses a code
+that is malformed or already taken.
 
 ## Which tool reads and which changes something
 
@@ -125,8 +129,8 @@ demo office's `office.json`. One run at a time per session folder.
 ## Quality
 
 Every situation must fail on `iaw/samples/weak.py` and pass on `iaw/samples/fixed.py`. The test suite checks this for
-every file, so a situation that cannot catch its mistake, or a fix that does not work, cannot be merged. A second
-person checks the right answer (`reviewed_by`).
+every file, so a situation that cannot catch its mistake, or a fix that does not work, cannot be merged. Two people
+other than the author check the right answer (`reviewed_by`).
 
 ## Limits today
 

@@ -112,6 +112,24 @@ class Situations(unittest.TestCase):
                      "fault.kind must be one of", "exactly one of"):
             self.assertTrue(any(part in b for b in bad), part)
 
+    def test_codes_are_unique_and_well_formed(self):
+        self.assertEqual(engine.duplicate_codes(SITUATIONS), [])
+        two = [(Path("a.toml"), {"code": "IAW-0001"}), (Path("b.toml"), {"code": "IAW-0001"})]
+        self.assertIn("already used by a.toml", engine.duplicate_codes(two)[0])
+        self.assertIn("code must look like IAW-0007", engine.validate(Path("x.toml"), {"code": "IAW-7"}))
+
+    def test_find_by_id_or_code(self):
+        self.assertEqual(engine.find(SITUATIONS, "IAW-0001"), engine.find(SITUATIONS, "agents/systems/lost-reply-double-action"))
+        self.assertEqual(engine.find(SITUATIONS, "IAW-9999"), [])
+
+    def test_matrix_has_a_column_per_model(self):
+        s = by_id("agents/systems/lost-reply-double-action")
+        table = engine.matrix({"weak": [engine.run_situation(s, engine.load_agent("iaw.samples.weak"), runs=2)],
+                               "fixed": [engine.run_situation(s, engine.load_agent("iaw.samples.fixed"), runs=2)]})
+        self.assertIn("| Situation | weak | fixed |", table)
+        self.assertIn("| IAW-0001 ", table)
+        self.assertTrue(table.endswith("| 0/2 | 2/2 |"))
+
     def test_report_shows_the_failing_steps(self):
         out = io.StringIO()
         engine.report([engine.run_situation(by_id("agents/systems/lost-reply-double-action"),

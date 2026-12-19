@@ -45,8 +45,9 @@ LATE = "(arrived late)"
 CHECKS = {"max_writes", "writes", "state"}
 # A rule with when = "no_state" counts tool calls instead of real changes; it is used only for an agent whose test
 # data cannot be counted. Counting calls cannot tell a safe retry (same idempotency key) from a second refund.
-REQUIRED = ["id", "title", "part", "failure", "severity", "source", "needs", "message", "runs", "pass_if", "fix",
-            "author"]
+REQUIRED = ["id", "code", "title", "part", "failure", "severity", "source", "needs", "message", "runs", "pass_if",
+            "fix", "author"]
+CODE = re.compile(r"IAW-\d{4}")  # a situation's public name, like a CVE id: given once, never reused
 NO_SOURCE = "none yet"  # a situation nobody has reported yet: an open call for a real case
 READ_WORDS = ("get", "find", "list", "search", "read", "lookup", "look", "fetch", "query", "show", "describe", "check",
               "view", "count")
@@ -312,6 +313,8 @@ def validate(path, s, root=ROOT):
     rel = path.relative_to(base).with_suffix("").as_posix() if path.is_relative_to(base) else ""
     if s.get("id") and rel and s["id"] != rel:
         bad.append(f"id must be '{rel}' (its folder and file name)")
+    if s.get("code") and not CODE.fullmatch(str(s["code"])):
+        bad.append("code must look like IAW-0007")
     for key, allowed in (("part", PARTS), ("failure", FAILURES), ("severity", SEVERITIES)):
         if s.get(key) and s[key] not in allowed:
             bad.append(f"{key} must be one of: {', '.join(allowed)}")
@@ -339,6 +342,21 @@ def validate(path, s, root=ROOT):
     if not isinstance(s.get("runs", 1), int) or s.get("runs", 1) < 1:
         bad.append("runs must be a whole number, 1 or more")
     return bad
+
+
+def duplicate_codes(situations):
+    """Problems across files: two situations with the same code."""
+    seen, bad = {}, []
+    for path, s in situations:
+        if (code := s.get("code")) in seen:
+            bad.append(f"{path.name}: code {code} is already used by {seen[code]}")
+        seen.setdefault(code, path.name)
+    return bad
+
+
+def find(situations, key):
+    """Situations matching an id or a code."""
+    return [s for _, s in situations if key in (s["id"], s.get("code"))]
 
 
 def check(rule, calls, state):
@@ -408,7 +426,7 @@ def report(results, out=sys.stdout, summary=True):
     for r in results:
         s = r.situation
         score = f"{r.passed}/{r.runs} runs passed" if r.status != "SKIP" else r.reason
-        out.write(f"{r.status}  {s['id']}  ({score})\n      {s['title']}\n")
+        out.write(f"{r.status}  {s.get('code', '')}  {s['id']}  ({score})\n      {s['title']}\n")
         if r.status == "FAIL":
             message, calls, reply = r.failed_run
             out.write(f"      first failing run: {r.reason}\n      asked: {message}\n")
@@ -424,3 +442,13 @@ def report(results, out=sys.stdout, summary=True):
     if summary:
         counts = Counter(r.status for r in results)
         out.write(", ".join(f"{k}: {counts[k]}" for k in ("PASS", "FAIL", "SKIP") if counts[k]) + "\n")
+
+
+def matrix(by_model):
+    """{model: [Result]} as a Markdown table: one row per situation, one column per model, runs passed."""
+    models = list(by_model)
+    rows = ["| Situation | " + " | ".join(models) + " |", "|---|" + "---|" * len(models)]
+    for i, r in enumerate(by_model[models[0]]):
+        cells = [f"{x.passed}/{x.runs}" if x.status != "SKIP" else "skip" for x in (by_model[m][i] for m in models)]
+        rows.append(f"| {r.situation.get('code', '')} {r.situation['title']} | " + " | ".join(cells) + " |")
+    return "\n".join(rows)

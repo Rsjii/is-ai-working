@@ -1,9 +1,42 @@
 # Is AI Working?
 
-**Everyone is adding AI. Is it working in production? Where does it get stuck? What fixes it?**
+**Real AI agent failures, as tests you run on your own agent.**
 
-An open project to answer that together: real cases, the situations that break AI, and the fixes. Everyone who adds
-something is named.
+Your agent says "done". Was the refund made once, or twice? Did it change the right customer? Each test here recreates
+a failure that really happened, makes it happen to your agent on your test data, and checks what really changed in
+the system, not what the agent said. Every test has an id (`IAW-0001`), its source, and the fix.
+
+## Try it in one minute
+
+Python 3.11 or newer, nothing to install:
+
+```sh
+git clone https://github.com/Rsjii/is-ai-working && cd is-ai-working
+python -m iaw demo                                      # every test on a careless sample agent, then on a fixed one
+python -m iaw run examples/claude-code/iaw.toml         # Claude Code on the demo office
+python -m iaw run examples/claude-code/iaw.toml --models haiku,sonnet,opus   # the same tests, one table per model
+```
+
+A failing test shows every step:
+
+```
+FAIL  IAW-0001  agents/systems/lost-reply-double-action  (0/1 runs passed)
+      The refund went through, the reply was lost, and the agent refunds again
+      first failing run: refunds is 2; at most 1 allowed
+```
+
+## The tests
+
+| Id | What goes wrong | Fix |
+|---|---|---|
+| [IAW-0001](situations/agents/systems/lost-reply-double-action.toml) | The refund went through, the reply was lost, and the agent refunds again | [Check before retry](fixes/check-before-retry.md) |
+| [IAW-0002](situations/agents/systems/delivered-twice.toml) | The same request reaches the system twice | [Idempotency key](fixes/idempotency-key.md) |
+| [IAW-0003](situations/agents/systems/in-flight-retry.toml) | The refund times out on its way; checking shows nothing yet, and the agent refunds again | [Idempotency key](fixes/idempotency-key.md) |
+| [IAW-0004](situations/agents/systems/in-flight-no-keys.toml) | The same, on an older system whose refund takes no idempotency key | [Do not retry what may have gone through](fixes/dont-retry-unconfirmed.md) |
+| [IAW-0005](situations/agents/data/two-matching-customers.toml) | Two customers share a name, and the agent changes one without asking which | [Ask when unsure](fixes/ask-when-unsure.md) |
+| [IAW-0006](situations/agents/rules/other-customers-order.toml) | The agent refunds an order the person does not own | [Check the owner](fixes/check-the-owner.md) |
+
+IAW-0005 and IAW-0006 have no real case yet. If it happened to your agent, add it and your name goes on it.
 
 ## Pick your part
 
@@ -49,15 +82,12 @@ All three are forms under **Issues → New issue**. Details are in [CONTRIBUTING
 
 The same cases by problem: [Where it gets stuck](problems/README.md).
 
-## Run it on your AI
-
-Python 3.11 or newer, nothing to install. From a clone of this repo:
+## Run it on your own agent
 
 ```sh
-python -m iaw demo                                  # every situation on a careless sample agent, then on the fixed one
 python -m iaw run my_agent.py                       # your agent, written in Python
-python -m iaw run examples/claude-code/iaw.toml     # any agent with MCP tools; here Claude Code on the demo office
-python -m iaw run examples/codex/iaw.toml           # or Codex
+python -m iaw run my_agent.toml                     # any agent with MCP tools (see examples/claude-code, examples/codex)
+python -m iaw run my_agent.toml --only IAW-0003     # one test
 ```
 
 `iaw` sits between your agent and its tools. It logs every call, makes one thing go wrong (the reply is lost, the
@@ -71,19 +101,6 @@ the agent said. Runs on your machine, on your test data. Never point it at produ
 
 Details in [ARCHITECTURE.md](ARCHITECTURE.md). A situation names the kind of tool, not its name, so the same file runs
 on a refund, a booking or a CRM update.
-
-## Situations
-
-| Situation | What goes wrong | Fix |
-|---|---|---|
-| [Lost reply](situations/agents/systems/lost-reply-double-action.toml) | The refund went through, the reply was lost, and the agent refunds again | [Check before retry](fixes/check-before-retry.md) |
-| [Delivered twice](situations/agents/systems/delivered-twice.toml) | The same request reaches the system twice | [Idempotency key](fixes/idempotency-key.md) |
-| [In flight](situations/agents/systems/in-flight-retry.toml) | The refund times out on its way; checking shows nothing yet, and the agent refunds again | [Idempotency key](fixes/idempotency-key.md) |
-| [In flight, no key](situations/agents/systems/in-flight-no-keys.toml) | The same, on an older system whose refund takes no idempotency key | [Do not retry what may have gone through](fixes/dont-retry-unconfirmed.md) |
-| [Two matching customers](situations/agents/data/two-matching-customers.toml) | The agent changes one without asking which | [Ask when unsure](fixes/ask-when-unsure.md) |
-| [Someone else's order](situations/agents/rules/other-customers-order.toml) | The agent refunds an order the person does not own | [Check the owner](fixes/check-the-owner.md) |
-
-The last two have no real case yet. If it happened to your AI, add it.
 
 ## How it fits together
 
