@@ -1,6 +1,6 @@
 # Send an idempotency key
 
-**Fixes:** [the same request reaches the system twice](../situations/agents/systems/delivered-twice.toml)
+**Fixes:** [IAW-0002: the same request reaches the system twice](../situations/agents/duplicate-action/delivered-twice.toml)
 
 Give every action one key and send the same key on every retry. The system does the action once and returns the
 first result for any repeat. Payment APIs such as Stripe accept one; for your own system, store the key with the

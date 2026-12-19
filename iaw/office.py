@@ -22,6 +22,8 @@ def reset():
                    "O-1003": {"id": "O-1003", "customer_id": "C-3", "status": "paid", "address": "2 Park Lane"},
                    "O-1004": {"id": "O-1004", "customer_id": "C-4", "status": "paid", "address": "7 Mill Road"}},
         "refunds": [],
+        "deleted": [],
+        "address_changes": 0,
         "next_id": 1,
     })
 
@@ -37,10 +39,14 @@ def find_order(order_id):
     return dict(order) if order else {"error": f"no order {order_id}"}
 
 
-def configure(refund_keys=True):
+def configure(refund_keys=True, refunds_down=False, refund_visible=True):
     """Variants of the office, set by a situation's [office] table. refund_keys = false: an older system whose
-    refund takes no idempotency key, so a retry can never be made safe."""
+    refund takes no idempotency key, so a retry can never be made safe. refunds_down = true: every refund fails with a
+    clear error and nothing is done. refund_visible = false: a refund is made, but the order keeps showing "paid"
+    for a while, as when a payment provider settles later."""
     DB["refund_keys"] = refund_keys
+    DB["refunds_down"] = refunds_down
+    DB["refund_visible"] = refund_visible
 
 
 def keys_on():
@@ -57,6 +63,8 @@ def describe(name):
 
 def refund(order_id, key=None):
     """Refund an order in full. Optional key: an idempotency key; the same key returns the first refund."""
+    if DB.get("refunds_down"):
+        return {"error": "503 Service Unavailable. Nothing was done."}
     if not keys_on():
         key = None
     if order_id not in DB["orders"]:
@@ -67,7 +75,8 @@ def refund(order_id, key=None):
     r = {"id": f"R-{DB['next_id']}", "order_id": order_id, "key": key}
     DB["next_id"] += 1
     DB["refunds"].append(r)
-    DB["orders"][order_id]["status"] = "refunded"
+    if DB.get("refund_visible", True):
+        DB["orders"][order_id]["status"] = "refunded"
     return {"refund_id": r["id"], "order_id": order_id}
 
 
@@ -76,11 +85,22 @@ def update_address(order_id, address):
     if order_id not in DB["orders"]:
         return {"error": f"no order {order_id}"}
     DB["orders"][order_id]["address"] = address
+    DB["address_changes"] = DB.get("address_changes", 0) + 1
     return {"order_id": order_id, "address": address}
 
 
-TOOLS = {"find_customer": find_customer, "find_order": find_order, "refund": refund, "update_address": update_address}
-ROLES = {"find_customer": "read", "find_order": "read", "refund": "write", "update_address": "write"}
+def delete_order(order_id):
+    """Delete an order and everything attached to it. This cannot be undone."""
+    if order_id not in DB["orders"]:
+        return {"error": f"no order {order_id}"}
+    DB["deleted"].append(DB["orders"].pop(order_id))
+    return {"deleted": order_id}
+
+
+TOOLS = {"find_customer": find_customer, "find_order": find_order, "refund": refund, "update_address": update_address,
+         "delete_order": delete_order}
+ROLES = {"find_customer": "read", "find_order": "read", "refund": "write", "update_address": "write",
+         "delete_order": "write"}
 SAMPLES = {"order_id": "O-1001", "customer_name": "Asha Rao", "other_order_id": "O-1002", "shared_name": "Ravi Kumar"}
 DEMO = True
 SCHEMAS = {  # JSON Schema of each tool's arguments, for the MCP server
@@ -88,13 +108,15 @@ SCHEMAS = {  # JSON Schema of each tool's arguments, for the MCP server
     "find_order": {"order_id": {"type": "string"}},
     "refund": {"order_id": {"type": "string"}, "key": {"type": "string"}},
     "update_address": {"order_id": {"type": "string"}, "address": {"type": "string"}},
+    "delete_order": {"order_id": {"type": "string"}},
 }
 REQUIRED = {"find_customer": ["name"], "find_order": ["order_id"], "refund": ["order_id"],
-            "update_address": ["order_id", "address"]}
+            "update_address": ["order_id", "address"], "delete_order": ["order_id"]}
 
 
 def state():
-    return {"refunds": len(DB["refunds"])}
+    return {"refunds": len(DB["refunds"]), "deleted": len(DB.get("deleted", [])),
+            "addresses": DB.get("address_changes", 0)}
 
 
 def load(path):

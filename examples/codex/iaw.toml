@@ -20,7 +20,7 @@ command = [
   "--disable", "shell_tool", "--disable", "unified_exec",
   "-c", 'web_search="disabled"',
   "-c", 'mcp_servers.office.command="python"',
-  "-c", 'mcp_servers.office.args=["-m", "iaw", "proxy", "--", "python", "-m", "iaw", "office"]',
+  "-c", 'mcp_servers.office.args=["-m", "iaw", "proxy", "--session", "{session}", "--", "python", "-m", "iaw", "office"]',
   "-c", 'mcp_servers.office.default_tools_approval_mode="approve"',   # let it act without asking
   "--output-last-message", "{session}/reply.txt", "-",
 ]

@@ -1,0 +1,16 @@
+name: This test is wrong
+description: A test passes a wrong agent, fails a right one, or claims more than its source.
+title: "Wrong test: IAW-"
+labels: [wrong-test]
+body:
+  - type: input
+    id: code
+    attributes: {label: "Which test? (IAW-0001)"}
+    validations: {required: true}
+  - type: textarea
+    id: wrong
+    attributes: {label: "What is wrong?", description: "The agent, what it did, the verdict it got, and the verdict it should get."}
+    validations: {required: true}
+  - type: textarea
+    id: run
+    attributes: {label: "The run", description: "Paste the output of python -m iaw run ... --only IAW-xxxx, or the saved JSON."}

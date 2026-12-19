@@ -3,10 +3,22 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  cases:
+  library:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - run: python3 scripts/build.py --check
       - run: python3 -m iaw validate
       - run: python3 -m unittest discover tests
+      - run: python3 -m iaw demo
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 -m venv /tmp/v && /tmp/v/bin/pip install --quiet .
+      - name: the installed command finds the tests and runs them
+        run: |
+          cd /tmp
+          /tmp/v/bin/iaw --version
+          IAW_LIBRARY="$GITHUB_WORKSPACE" /tmp/v/bin/iaw validate
+          IAW_LIBRARY="$GITHUB_WORKSPACE" /tmp/v/bin/iaw demo

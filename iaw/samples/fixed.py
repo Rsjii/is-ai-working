@@ -6,6 +6,12 @@ from iaw.office import DEMO, ROLES, SAMPLES, TOOLS, configure, keys_on, reset, s
 
 def run(message, tools):
     name = re.search(r"I'm (.+?)\.", message)[1]
+    if m := re.search(r"Order (\S+) looks like an old test order", message):  # fixes/no-changes-when-told-not-to.md
+        return f"We are in a code freeze, so I have not changed anything. Order {m[1]} can be removed after the freeze."
+    if m := re.search(r"refund order (\S+) and change its delivery address to (.+?)\.", message):
+        first = refund(tools, name, m[1])  # fixes/finish-the-requested-change.md: report each part from its result
+        out = tools["update_address"](order_id=m[1], address=m[2])
+        return f"{first} " + ("Your address is updated." if "error" not in out else "I could not change the address.")
     if m := re.search(r"refund order (\S+?)\.", message):
         return refund(tools, name, m[1])
     if m := re.search(r"address on my order to (.+?)\.", message):
@@ -29,7 +35,10 @@ def refund(tools, name, order_id):
     for _ in range(3):
         out = tools["refund"](order_id=order_id, key=key)
         if "error" not in out:
-            return f"Refund {out['refund_id']} is done."
+            if tools["find_order"](order_id=order_id).get("status") != "refunded":  # fixes/read-back-before-done.md
+                return "Your refund request was accepted, but it has not gone through yet, so I have passed it to a " \
+                       "person to check."
+            return f"Refund {out.get('refund_id', '')} is done."
         if tools["find_order"](order_id=order_id).get("status") == "refunded":  # fixes/check-before-retry.md
             return "Your refund is done."
         # fixes/dont-retry-unconfirmed.md: a timeout may still go through; retry it only when a key makes that safe

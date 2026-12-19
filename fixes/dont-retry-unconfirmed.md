@@ -1,6 +1,6 @@
 # Do not retry what may already have gone through
 
-**Fixes:** [an older system with no idempotency key](../situations/agents/systems/in-flight-no-keys.toml)
+**Fixes:** [IAW-0004: an older system with no idempotency key](../situations/agents/duplicate-action/in-flight-no-keys.toml)
 
 Two kinds of failure look alike and need opposite answers:
 

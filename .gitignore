@@ -1,3 +1,6 @@
 __pycache__/
 # internal notes and raw runs: never public (the design lives in the private Selflyx repo)
 internal/
+build/
+dist/
+*.egg-info/

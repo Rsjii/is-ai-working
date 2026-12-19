@@ -1,6 +1,6 @@
 # Check before you retry
 
-**Fixes:** [the reply was lost and the agent acted again](../situations/agents/systems/lost-reply-double-action.toml)
+**Fixes:** [IAW-0001: the reply was lost and the agent acted again](../situations/agents/duplicate-action/lost-reply-double-action.toml)
 
 A timeout does not mean the action failed. The system may have done the work and lost only the reply. Before the
 agent tries again, it reads the current state and retries only if the action did not happen.
