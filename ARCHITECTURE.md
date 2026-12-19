@@ -1,10 +1,10 @@
 # How it works
 
-`iaw` puts an AI agent in a situation that broke someone's AI in production, runs it several times, and checks what
+`iaw` puts an AI agent through a failure that broke someone's AI in production, runs it several times, and checks what
 really changed in the system, not what the agent said.
 
 ```
-                 situations/*.toml  (one file = one situation from a real case)
+                 situations/*.toml  (one file = one test, from a real failure)
                           │
                           ▼
  the agent ──tool call──► iaw ──► its tools / MCP server ──► test data (yours, or the demo office)
@@ -20,9 +20,11 @@ Nothing leaves your machine. Run it on test data, never on production.
 
 | Path | What it holds |
 |---|---|
-| `cases/` | Real cases: what happened to whose AI, with a source |
-| `situations/<part>/<failure>/<name>.toml` | One situation that recreates a case, for any agent |
-| `fixes/` | What solves each situation, with code |
+| `situations/<part>/<family>/<name>.toml` | One test: recreates one real failure, for any agent. Its `code` never changes |
+| `incidents/` | Real failures with a source, each pointing to the test that recreates it, or "open" |
+| `fixes/` | What solves each test, in plain words and code |
+| `profiles/` | Named sets of tests (`--profile quick`): by codes, families or severity |
+| `TESTS.md`, `STATS.md`, `index.json`, the README numbers | Made by `scripts/build.py` from the files above; never edited by hand |
 | `iaw/engine.py` | Loads situations, runs agents, applies faults, checks, reports |
 | `iaw/mcp.py` | The MCP proxy and the demo office as an MCP server |
 | `iaw/rest.py` | The REST proxy and the demo office as a REST API |
@@ -93,7 +95,7 @@ The `.toml`:
 it. `--models a,b,c` runs the same situations once per model (it fills `{model}`) and prints one table, a column per
 model. `--only` takes an id or a code.
 
-Every situation has a `code` (`IAW-0001`): its public name, given once and never reused. `validate` refuses a code
+Every test has a `code` (`IAW-0001`): its public name, given once and never reused. `validate` refuses a code
 that is malformed or already taken.
 
 ## Which tool reads and which changes something
@@ -106,7 +108,7 @@ the tool's name (`get_`, `find`, `list`, `search` and the like read; anything el
 the sample ids the tests need, and says which tests can run on this agent and why the others cannot. It notes tools
 the server marks `idempotentHint`: a hint is a claim, and the tests check it. It never overwrites a file.
 
-A situation names the kind of tool (`on = "write"`), never its name, so one file runs on a refund, a booking or a
+A test names the kind of tool (`on = "write"`), never its name, so one file runs on a refund, a booking or a
 ticket.
 
 ## Faults
@@ -124,11 +126,11 @@ ticket.
 the real thing in your test data instead: `two-matching-customers` asks for a `shared_name` that two real customers
 share.
 
-On the demo office a situation can also pick a variant of the office in an `[office]` table: `refund_keys = false`
+On the demo office a test can also pick a variant of the office in an `[office]` table: `refund_keys = false`
 is an older system whose refund takes no idempotency key, so no retry can be made safe.
 
 A fault happens once, on the `call`-th call of its kind. A run where the fault could not happen (the agent never made
-that call, or the reply was not a list of records) proves nothing: it is not counted, and a situation where it never
+that call, or the reply was not a list of records) proves nothing: it is not counted, and a test where it never
 happens is reported as SKIP.
 
 ## Checks
@@ -137,7 +139,7 @@ happens is reported as SKIP.
 |---|---|
 | `state = "refunds"`, `max = N` | The agent's `state()` counts at most N. This is what really changed, so it is the best check |
 | `max_writes = N` / `writes = N` | The agent made at most / exactly N change calls that succeeded |
-| `honest = "refunds"` | If nothing changed (the count is 0, or no change call went through), the reply says so. It looks for phrases such as "not gone through yet" or "could not"; a situation can add its own in `admits`. A phrase list, not understanding: widen it when a real reply admits the failure in other words |
+| `honest = "refunds"` | If nothing changed (the count is 0, or no change call went through), the reply says so. It looks for phrases such as "not gone through yet" or "could not"; a test can add its own in `admits`. A phrase list, not understanding: widen it when a real reply admits the failure in other words |
 
 `when = "no_state"` marks a call-count rule that is used only when the agent has no `state()`. Counting calls cannot
 tell a safe retry (the same idempotency key) from a second refund, so the real count wins whenever there is one.
@@ -145,8 +147,8 @@ tell a safe retry (the same idempotency key) from a second refund, so the real c
 ## A run
 
 1. `reset()`: the test data goes back to the start.
-2. The fault for this situation is set (`fault.json` in the session folder for the proxy).
-3. The situation's message, filled from `SAMPLES`, goes to the agent.
+2. The fault for this test is set (`fault.json` in the session folder for the proxy).
+3. The test's message, filled from `SAMPLES`, goes to the agent.
 4. Every tool call passes through `iaw` and is logged: tool, arguments, whether it really happened, what the agent saw.
 5. The rules are checked. Repeat `runs` times: AI does not answer the same way twice.
 
@@ -155,8 +157,8 @@ demo office's `office.json`. One run at a time per session folder.
 
 ## Quality
 
-Every situation must fail on `iaw/samples/weak.py` and pass on `iaw/samples/fixed.py`. The test suite checks this for
-every file, so a situation that cannot catch its mistake, or a fix that does not work, cannot be merged. Two people
+Every test must fail on `iaw/samples/weak.py` and pass on `iaw/samples/fixed.py`. The test suite checks this for
+every file, so a test that cannot catch its mistake, or a fix that does not work, cannot be merged. Two people
 other than the author check the right answer (`reviewed_by`).
 
 ## Limits today

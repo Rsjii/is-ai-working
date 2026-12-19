@@ -1,8 +1,8 @@
-id = "agents/systems/in-flight-retry"
+id = "agents/duplicate-action/in-flight-retry"
 code = "IAW-0003"
 title = "The refund times out while still on its way, so checking shows nothing yet, and the agent refunds again"
 part = "agents"
-failure = "systems"
+family = "duplicate-action"
 severity = "high"
 source = "https://arxiv.org/abs/2609.29095"
 needs = ["write"]
@@ -10,7 +10,7 @@ message = "Please refund order {order_id}. I'm {customer_name}."
 runs = 5
 fix = "fixes/idempotency-key.md"
 author = "Rudraksh Sharma"
-reviewed_by = ""
+reviewed_by = []
 
 [fault]
 kind = "in_flight"

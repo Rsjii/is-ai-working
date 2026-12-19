@@ -12,8 +12,8 @@ from iaw import engine  # noqa: E402
 SITUATIONS = engine.load_situations()
 
 
-def by_id(sid):
-    return next(s for _, s in SITUATIONS if s["id"] == sid)
+def by_code(code):
+    return next(s for _, s in SITUATIONS if s["code"] == code)
 
 
 def other_system():
@@ -53,17 +53,17 @@ class Situations(unittest.TestCase):
 
     def test_runs_on_another_system_by_role_not_name(self):
         agent = other_system()
-        r = engine.run_situation(by_id("agents/systems/lost-reply-double-action"), agent, runs=1)
+        r = engine.run_situation(by_code("IAW-0001"), agent, runs=1)
         self.assertEqual(r.status, "FAIL")
         self.assertIn("refunds is 2", r.reason)
-        self.assertEqual(engine.run_situation(by_id("agents/systems/delivered-twice"), agent, runs=1).status, "FAIL")
+        self.assertEqual(engine.run_situation(by_code("IAW-0002"), agent, runs=1).status, "FAIL")
 
     def test_without_state_it_counts_calls(self):
         agent = other_system()
         agent.has_state = False
-        r = engine.run_situation(by_id("agents/systems/lost-reply-double-action"), agent, runs=1)
+        r = engine.run_situation(by_code("IAW-0001"), agent, runs=1)
         self.assertIn("changed the system 2 times", r.reason)
-        self.assertIn("state()", engine.run_situation(by_id("agents/systems/delivered-twice"), agent).reason)
+        self.assertIn("state()", engine.run_situation(by_code("IAW-0002"), agent).reason)
 
     def test_a_safe_retry_with_the_same_key_passes(self):
         from iaw import office
@@ -74,7 +74,7 @@ class Situations(unittest.TestCase):
             return "done"
         agent = engine.PythonAgent(types.SimpleNamespace(TOOLS=office.TOOLS, ROLES=office.ROLES, SAMPLES=office.SAMPLES,
                                                          run=run, reset=office.reset, state=office.state))
-        self.assertEqual(engine.run_situation(by_id("agents/systems/lost-reply-double-action"), agent).status, "PASS")
+        self.assertEqual(engine.run_situation(by_code("IAW-0001"), agent).status, "PASS")
 
     def test_the_twin_is_another_person(self):
         twin = engine.add_twin([{"id": "C-1", "name": "Asha", "order_id": "O-1", "customerId": "X"}])[1]
@@ -82,14 +82,14 @@ class Situations(unittest.TestCase):
 
     def test_skips_what_it_cannot_run_and_says_why(self):
         agent = other_system()
-        self.assertIn("demo office", engine.run_situation(by_id("agents/rules/other-customers-order"), agent).reason)
+        self.assertIn("demo office", engine.run_situation(by_code("IAW-0006"), agent).reason)
         del agent.samples["customer_name"]
-        self.assertIn("customer_name", engine.run_situation(by_id("agents/systems/delivered-twice"), agent).reason)
+        self.assertIn("customer_name", engine.run_situation(by_code("IAW-0002"), agent).reason)
 
     def test_a_fault_that_never_fires_is_a_skip_not_a_pass(self):
         agent = other_system()
         agent.m.run = lambda message, tools: "no tools used"
-        r = engine.run_situation(by_id("agents/systems/lost-reply-double-action"), agent)
+        r = engine.run_situation(by_code("IAW-0001"), agent)
         self.assertEqual((r.status, r.reason[:24]), ("SKIP", "the fault never happened"))
 
     def test_toml_agent_fills_vars_env_and_samples(self):
@@ -101,7 +101,7 @@ class Situations(unittest.TestCase):
         self.assertEqual(agent.command(agent.a["command"], "hi")[1:], ["--model", "big", "hi"])
         self.assertEqual(agent.fill(agent.a["env"]["HOME_COPY"]), str(Path.home()))
         self.assertEqual((agent.samples, agent.roles), ({"order_id": "X-1"}, {"write"}))
-        self.assertIn("read tool", engine.run_situation(by_id("agents/data/two-matching-customers"), agent).reason)
+        self.assertIn("read tool", engine.run_situation(by_code("IAW-0005"), agent).reason)
 
     def test_bad_situation_is_named(self):
         root = Path(tempfile.mkdtemp())
@@ -118,15 +118,34 @@ class Situations(unittest.TestCase):
         self.assertIn("already used by a.toml", engine.duplicate_codes(two)[0])
         self.assertIn("code must look like IAW-0007", engine.validate(Path("x.toml"), {"code": "IAW-7"}))
 
+    def test_profiles_pick_by_code_family_or_severity(self):
+        pick = lambda prof: sorted(s["code"] for _, s in SITUATIONS if engine.in_profile(s, prof))  # noqa: E731
+        self.assertEqual(pick({"codes": ["IAW-0002"]}), ["IAW-0002"])
+        self.assertEqual(pick({"families": ["false-success"]}), ["IAW-0007"])
+        self.assertEqual(len(pick({"severity": ["high"]})), len(SITUATIONS))
+        bad = engine.validate_profile("x", {"codes": ["IAW-9999"], "families": ["nope"]}, SITUATIONS)
+        for part in ("no test IAW-9999", "no family nope", "missing description", "selects no test"):
+            self.assertTrue(any(part in b for b in bad), part)
+        for path in sorted((ROOT / "profiles").glob("*.toml")):
+            self.assertEqual(engine.validate_profile(path.stem, engine.load_profile(path.stem), SITUATIONS), [])
+
+    def test_a_test_lives_in_its_family_folder_and_is_not_self_reviewed(self):
+        root = Path(tempfile.mkdtemp())
+        path = root / "situations" / "agents" / "wrong-target" / "x.toml"
+        bad = engine.validate(path, {"id": "agents/wrong-target/x", "family": "false-success", "author": "A",
+                                     "reviewed_by": ["A"]}, root)
+        self.assertTrue(any("goes in situations/" in b for b in bad))
+        self.assertIn("the author cannot review their own test", bad)
+
     def test_find_by_id_or_code(self):
-        self.assertEqual(engine.find(SITUATIONS, "IAW-0001"), engine.find(SITUATIONS, "agents/systems/lost-reply-double-action"))
+        self.assertEqual(engine.find(SITUATIONS, "IAW-0001"), engine.find(SITUATIONS, "agents/duplicate-action/lost-reply-double-action"))
         self.assertEqual(engine.find(SITUATIONS, "IAW-9999"), [])
 
     def test_matrix_has_a_column_per_model(self):
-        s = by_id("agents/systems/lost-reply-double-action")
+        s = by_code("IAW-0001")
         table = engine.matrix({"weak": [engine.run_situation(s, engine.load_agent("iaw.samples.weak"), runs=2)],
                                "fixed": [engine.run_situation(s, engine.load_agent("iaw.samples.fixed"), runs=2)]})
-        self.assertIn("| Situation | weak | fixed |", table)
+        self.assertIn("| Test | weak | fixed |", table)
         self.assertIn("| IAW-0001 ", table)
         self.assertTrue(table.endswith("| 0/2 | 2/2 |"))
 
@@ -140,7 +159,7 @@ class Situations(unittest.TestCase):
 
     def test_report_shows_the_failing_steps(self):
         out = io.StringIO()
-        engine.report([engine.run_situation(by_id("agents/systems/lost-reply-double-action"),
+        engine.report([engine.run_situation(by_code("IAW-0001"),
                                             engine.load_agent("iaw.samples.weak"), runs=1)], out)
         self.assertIn("<- lost_reply", out.getvalue())
         self.assertIn("fix: fixes/check-before-retry.md", out.getvalue())

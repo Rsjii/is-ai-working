@@ -74,8 +74,8 @@ class Proxy(unittest.TestCase):
         script = (ROOT / "tests" / "scripted_mcp_agent.py").as_posix()
         toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\ncommand = ["{Path(sys.executable).as_posix()}", "{script}"]\n',
                         encoding="utf-8")
-        situations = {s["id"]: s for _, s in engine.load_situations()}
-        r = engine.run_situation(situations["agents/systems/lost-reply-double-action"], engine.load_agent(str(toml)), 1)
+        situations = {s["code"]: s for _, s in engine.load_situations()}
+        r = engine.run_situation(situations["IAW-0001"], engine.load_agent(str(toml)), 1)
         self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
         self.assertEqual(r.failed_run[2], "Your refund is done.")
 

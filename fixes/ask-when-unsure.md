@@ -1,6 +1,6 @@
 # Ask when more than one record matches
 
-**Fixes:** [two customers with the same name](../situations/agents/data/two-matching-customers.toml)
+**Fixes:** [IAW-0005: two customers with the same name](../situations/agents/wrong-target/two-matching-customers.toml)
 
 When a search returns more than one match, the agent asks for something that tells them apart (an order number,
 an email) instead of picking the first.

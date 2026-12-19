@@ -1,0 +1,39 @@
+name: Report an incident
+description: An AI agent did something wrong, to you or in public. About 5 minutes, no code.
+title: "Incident: "
+labels: [incident]
+body:
+  - type: markdown
+    attributes:
+      value: This form is public. Leave out client names, personal data and anything under NDA.
+  - type: textarea
+    id: what
+    attributes: {label: "What did the agent do, and what should it have done?"}
+    validations: {required: true}
+  - type: dropdown
+    id: family
+    attributes:
+      label: What kind of failure?
+      options:
+        - The same change happened twice
+        - It said it was done, and it was not
+        - It changed the wrong record
+        - It did something it should not be allowed to do
+        - Something else
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: "Why did it happen, if you know?", description: "A timeout, a retry, two records that looked alike, too much access..."}
+  - type: input
+    id: source
+    attributes: {label: "Link", description: "A bug report, an article, a post. Leave empty if it happened to you."}
+  - type: input
+    id: credit
+    attributes: {label: "How should we credit you?", description: "Name, role and link, or \"anonymous\"."}
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Permission
+      options:
+        - label: I may share this, and it can be published here under CC BY 4.0.
+          required: true

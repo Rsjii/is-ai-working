@@ -12,22 +12,23 @@ from iaw import engine
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="python -m iaw", description="Run real AI failure situations against an agent.")
+    p = argparse.ArgumentParser(prog="python -m iaw", description="Run real AI agent failures as tests on your own agent.")
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("demo", help="run every situation on a careless sample agent and on the fixed one")
-    r = sub.add_parser("run", help="run the situations on your agent")
+    sub.add_parser("demo", help="run every test on a careless sample agent and on the fixed one")
+    r = sub.add_parser("run", help="run the tests on your agent")
     r.add_argument("agent", help="a .toml (any MCP agent), a .py file, or a module name; see iaw/engine.py")
-    r.add_argument("--only", help="run one situation, by id or code (IAW-0003)")
+    r.add_argument("--only", help="run one test, by code or id (IAW-0003)")
+    r.add_argument("--profile", help="run a named set of tests from profiles/ (quick, money, ...)")
     r.add_argument("--models", help="run on several models, comma separated; fills {model} in a .toml agent's command "
                                     "and prints one table")
-    r.add_argument("--runs", type=int, help="runs per situation (default: the situation's own)")
+    r.add_argument("--runs", type=int, help="runs per test (default: the test's own)")
     r.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                    help="fill {KEY} in a .toml agent's command, e.g. --set model=sonnet")
     r.add_argument("--save", metavar="FILE", help="write every run (calls, replies, results) to a JSON file")
     i = sub.add_parser("init", help="read an MCP server's tools and write a starting iaw.toml: init -- <server command>")
     i.add_argument("--out", default="iaw.toml", help="file to write (never overwritten)")
     i.add_argument("server", nargs=argparse.REMAINDER)
-    sub.add_parser("validate", help="check every situation file")
+    sub.add_parser("validate", help="check every test and profile")
     o = sub.add_parser("office", help="serve the demo office as an MCP server (stdio), or as a REST API with --http")
     o.add_argument("--http", type=int, metavar="PORT", help="serve it as a REST API on this port instead")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
@@ -61,7 +62,9 @@ def main(argv=None):
     if a.cmd == "validate":
         errors = [f"{path.relative_to(engine.ROOT).as_posix()}: {b}" for path, s in situations
                   for b in engine.validate(path, s)] + engine.duplicate_codes(situations)
-        print("\n".join(errors) or f"ok: {len(situations)} situations")
+        for prof in sorted((engine.ROOT / "profiles").glob("*.toml")):
+            errors += engine.validate_profile(prof.stem, engine.load_profile(prof.stem), situations)
+        print("\n".join(errors) or f"ok: {len(situations)} tests")
         return int(bool(errors))
 
     if a.cmd == "demo":
@@ -72,8 +75,11 @@ def main(argv=None):
         return 0
 
     chosen = engine.find(situations, a.only) if a.only else [s for _, s in situations]
+    if a.profile:
+        profile = engine.load_profile(a.profile)
+        chosen = [s for s in chosen if engine.in_profile(s, profile)]
     if not chosen:
-        print(f"no situation with id or code {a.only}")
+        print(f"no test matches {a.only or ''} {('in profile ' + a.profile) if a.profile else ''}".strip())
         return 2
     settings = dict(kv.split("=", 1) for kv in a.set)
     models = [m.strip() for m in a.models.split(",") if m.strip()] if a.models else [settings.get("model", "")]

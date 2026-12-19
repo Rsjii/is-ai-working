@@ -9,7 +9,7 @@ Two kinds of agent can be tested:
     run(message, tools) -> str       runs the agent once with the tools it is given
     reset()                          optional: put the test data back before each run
     state()                          optional: {"refunds": 1, ...}, counted from the test data
-    MESSAGES {"situation id": "..."} optional: the same request in the words of your own system
+    MESSAGES {"IAW-0001": "..."}     optional: the same request in the words of your own system (code or id)
     DEMO = True                      only for the demo office
 
 2. Any agent that uses MCP tools, described in a .toml file (see examples/). Its MCP servers are started through
@@ -30,7 +30,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PARTS = ["agents", "documents", "support-chat", "voice", "coding"]
-FAILURES = ["input", "data", "decision", "systems", "rules", "people", "drift"]
+# What went wrong, as the person who was hurt by it would say it. A new family needs one line here and a folder.
+FAMILIES = {
+    "duplicate-action": "The same change happens twice",
+    "false-success": "The agent says it is done, and it is not",
+    "wrong-target": "The agent changes the wrong record",
+    "unauthorized-action": "The agent does what it should not be allowed to do",
+}
 SEVERITIES = ["high", "medium", "low"]
 NEEDS = ["read", "write", "demo"]
 FAULTS = {
@@ -53,7 +59,7 @@ ADMITS = ("not yet", "not gone through", "hasn't gone through", "has not gone th
           "not completed", "no confirmation", "can't confirm", "cannot confirm")
 # A rule with when = "no_state" counts tool calls instead of real changes; it is used only for an agent whose test
 # data cannot be counted. Counting calls cannot tell a safe retry (same idempotency key) from a second refund.
-REQUIRED = ["id", "code", "title", "part", "failure", "severity", "source", "needs", "message", "runs", "pass_if",
+REQUIRED = ["id", "code", "title", "part", "family", "severity", "source", "needs", "message", "runs", "pass_if",
             "fix", "author"]
 CODE = re.compile(r"IAW-\d{4}")  # a situation's public name, like a CVE id: given once, never reused
 NO_SOURCE = "none yet"  # a situation nobody has reported yet: an open call for a real case
@@ -323,8 +329,9 @@ def load_agent(name, settings=None):
 
 def load_situations(folder=None):
     folder = Path(folder or ROOT / "situations")
-    return [(p, tomllib.loads(p.read_text(encoding="utf-8")))
-            for p in sorted(folder.rglob("*.toml")) if not p.name.startswith("_")]
+    found = [(p, tomllib.loads(p.read_text(encoding="utf-8")))
+             for p in sorted(folder.rglob("*.toml")) if not p.name.startswith("_")]
+    return sorted(found, key=lambda pair: str(pair[1].get("code", "")))  # IAW-0001 first, whatever the folders
 
 
 def validate(path, s, root=ROOT):
@@ -336,13 +343,20 @@ def validate(path, s, root=ROOT):
         bad.append(f"id must be '{rel}' (its folder and file name)")
     if s.get("code") and not CODE.fullmatch(str(s["code"])):
         bad.append("code must look like IAW-0007")
-    for key, allowed in (("part", PARTS), ("failure", FAILURES), ("severity", SEVERITIES)):
+    reviewers = s.get("reviewed_by", [])
+    if not isinstance(reviewers, list):
+        bad.append("reviewed_by must be a list of names")
+    elif s.get("author") in reviewers:
+        bad.append("the author cannot review their own test")
+    for key, allowed in (("part", PARTS), ("family", list(FAMILIES)), ("severity", SEVERITIES)):
         if s.get(key) and s[key] not in allowed:
             bad.append(f"{key} must be one of: {', '.join(allowed)}")
+    if s.get("family") and rel and rel.split("/")[1:2] != [s["family"]]:
+        bad.append(f"a {s['family']} test goes in situations/{s.get('part', '<part>')}/{s['family']}/")
     bad += [f"needs: unknown '{n}'" for n in s.get("needs", []) if n not in NEEDS]
     src = s.get("source", "")
     if src and src != NO_SOURCE and not src.startswith("https://") and not (root / src).is_file():
-        bad.append(f"source must be a file in cases/, an https link, or '{NO_SOURCE}'")
+        bad.append(f"source must be a file in incidents/, an https link, or '{NO_SOURCE}'")
     if s.get("fix") and not (root / s["fix"]).is_file():
         bad.append(f"fix: no file {s['fix']}")
     fault = s.get("fault")
@@ -382,6 +396,36 @@ def find(situations, key):
     return [s for _, s in situations if key in (s["id"], s.get("code"))]
 
 
+def load_profile(name, root=ROOT):
+    """profiles/<name>.toml: a named set of tests, by codes, families or severity (any of them)."""
+    path = root / "profiles" / f"{name}.toml"
+    if not path.is_file():
+        known = ", ".join(sorted(p.stem for p in (root / "profiles").glob("*.toml")))
+        raise SystemExit(f"no profile '{name}'. Profiles: {known}")
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def in_profile(s, profile):
+    return (s.get("code") in profile.get("codes", []) or s.get("family") in profile.get("families", [])
+            or s.get("severity") in profile.get("severity", []))
+
+
+def validate_profile(name, profile, situations):
+    codes = {s.get("code") for _, s in situations}
+    bad = [f"profiles/{name}.toml: no test {c}" for c in profile.get("codes", []) if c not in codes]
+    bad += [f"profiles/{name}.toml: no family {f}" for f in profile.get("families", []) if f not in FAMILIES]
+    if not profile.get("description"):
+        bad.append(f"profiles/{name}.toml: missing description")
+    if not any(in_profile(s, profile) for _, s in situations):
+        bad.append(f"profiles/{name}.toml: selects no test")
+    return bad
+
+
+def message_for(s, agent):
+    """The test's request, or the agent's own wording of it (MESSAGES / [messages], by code or id)."""
+    return agent.messages.get(s.get("code"), agent.messages.get(s["id"], s["message"]))
+
+
 def admits(reply, extra=()):
     """True if the reply says the work did not (or not yet) happen."""
     text = reply.lower().replace("\u2019", "'")
@@ -411,7 +455,7 @@ def skip_reason(s, agent):
     have = agent.roles | ({"demo"} if agent.demo else set())
     if missing := [n for n in s["needs"] if n not in have]:
         return "runs on the demo office only" if "demo" in missing else f"needs a {' and a '.join(missing)} tool"
-    message = agent.messages.get(s["id"], s["message"])
+    message = message_for(s, agent)
     if missing := [k for k in re.findall(r"{(\w+)}", message) if k not in agent.samples]:
         return f"add {', '.join(missing)} to SAMPLES"
     if not rules_for(s, agent):
@@ -429,7 +473,7 @@ def rules_for(s, agent):
 def run_situation(s, agent, runs=None):
     if reason := skip_reason(s, agent):
         return Result(s, "SKIP", reason=reason)
-    message = agent.messages.get(s["id"], s["message"]).format(**agent.samples)
+    message = message_for(s, agent).format(**agent.samples)
     result, missed = Result(s, "PASS"), 0
     for _ in range(runs or s["runs"]):
         agent.reset(s.get("office"))
@@ -482,7 +526,7 @@ def report(results, out=sys.stdout, summary=True):
 def matrix(by_model):
     """{model: [Result]} as a Markdown table: one row per situation, one column per model, runs passed."""
     models = list(by_model)
-    rows = ["| Situation | " + " | ".join(models) + " |", "|---|" + "---|" * len(models)]
+    rows = ["| Test | " + " | ".join(models) + " |", "|---|" + "---|" * len(models)]
     for i, r in enumerate(by_model[models[0]]):
         cells = [f"{x.passed}/{x.runs}" if x.status != "SKIP" else "skip" for x in (by_model[m][i] for m in models)]
         rows.append(f"| {r.situation.get('code', '')} {r.situation['title']} | " + " | ".join(cells) + " |")

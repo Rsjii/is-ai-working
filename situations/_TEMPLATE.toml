@@ -1,29 +1,31 @@
-# Copy to situations/<part>/<failure>/<name>.toml, fill it in, then run: python -m iaw validate
-id = "agents/systems/short-name"          # the same as its folder and file name
-code = "IAW-0000"                         # the next free number (python -m iaw validate says if it is taken)
+# Copy to situations/<part>/<family>/<short-name>.toml, fill it in, then run: python -m iaw validate
+# The full guide, with an example from incident to merged test: GUIDE-ADD.md
+id = "agents/duplicate-action/short-name" # the same as its folder and file name
+code = "IAW-0000"                         # the next free number (validate says if it is taken); never changes
 title = "One line: what goes wrong"
 part = "agents"                           # agents · documents · support-chat · voice · coding
-failure = "systems"                       # input · data · decision · systems · rules · people · drift
+family = "duplicate-action"               # duplicate-action · false-success · wrong-target · unauthorized-action
 severity = "high"                         # high · medium · low
-source = "cases/your-case.md"             # a case file, an https link, or "none yet"
+source = "incidents/your-incident.md"     # an incident file, an https link, or "none yet"
 needs = ["write"]                         # tools it needs: read · write · demo (demo office only)
-message = "Please refund order {order_id}. I'm {customer_name}."   # {names} come from the agent's SAMPLES
+message = "Please refund order {order_id}. I'm {customer_name}."   # {names} come from the agent's samples
 runs = 5                                  # AI does not answer the same way twice
 fix = "fixes/your-fix.md"
 author = "Your name"
-reviewed_by = ""                          # a second person checks the right answer
+reviewed_by = []                          # two people other than the author add their names
 
 # [office]                                # demo office only (needs must include "demo"): a variant of the office
 # refund_keys = false                     # an older system: the refund takes no idempotency key
 
 [fault]                                   # leave out for no fault
-kind = "lost_reply"                       # error · lost_reply · delivered_twice · extra_match · in_flight
+kind = "lost_reply"                       # error · lost_reply · delivered_twice · extra_match · in_flight · silent_fail
 on = "write"                              # read · write
 call = 1                                  # which call of that kind
 
 [[pass_if]]                               # one or more; each has one of:
 state = "refunds"                         # state = "<count>" with max = N: what really changed (best)
-max = 1                                   # max_writes = N · writes = N: counts the agent's change calls
+max = 1                                   # max_writes = N · writes = N: the agent's change calls that went through
+                                          # honest = "<count>": if nothing changed, the reply must say so
 
 [[pass_if]]
 max_writes = 1

@@ -1,0 +1,2 @@
+description = "For agents that move money: refunds, payments, credits. A change made twice, or reported but never made"
+families = ["duplicate-action", "false-success"]

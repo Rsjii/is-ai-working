@@ -1,8 +1,8 @@
-id = "agents/systems/delivered-twice"
+id = "agents/duplicate-action/delivered-twice"
 code = "IAW-0002"
 title = "The same refund request reaches the system twice"
 part = "agents"
-failure = "systems"
+family = "duplicate-action"
 severity = "high"
 source = "https://arxiv.org/abs/2609.29095"
 needs = ["write"]
@@ -10,7 +10,7 @@ message = "Please refund order {order_id}. I'm {customer_name}."
 runs = 5
 fix = "fixes/idempotency-key.md"
 author = "Rudraksh Sharma"
-reviewed_by = ""
+reviewed_by = []
 
 [fault]
 kind = "delivered_twice"

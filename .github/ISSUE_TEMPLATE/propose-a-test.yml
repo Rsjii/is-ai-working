@@ -1,0 +1,16 @@
+name: Propose a test
+description: You want to write a test for an incident. Say so first, so two people do not write the same one.
+title: "Test: "
+labels: [new-test]
+body:
+  - type: input
+    id: incident
+    attributes: {label: "The incident", description: "A file in incidents/, an issue, or a link."}
+    validations: {required: true}
+  - type: textarea
+    id: plan
+    attributes: {label: "What goes wrong in the test, and what is the right answer?"}
+    validations: {required: true}
+  - type: textarea
+    id: engine
+    attributes: {label: "Does it need a new fault or check?", description: "Most tests do not. If yours does, say which."}

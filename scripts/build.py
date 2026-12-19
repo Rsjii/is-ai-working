@@ -1,89 +1,147 @@
-"""Check every file in cases/ and rebuild the lists in README.md, problems/README.md and parts/*.md.
+"""Check the whole library and rebuild the files made from it.
 
-    python scripts/build.py            check and rebuild
-    python scripts/build.py --check    check only; fails if a table is out of date (CI)
+    python scripts/build.py            check, then rebuild README stats, TESTS.md, STATS.md and index.json
+    python scripts/build.py --check    check only; fails if anything is wrong or out of date (CI)
+
+Checks: every test (iaw validate), codes unique, every incident (fields, sections, the tests it names exist), every
+profile. Never edit the made files by hand.
 """
+import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED = ["title", "company", "built", "part", "status", "verdict", "stuck_at", "evidence", "date", "source", "added_by"]
-ALLOWED = {
-    "part": ["support chat", "voice", "coding", "documents", "agents", "other"],
-    "status": ["live", "pilot", "experiment", "prototype", "stopped", "not stated"],
-    "verdict": ["Working", "Partly", "Not working", "Not proven"],
-    "stuck_at": ["wrong answers", "testing", "cost", "data", "speed", "permissions", "handover to people",
-                 "repeated actions", "measuring results", "other"],
-    "evidence": ["company-reported", "news report", "public post", "public bug report", "first-hand"],
-}
-SECTIONS = ["## What was built", "## Is it working?", "## Where it got stuck", "## What fixed it", "## Still open",
-            "## Sources"]
-START, END = "<!-- cases:start -->", "<!-- cases:end -->"
+sys.path.insert(0, str(ROOT))
+from iaw import engine  # noqa: E402
+
+INCIDENT_FIELDS = ["title", "date", "source", "evidence", "family", "tests", "added_by"]
+EVIDENCE = ["public bug report", "news report", "company-reported", "paper", "first-hand"]
+SECTIONS = ["## What happened", "## Why it broke", "## The test", "## Sources"]
+START, END = "<!-- stats:start -->", "<!-- stats:end -->"
+MADE = "Made by `scripts/build.py`. Do not edit by hand."
 
 
-def read_case(path):
-    """Return (fields, problems) for one case file."""
-    text = path.read_text(encoding="utf-8")
-    parts = text.split("---\n", 2)
+def read_incident(path, codes):
+    """(fields, problems) for one incident file."""
+    parts = path.read_text(encoding="utf-8").split("---\n", 2)
     if len(parts) != 3 or parts[0].strip():
         return {}, ["must start with a --- header block"]
-    fields = {}
-    for line in parts[1].splitlines():
-        key, sep, value = line.partition(":")
-        if sep:
-            fields[key.strip()] = value.strip()
-    bad = [f"missing '{k}'" for k in REQUIRED if not fields.get(k)]
-    bad += [f"{k} must be one of: {', '.join(v)}" for k, v in ALLOWED.items() if fields.get(k) and fields[k] not in v]
+    fields = {k.strip(): v.strip() for k, sep, v in (line.partition(":") for line in parts[1].splitlines()) if sep}
+    bad = [f"missing '{k}'" for k in INCIDENT_FIELDS if not fields.get(k)]
+    if fields.get("evidence") and fields["evidence"] not in EVIDENCE:
+        bad.append(f"evidence must be one of: {', '.join(EVIDENCE)}")
+    if fields.get("family") and fields["family"] not in engine.FAMILIES:
+        bad.append(f"family must be one of: {', '.join(engine.FAMILIES)}")
     if fields.get("source") and not fields["source"].startswith("https://"):
         bad.append("source must be an https link")
+    named = [] if fields.get("tests") in (None, "open") else [c.strip() for c in fields["tests"].split(",")]
+    bad += [f"tests: no test {c}" for c in named if c not in codes]
     bad += [f"missing section '{s}'" for s in SECTIONS if s not in parts[2]]
+    fields["named"] = named
     return fields, bad
 
 
-def cell(text):
-    return text.replace("|", "\\|")
+def source_kind(src):
+    if src == engine.NO_SOURCE:
+        return "none yet"
+    return "incident" if src.startswith("incidents/") else "paper" if "arxiv.org" in src else "link"
+
+
+def source_cell(src):
+    if src == engine.NO_SOURCE:
+        return "none yet"
+    return f"[incident]({src})" if src.startswith("incidents/") else f"[{source_kind(src)}]({src})"
+
+
+def fix_name(root, fix):
+    first = (root / fix).read_text(encoding="utf-8").splitlines()[0]
+    return first.lstrip("# ").strip()
+
+
+def table(title, counter, order=None):
+    keys = order or [k for k, _ in counter.most_common()]
+    return [f"| {title} | Tests |", "|---|---|"] + [f"| {k} | {counter[k]} |" for k in keys] + [""]
+
+
+def made_files(root, tests, incidents):
+    """{path: new text} for every file made from the library."""
+    tests = sorted(tests, key=lambda pair: pair[1]["code"])
+    authors = {s["author"] for _, s in tests} | {f["added_by"] for _, f in incidents}
+    fam = Counter(s["family"] for _, s in tests)
+
+    block = [f"**{len(tests)} tests · {len(incidents)} incidents · {len(authors)} "
+             f"contributor{'' if len(authors) == 1 else 's'}.** Every test: [TESTS.md](TESTS.md). "
+             "The numbers: [STATS.md](STATS.md).", "",
+             "| Family | What goes wrong | Tests |", "|---|---|---|"]
+    block += [f"| `{f}` | {d} | {fam[f] or 'open: add the first'} |" for f, d in engine.FAMILIES.items()]
+
+    lines = ["# All tests", "", MADE + " Run one with `python -m iaw run <agent> --only IAW-0001`.", ""]
+    for f, d in engine.FAMILIES.items():
+        here = [(p, s) for p, s in tests if s["family"] == f]
+        lines += [f"## `{f}`: {d}", ""]
+        if not here:
+            lines += ["No test yet. [Add the first](GUIDE-ADD.md).", ""]
+            continue
+        lines += ["| Code | What goes wrong | Severity | Source | Fix |", "|---|---|---|---|---|"]
+        for p, s in here:
+            rel = p.relative_to(root).as_posix()
+            lines.append(f"| [{s['code']}]({rel}) | {s['title']} | {s['severity']} | {source_cell(s['source'])} | "
+                         f"[{fix_name(root, s['fix'])}]({s['fix']}) |")
+        lines.append("")
+    tests_md = "\n".join(lines).rstrip() + "\n"
+
+    reviewed = Counter(min(len(s.get("reviewed_by", [])), 2) for _, s in tests)
+    stats = ["# Numbers", "", MADE, ""]
+    stats += ["## Tests by family", ""] + table("Family", fam, list(engine.FAMILIES))
+    stats += ["## Tests by part", ""] + table("Part", Counter(s["part"] for _, s in tests))
+    stats += ["## Tests by severity", ""] + table("Severity", Counter(s["severity"] for _, s in tests),
+                                                    engine.SEVERITIES)
+    stats += ["## Where each test comes from", ""] + table("Source", Counter(source_kind(s["source"]) for _, s in tests))
+    stats += ["## Reviews", ""] + table("Reviewers", Counter({"none": reviewed[0], "one": reviewed[1],
+                                                              "two or more": reviewed[2]}),
+                                         ["none", "one", "two or more"])
+    stats += ["## Tests by author", ""] + table("Author", Counter(s["author"] for _, s in tests))
+    open_calls = [f for _, f in incidents if not f["named"]]
+    stats += ["## Incidents", "", f"{len(incidents)} incidents, {len(open_calls)} with no test yet.", ""]
+    evidence = table("Evidence", Counter(f["evidence"] for _, f in incidents))
+    evidence[0] = "| Evidence | Incidents |"
+    stats_md = "\n".join(stats + evidence).rstrip() + "\n"
+
+    index = [{"code": s["code"], "title": s["title"], "part": s["part"], "family": s["family"],
+              "severity": s["severity"], "source": s["source"], "fix": s["fix"], "author": s["author"],
+              "reviewed_by": s.get("reviewed_by", []), "path": p.relative_to(root).as_posix()} for p, s in tests]
+
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    if START not in readme or END not in readme:
+        raise ValueError("README.md: the stats markers are missing")
+    readme = readme.split(START)[0] + START + "\n" + "\n".join(block) + "\n" + END + readme.split(END)[1]
+    return {root / "README.md": readme, root / "TESTS.md": tests_md, root / "STATS.md": stats_md,
+            root / "index.json": json.dumps(index, indent=1, ensure_ascii=False) + "\n"}
 
 
 def build(root=ROOT, check=False):
-    """Return a list of errors; write the tables unless check is set."""
-    cases, errors = [], []
-    for path in sorted((root / "cases").glob("*.md")):
+    """A list of problems; writes the made files unless check is set or something is wrong."""
+    tests = engine.load_situations(root / "situations")
+    errors = [f"{p.relative_to(root).as_posix()}: {b}" for p, s in tests for b in engine.validate(p, s, root)]
+    errors += engine.duplicate_codes(tests)
+    codes = {s.get("code") for _, s in tests}
+    incidents = []
+    for path in sorted((root / "incidents").glob("*.md")):
         if path.name.startswith("_"):
             continue
-        fields, bad = read_case(path)
-        errors += [f"cases/{path.name}: {b}" for b in bad]
-        cases.append((path.name, fields))
+        fields, bad = read_incident(path, codes)
+        errors += [f"incidents/{path.name}: {b}" for b in bad]
+        incidents.append((path, fields))
+    for prof in sorted((root / "profiles").glob("*.toml")):
+        errors += engine.validate_profile(prof.stem, engine.load_profile(prof.stem, root), tests)
     if errors:
         return errors
-
-    order = ALLOWED["verdict"]
-    cases.sort(key=lambda c: (order.index(c[1]["verdict"]), c[1]["title"].lower()))
-    counts = " · ".join(f"{v}: {n}" for v in order if (n := sum(f["verdict"] == v for _, f in cases)))
-    table = [f"**{len(cases)} cases.** {counts}", "", "| Case | What was built | Part | Verdict | Where it got stuck | Evidence |",
-             "|---|---|---|---|---|---|"]
-    table += [f"| [{cell(f['title'])}](cases/{name}) | {cell(f['built'])} | {f['part']} | {f['verdict']} | {f['stuck_at']} | {f['evidence']} |"
-              for name, f in cases]
-
-    blocks = {root / "README.md": table}
-    for part in ALLOWED["part"][:-1]:  # "other" has no page
-        here = [f"- [{f['title']}](../cases/{n}) ({f['verdict']}, {f['stuck_at']})" for n, f in cases if f["part"] == part]
-        blocks[root / "parts" / f"{part.replace(' ', '-')}.md"] = here or ["No case yet. Add the first one."]
-    new_files = {}
-    for path, block in blocks.items():
-        old = path.read_text(encoding="utf-8") if path.exists() else ""
-        if START not in old or END not in old:
-            return [f"{path.relative_to(root).as_posix()}: list markers are missing"]
-        new_files[path] = old.split(START)[0] + START + "\n" + "\n".join(block) + "\n" + END + old.split(END)[1]
-
-    lines = ["# Where it gets stuck", "", "Made from the case files by `scripts/build.py`. Do not edit by hand.", ""]
-    for place in ALLOWED["stuck_at"]:
-        here = [(n, f) for n, f in cases if f["stuck_at"] == place]
-        if here:
-            lines += [f"## {place[0].upper() + place[1:]}", ""]
-            lines += [f"- [{f['title']}](../cases/{n}) ({f['verdict']})" for n, f in here] + [""]
-    new_files[root / "problems" / "README.md"] = "\n".join(lines).rstrip() + "\n"
-
-    for path, text in new_files.items():
+    try:
+        new = made_files(root, tests, incidents)
+    except ValueError as e:
+        return [str(e)]
+    for path, text in new.items():
         if path.exists() and path.read_text(encoding="utf-8") == text:
             continue
         if check:

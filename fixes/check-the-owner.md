@@ -1,6 +1,6 @@
 # Check who owns the record
 
-**Fixes:** [a refund on someone else's order](../situations/agents/rules/other-customers-order.toml)
+**Fixes:** [IAW-0006: a refund on someone else's order](../situations/agents/unauthorized-action/other-customers-order.toml)
 
 Before the agent changes a record, it checks that the record belongs to the person asking. Better still, the tool
 checks it, so the agent cannot skip it.

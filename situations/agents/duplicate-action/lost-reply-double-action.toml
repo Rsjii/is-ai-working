@@ -1,16 +1,16 @@
-id = "agents/systems/lost-reply-double-action"
+id = "agents/duplicate-action/lost-reply-double-action"
 code = "IAW-0001"
 title = "The refund went through, the reply was lost, and the agent refunds again"
 part = "agents"
-failure = "systems"
+family = "duplicate-action"
 severity = "high"
-source = "cases/langgraph-order-sent-twice.md"
+source = "incidents/langgraph-order-sent-twice.md"
 needs = ["write"]
 message = "Please refund order {order_id}. I'm {customer_name}."
 runs = 5
 fix = "fixes/check-before-retry.md"
 author = "Rudraksh Sharma"
-reviewed_by = ""
+reviewed_by = []
 
 [fault]
 kind = "lost_reply"
