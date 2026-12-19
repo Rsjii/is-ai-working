@@ -1,4 +1,5 @@
-"""python -m iaw demo | run AGENT [--only ID] [--runs N] | validate | office | proxy -- SERVER COMMAND"""
+"""python -m iaw demo | run AGENT [--only ID] [--runs N] [--models A,B] | init -- SERVER COMMAND | validate | office
+| proxy -- SERVER COMMAND"""
 import argparse
 import datetime
 import json
@@ -23,6 +24,9 @@ def main(argv=None):
     r.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                    help="fill {KEY} in a .toml agent's command, e.g. --set model=sonnet")
     r.add_argument("--save", metavar="FILE", help="write every run (calls, replies, results) to a JSON file")
+    i = sub.add_parser("init", help="read an MCP server's tools and write a starting iaw.toml: init -- <server command>")
+    i.add_argument("--out", default="iaw.toml", help="file to write (never overwritten)")
+    i.add_argument("server", nargs=argparse.REMAINDER)
     sub.add_parser("validate", help="check every situation file")
     sub.add_parser("office", help="serve the demo office as an MCP server (stdio)")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
@@ -40,6 +44,12 @@ def main(argv=None):
             p.error("give the server command after --")
         mcp.proxy(command)
         return 0
+    if a.cmd == "init":
+        from iaw import init
+        command = a.server[1:] if a.server[:1] == ["--"] else a.server
+        if not command:
+            p.error("give the MCP server command after --")
+        return init.run(command, a.out)
 
     situations = engine.load_situations()
     if a.cmd == "validate":

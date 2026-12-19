@@ -81,6 +81,11 @@ that is malformed or already taken.
 In this order: the `[tools]` table of the agent's `.toml` (or `ROLES`), then the MCP server's own `readOnlyHint`, then
 the tool's name (`get_`, `find`, `list`, `search` and the like read; anything else writes).
 
+`python -m iaw init -- <server command>` does this once, ahead of time: it starts the server, asks for its tools
+(following `nextCursor`), writes the roles into a new `iaw.toml` with the reason for each (server hint or name), lists
+the sample ids the tests need, and says which tests can run on this agent and why the others cannot. It notes tools
+the server marks `idempotentHint`: a hint is a claim, and the tests check it. It never overwrites a file.
+
 A situation names the kind of tool (`on = "write"`), never its name, so one file runs on a refund, a booking or a
 ticket.
 

@@ -85,9 +85,10 @@ The same cases by problem: [Where it gets stuck](problems/README.md).
 ## Run it on your own agent
 
 ```sh
-python -m iaw run my_agent.py                       # your agent, written in Python
-python -m iaw run my_agent.toml                     # any agent with MCP tools (see examples/claude-code, examples/codex)
-python -m iaw run my_agent.toml --only IAW-0003     # one test
+python -m iaw init -- <your MCP server command>    # reads its tools, writes iaw.toml, says which tests can run
+python -m iaw run iaw.toml                          # after you fill in how to start your agent and your test ids
+python -m iaw run iaw.toml --only IAW-0003          # one test
+python -m iaw run my_agent.py                       # or an agent written in Python
 ```
 
 `iaw` sits between your agent and its tools. It logs every call, makes one thing go wrong (the reply is lost, the
