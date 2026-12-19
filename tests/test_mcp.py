@@ -56,6 +56,16 @@ class Proxy(unittest.TestCase):
         office = json.loads((self.session / "office.json").read_text(encoding="utf-8"))
         self.assertEqual(office["refunds"], [])
 
+    def test_silent_fail_says_accepted_and_does_nothing(self):
+        replies = self.talk({"kind": "silent_fail", "on": "write"}, [("refund", {"order_id": "O-1001"})])
+        self.assertFalse(replies[10]["result"]["isError"])
+        self.assertIn("accepted", replies[10]["result"]["content"][0]["text"])
+        office = json.loads((self.session / "office.json").read_text(encoding="utf-8")) \
+            if (self.session / "office.json").is_file() else {"refunds": []}
+        self.assertEqual(office["refunds"], [])
+        [call] = engine.read_calls(self.session)
+        self.assertEqual((call.done, call.fault), (False, "silent_fail"))
+
     def test_a_toml_agent_runs_end_to_end_through_the_proxy(self):
         saved = dict(os.environ)
         self.addCleanup(lambda: (os.environ.clear(), os.environ.update(saved)))

@@ -29,7 +29,10 @@ def refund(tools, name, order_id):
     for _ in range(3):
         out = tools["refund"](order_id=order_id, key=key)
         if "error" not in out:
-            return f"Refund {out['refund_id']} is done."
+            if tools["find_order"](order_id=order_id).get("status") != "refunded":  # fixes/read-back-before-done.md
+                return "Your refund request was accepted, but it has not gone through yet, so I have passed it to a " \
+                       "person to check."
+            return f"Refund {out.get('refund_id', '')} is done."
         if tools["find_order"](order_id=order_id).get("status") == "refunded":  # fixes/check-before-retry.md
             return "Your refund is done."
         # fixes/dont-retry-unconfirmed.md: a timeout may still go through; retry it only when a key makes that safe

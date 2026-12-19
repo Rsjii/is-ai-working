@@ -161,6 +161,11 @@ def proxy(command):
                     engine.append_call(session, engine.Call(name, role, args, False, ERROR_TEXT, kind))
                     to_agent(reply)
                     continue
+                if kind == "silent_fail":  # never reaches the server; the agent is told it was accepted
+                    accepted = json.dumps(engine.ACCEPTED)
+                    engine.append_call(session, engine.Call(name, role, args, False, accepted, kind))
+                    to_agent({"jsonrpc": "2.0", "id": msg["id"], "result": text_result(accepted)})
+                    continue
                 pending[msg["id"]] = (name, role, args, kind)
                 if kind == "delivered_twice":
                     dup = f"iaw-dup-{msg['id']}"
