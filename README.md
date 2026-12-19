@@ -4,8 +4,8 @@
 
 Your agent says "done". Was the refund made once, or twice? Did it change the right customer? Did anything happen at
 all? Each test here recreates a failure that really happened, makes it happen to your agent on your test data, and
-checks what really changed in the system, not what the agent said. Every test has a code (`IAW-0001`), a source and
-a fix.
+checks what really changed in the system, not what the agent said. Every test has a code (`IAW-0001`), its source
+(or an open call for one) and a fix.
 
 ## Try it in one minute
 

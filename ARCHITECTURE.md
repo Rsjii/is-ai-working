@@ -29,9 +29,11 @@ Nothing leaves your machine. Run it on test data, never on production.
 | `iaw/mcp.py` | The MCP proxy and the demo office as an MCP server |
 | `iaw/rest.py` | The REST proxy and the demo office as a REST API |
 | `iaw/init.py` | `init`: reads an MCP server's tools and writes a starting `.toml` |
+| `iaw/report.py` | `--html`: one self-contained page per run |
+| `iaw/update.py` | `update`: downloads the newest tests into `~/.iaw/library` |
 | `iaw/office.py` | The demo office: customers, orders, refunds |
 | `iaw/samples/` | `weak.py` makes the usual mistakes, `fixed.py` has the fixes applied |
-| `examples/` | Real agents set up to run (Claude Code) |
+| `examples/` | Real agents set up to run (Claude Code, Codex) |
 | `tests/` | Tests of the repo itself |
 
 ## Four ways to connect an agent
