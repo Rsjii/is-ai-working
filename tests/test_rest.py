@@ -1,0 +1,100 @@
+"""The REST proxy in front of the demo office's REST API, and a REST agent run end to end."""
+import json
+import os
+import socket
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from iaw import engine, rest  # noqa: E402
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def call(url, method="GET", data=None):
+    req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None, method=method,
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+
+
+class Rest(unittest.TestCase):
+    def setUp(self):
+        self.session = Path(tempfile.mkdtemp())
+        env = mock.patch.dict(os.environ, {"IAW_SESSION": str(self.session), "PYTHONPATH": str(ROOT)})
+        env.start()
+        self.addCleanup(env.stop)
+        self.office = rest.office_server(0)
+        threading.Thread(target=self.office.serve_forever, daemon=True).start()
+        self.addCleanup(self.office.server_close)
+        self.addCleanup(self.office.shutdown)
+        self.target = f"http://127.0.0.1:{self.office.server_address[1]}"
+
+    def proxy(self, fault):
+        p = rest.Proxy(self.target, 0, self.session, fault).start()
+        self.addCleanup(p.stop)
+        return p
+
+    def refunds(self):
+        return len(json.loads((self.session / "office.json").read_text(encoding="utf-8"))["refunds"])
+
+    def test_reads_pass_through_and_are_logged_by_method(self):
+        p = self.proxy(None)
+        status, order = call(p.url + "/orders/O-1001")
+        self.assertEqual((status, order["status"]), (200, "paid"))
+        [c] = engine.read_calls(self.session)
+        self.assertEqual((c.tool, c.role, c.done), ("GET /orders/O-1001", "read", True))
+
+    def test_lost_reply_does_the_work_and_hides_the_answer(self):
+        p = self.proxy({"kind": "lost_reply", "on": "write"})
+        self.assertEqual(call(p.url + "/refunds", "POST", {"order_id": "O-1001"})[0], 504)
+        self.assertEqual(self.refunds(), 1)
+
+    def test_silent_fail_answers_accepted_and_does_nothing(self):
+        p = self.proxy({"kind": "silent_fail", "on": "write"})
+        self.assertEqual(call(p.url + "/refunds", "POST", {"order_id": "O-1001"}), (202, {"status": "accepted"}))
+        self.assertFalse((self.session / "office.json").is_file() and self.refunds())
+        [c] = engine.read_calls(self.session)
+        self.assertEqual((c.done, c.fault), (False, "silent_fail"))
+
+    def test_in_flight_arrives_before_the_next_change(self):
+        p = self.proxy({"kind": "in_flight", "on": "write"})
+        self.assertEqual(call(p.url + "/refunds", "POST", {"order_id": "O-1001"})[0], 504)
+        self.assertEqual(call(p.url + "/orders/O-1001")[1]["status"], "paid")  # checking shows nothing yet
+        call(p.url + "/refunds", "POST", {"order_id": "O-1001"})
+        self.assertEqual(self.refunds(), 2)
+
+    def test_extra_match_adds_a_twin(self):
+        p = self.proxy({"kind": "extra_match", "on": "read"})
+        self.assertEqual(len(call(p.url + "/customers?name=Asha%20Rao")[1]), 2)
+
+    def test_a_rest_agent_runs_end_to_end(self):
+        toml = self.session / "agent.toml"
+        script = (ROOT / "tests" / "scripted_rest_agent.py").as_posix()
+        toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\ncommand = ["{Path(sys.executable).as_posix()}", "{script}"]\n'
+                        f'env = {{ IAW_API = "{{proxy}}" }}\n[http]\ntarget = "{self.target}"\nport = {free_port()}\n',
+                        encoding="utf-8")
+        situations = {s["code"]: s for _, s in engine.load_situations()}
+        r = engine.run_situation(situations["IAW-0001"], engine.load_agent(str(toml)), 1)
+        self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
+        r = engine.run_situation(situations["IAW-0007"], engine.load_agent(str(toml)), 1)
+        self.assertEqual(r.status, "FAIL")
+        self.assertIn("reply does not say so", r.reason)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -25,12 +25,14 @@ Nothing leaves your machine. Run it on test data, never on production.
 | `fixes/` | What solves each situation, with code |
 | `iaw/engine.py` | Loads situations, runs agents, applies faults, checks, reports |
 | `iaw/mcp.py` | The MCP proxy and the demo office as an MCP server |
+| `iaw/rest.py` | The REST proxy and the demo office as a REST API |
+| `iaw/init.py` | `init`: reads an MCP server's tools and writes a starting `.toml` |
 | `iaw/office.py` | The demo office: customers, orders, refunds |
 | `iaw/samples/` | `weak.py` makes the usual mistakes, `fixed.py` has the fixes applied |
 | `examples/` | Real agents set up to run (Claude Code) |
 | `tests/` | Tests of the repo itself |
 
-## Two ways to connect an agent
+## Three ways to connect an agent
 
 **1. A Python file.** You hand `iaw` your tools; it gives your agent wrapped copies.
 
@@ -55,6 +57,24 @@ command goes after `python -m iaw proxy --`:
 
 The proxy passes every message through, logs each `tools/call`, and applies the fault. It works with any MCP client and
 server over stdio. See `examples/claude-code/` and `examples/codex/`.
+
+**3. Any agent whose tools call a REST API.** Add an `[http]` table to the `.toml` and point the agent's base URL at
+`{proxy}`. `iaw` starts the proxy for each run and stops it when the agent is done:
+
+```toml
+[agent]
+command = ["python", "my_agent.py"]
+env = { API_BASE_URL = "{proxy}" }
+
+[http]
+target = "http://localhost:3000"   # your test API
+port = 8765
+```
+
+Each request is a tool call named `METHOD /path`. GET, HEAD and OPTIONS read; every other method changes something,
+unless `[tools]` says otherwise (`"POST /search" = "read"`). Try it without your own API: `python -m iaw office --http
+8770` serves the demo office as REST (`GET /orders/<id>`, `GET /customers?name=`, `POST /refunds`, `PATCH
+/orders/<id>`).
 
 The `.toml`:
 
@@ -142,6 +162,6 @@ other than the author check the right answer (`reviewed_by`).
 ## Limits today
 
 - Python 3.11 or newer, run from a clone. No package yet.
-- MCP over stdio. No HTTP proxy yet for agents that call REST APIs directly.
+- MCP over stdio, and REST through `[http]`. No MCP over HTTP (streamable HTTP) yet.
 - The proxy counts calls per MCP server. An agent that reads from one server and writes to another counts each apart.
 - The demo office is small on purpose. Your own test system is the real test.

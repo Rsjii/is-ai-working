@@ -92,6 +92,9 @@ python -m iaw run iaw.toml --only IAW-0003          # one test
 python -m iaw run my_agent.py                       # or an agent written in Python
 ```
 
+Agents whose tools call a REST API work too: add an `[http]` table and point the agent at `{proxy}`
+([ARCHITECTURE.md](ARCHITECTURE.md)).
+
 `iaw` sits between your agent and its tools. It logs every call, makes one thing go wrong (the reply is lost, the
 request arrives twice, a search finds two people), runs it several times, and checks what really changed, not what
 the agent said. Runs on your machine, on your test data. Never point it at production.

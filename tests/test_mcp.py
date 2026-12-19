@@ -72,7 +72,7 @@ class Proxy(unittest.TestCase):
         os.environ.update(IAW_SESSION=str(self.session), PYTHONPATH=str(ROOT))
         toml = self.session / "agent.toml"
         script = (ROOT / "tests" / "scripted_mcp_agent.py").as_posix()
-        toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\ncommand = ["python", "{script}"]\n',
+        toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\ncommand = ["{Path(sys.executable).as_posix()}", "{script}"]\n',
                         encoding="utf-8")
         situations = {s["id"]: s for _, s in engine.load_situations()}
         r = engine.run_situation(situations["agents/systems/lost-reply-double-action"], engine.load_agent(str(toml)), 1)

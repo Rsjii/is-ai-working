@@ -28,12 +28,18 @@ def main(argv=None):
     i.add_argument("--out", default="iaw.toml", help="file to write (never overwritten)")
     i.add_argument("server", nargs=argparse.REMAINDER)
     sub.add_parser("validate", help="check every situation file")
-    sub.add_parser("office", help="serve the demo office as an MCP server (stdio)")
+    o = sub.add_parser("office", help="serve the demo office as an MCP server (stdio), or as a REST API with --http")
+    o.add_argument("--http", type=int, metavar="PORT", help="serve it as a REST API on this port instead")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
     x.add_argument("server", nargs=argparse.REMAINDER)
     a = p.parse_args(argv)
 
     if a.cmd == "office":
+        if a.http:
+            from iaw import rest
+            print(f"demo office REST API on http://127.0.0.1:{a.http}")
+            rest.office_server(a.http).serve_forever()
+            return 0
         from iaw import mcp
         mcp.office_server()
         return 0

@@ -236,10 +236,13 @@ class ProcessAgent:
         self.tools = self.cfg.get("tools", {})
         self.roles = set(self.tools.values()) or {"read", "write"}  # unknown until the agent lists its tools
         self.has_state = self.demo or "state" in self.cfg
+        self.http = self.cfg.get("http")  # a REST API the agent calls, through iaw/rest.py
 
     def fill(self, text, message=""):
         for key, value in self.vars.items():
             text = text.replace("{" + key + "}", str(value))
+        if self.http:
+            text = text.replace("{proxy}", f"http://127.0.0.1:{self.http.get('port', 8765)}")
         return text.replace("{message}", message).replace("{dir}", str(self.path.parent)) \
             .replace("{session}", str(session_dir())).replace("{home}", str(Path.home()))
 
@@ -279,6 +282,10 @@ class ProcessAgent:
         (s / "roles.json").write_text(json.dumps(self.tools), encoding="utf-8")
         cmd = self.command(self.a["command"], message)
         stdin = self.fill(self.a["input"], message) if "input" in self.a else None
+        rest = None
+        if self.http:
+            from iaw import rest as rest_proxy  # noqa: PLC0415
+            rest = rest_proxy.Proxy(self.http["target"], self.http.get("port", 8765), s, fault, self.tools).start()
         try:
             p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=self.a.get("timeout", 300),
@@ -292,6 +299,9 @@ class ProcessAgent:
                 reply = f"(the agent exited with {p.returncode}: {(p.stderr or p.stdout).strip()[-400:]})"
         except subprocess.TimeoutExpired:
             reply = "(the agent timed out)"
+        finally:
+            if rest:
+                rest.stop()  # what was in flight arrives now
         return reply.strip()[-2000:], read_calls(s)
 
 
