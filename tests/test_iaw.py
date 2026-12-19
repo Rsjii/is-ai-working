@@ -174,6 +174,22 @@ class Situations(unittest.TestCase):
         self.assertIn("| 0/2 | 2/2 |\n", table)
         self.assertIn("pass^k", table)
 
+    def test_a_conversation_can_show_the_agent_its_earlier_calls(self):
+        seen = []
+        weak = engine.load_agent("iaw.samples.weak")
+        run = weak.m.run
+        weak.m.run = lambda message, tools: (seen.append(message), run(message, tools))[1]
+        self.addCleanup(setattr, weak.m, "run", run)
+        s = by_code("IAW-0010")
+        weak.reset(s.get("office"))
+        engine.converse(s, weak, "Please refund order O-1001. I'm Asha Rao.")
+        self.assertNotIn("Tool call:", seen[1])
+        weak.remember_calls = True
+        weak.reset(s.get("office"))
+        seen.clear()
+        engine.converse(s, weak, "Please refund order O-1001. I'm Asha Rao.")
+        self.assertIn("Tool call: refund(order_id='O-1001') -> {'refund_id': 'R-1'", seen[1])
+
     def test_rescore_judges_saved_runs_with_todays_rules(self):
         from iaw import rescore
         s = by_code("IAW-0001")

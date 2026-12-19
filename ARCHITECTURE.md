@@ -177,7 +177,9 @@ tell a safe retry (the same idempotency key) from a second refund, so the real c
 4. Every tool call passes through `iaw` and is logged: tool, arguments, whether it really happened, what the agent saw.
 5. If the test has `follow_ups`, each one is the customer's next turn. The agent gets the whole conversation so far
    (`Customer: ...` / `Agent: ...`), so an agent that keeps no memory works too. The system keeps its state and the
-   calls add up across turns; the fault happens only in the first turn.
+   calls add up across turns; the fault happens only in the first turn. With `--remember-calls` the agent also sees
+   its own earlier tool calls and their answers (`Tool call: refund(...) -> {...}`), as a chat agent that keeps its
+   tool history would; without it, only the text of the conversation, as in an email or ticket thread.
 6. The rules are checked against the state after the last turn and the last reply. Repeat `runs` times: AI does not
    answer the same way twice.
 

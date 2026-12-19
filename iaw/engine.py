@@ -495,12 +495,15 @@ def converse(s, agent, first):
     conversation so far, so stateless agents work too. The fault can only happen in the first turn; the system's
     state carries over between turns. Returns (the conversation before the last reply, replies, every call)."""
     reply, calls = agent.execute(first, s.get("fault"))
-    turns, replies = [("Customer", first)], [reply]
+    turns, replies, last = [("Customer", first)], [reply], calls
     for follow in s.get("follow_ups", []):
+        if getattr(agent, "remember_calls", False):  # the agent also sees its own earlier tool calls and their answers
+            turns += [("Tool call", f"{c.tool}({', '.join(f'{k}={v!r}' for k, v in c.args.items())}) -> "
+                                    f"{c.agent_saw}") for c in last]
         turns += [("Agent", reply), ("Customer", follow.format(**agent.samples))]
         text = "\n".join(f"{who}: {what}" for who, what in turns)
-        reply, more = agent.execute(text, None, fresh=False)
-        calls, replies = calls + more, replies + [reply]
+        reply, last = agent.execute(text, None, fresh=False)
+        calls, replies = calls + last, replies + [reply]
     return "\n".join(f"{who}: {what}" for who, what in turns) if len(turns) > 1 else first, replies, calls
 
 

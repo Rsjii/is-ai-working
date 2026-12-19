@@ -21,6 +21,8 @@ def main(argv=None):
     r.add_argument("--runs", type=int, help="runs per test (default: the test's own)")
     r.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                    help="fill {KEY} in a .toml agent's command, e.g. --set model=sonnet")
+    r.add_argument("--remember-calls", action="store_true",
+                   help="in a conversation, also show the agent its own earlier tool calls and their answers")
     r.add_argument("--save", metavar="FILE", help="write every run (calls, replies, results) to a JSON file")
     r.add_argument("--html", metavar="FILE", help="write one page with every result, the failing steps and the fix")
     i = sub.add_parser("init", help="read an MCP server's tools and write a starting iaw.toml: init -- <server command>")
@@ -105,6 +107,7 @@ def main(argv=None):
             print(f"=== model: {model} ===\n")
         agent = engine.load_agent(a.agent, {**settings, "model": model} if model else settings)
         has_state[model] = agent.has_state
+        agent.remember_calls = a.remember_calls
         results = by_model[model] = []
         for s in chosen:  # report as we go: a real agent can take minutes per situation
             results.append(engine.run_situation(s, agent, a.runs))
@@ -127,7 +130,7 @@ def main(argv=None):
         record = {"agent": a.agent, "settings": settings, "runs": a.runs,
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                   "command": "python -m iaw " + " ".join(sys.argv[1:] if argv is None else argv),
-                  "provenance": engine.provenance(), "has_state": {m or "default": v for m, v in has_state.items()},
+                  "provenance": engine.provenance(), "remember_calls": a.remember_calls, "has_state": {m or "default": v for m, v in has_state.items()},
                   "results": {m: [{"id": r.situation["id"], "code": r.situation.get("code"), "status": r.status,
                                    "passed": r.passed, "counted_runs": r.runs, "pass_all": r.status == "PASS",
                                    "reason": r.reason, "trace": r.trace}
