@@ -55,6 +55,12 @@ def clean(command):
     return command
 
 
+def rescored(rec):
+    """When the verdicts were judged again with a later version of the checks (iaw rescore --save), or 'no'."""
+    r = rec.get("rescored")
+    return f"{r['date'][:10]}, {r['changed']} changed" if r else "no"
+
+
 def render(records, titles=None):
     """The results page as Markdown."""
     cols = columns(records)
@@ -68,12 +74,12 @@ def render(records, titles=None):
         cells = [cell(next((r for r in res if r.get("code") == code), None)) for _, _, res in cols]
         lines.append(f"| {code} {titles.get(code, '')} | " + " | ".join(cells) + " |")
     lines += ["", NOTE, "", "## How each column was run", "",
-              "| Column | Date (UTC) | Runs per test | iaw | Tests commit | Command |", "|---|---|---|---|---|---|"]
+              "| Column | Date (UTC) | Runs per test | iaw | Tests commit | Rescored | Command |", "|---|---|---|---|---|---|---|"]
     for label, rec, _ in cols:
         p = rec.get("provenance") or {}
         runs = rec.get("runs") or "each test's own"
         lines.append(f"| {label} | {rec.get('date', '')[:16].replace('T', ' ')} | {runs} | {p.get('iaw', 'unknown')} | "
-                     f"{commit(rec)} | `{clean(rec.get('command', ''))}` |")
+                     f"{commit(rec)} | {rescored(rec)} | `{clean(rec.get('command', ''))}` |")
     return "\n".join(lines) + "\n"
 
 
