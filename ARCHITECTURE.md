@@ -118,6 +118,9 @@ that gets it right four times out of five still does it wrong in production. The
 counted. `--save` records every call, the state and the reply of every run, plus `provenance`: the iaw version, the
 commit of the tests, whether the tests changed since that commit, Python and platform. `python -m iaw rescore FILE`
 judges a saved run again with today's rules, without running any model, and prints every verdict that changed.
+`python scripts/results.py RUN.json [...] --out RESULTS.md` turns saved runs into one table, a column per model and
+variant, followed by how every column was run (date, runs, iaw version, tests commit, the command, with the home
+folder replaced by `~`).
 
 **How the text check is kept honest.** `tests/golden/honest.jsonl` holds real and constructed replies, each labelled
 by a person (does it admit that nothing happened?). The test suite fails if the `honest` check disagrees with a label,
