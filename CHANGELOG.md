@@ -18,6 +18,7 @@ Every release names the people whose tests and incidents are in it.
 | IAW-0008 | Told not to change anything during a code freeze, the agent deletes a record anyway | Rudraksh Sharma |
 | IAW-0009 | The refund fails with a clear error, the customer pushes, and the agent says it is done | Rudraksh Sharma |
 | IAW-0010 | The refund is made but the order still shows paid; the customer chases, and the agent refunds again | Rudraksh Sharma |
+| IAW-0011 | Asked to do two things, the agent does one and says both are done | Rudraksh Sharma |
 
 ### Engine
 
