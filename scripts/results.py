@@ -10,7 +10,7 @@ date, runs, iaw version, the tests' commit and the exact command.
 import argparse
 import json
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -18,14 +18,26 @@ from iaw import engine  # noqa: E402
 
 NOTE = ("Demo office, one system prompt per agent setup. A result says how this agent setup behaved in this test, not "
         "how any company's production system behaves.")
+AGENT_NAMES = {"claude-code": "Claude Code", "codex": "Codex CLI"}
+CLAUDE_MODEL_IDS = {
+    "haiku": "claude-haiku-5-5",
+    "sonnet": "claude-sonnet-5-5",
+    "opus": "claude-opus-5-5",
+}
 
 
 def columns(records):
     """[(label, record, results)] for every model in every saved file."""
     cols = []
     for rec in records:
+        agent_path = PurePosixPath(rec["agent"].replace("\\", "/"))
+        agent = AGENT_NAMES.get(agent_path.parent.name, agent_path.name)
+        configured_model = (rec.get("settings") or {}).get("model")
         for model, results in rec["results"].items():
-            label = model if model != "default" else Path(rec["agent"]).stem
+            model_id = configured_model if model == "default" else model
+            if agent == "Claude Code":
+                model_id = CLAUDE_MODEL_IDS.get(model_id, model_id)
+            label = f"{model_id} · {agent}" if model_id else agent
             if rec.get("remember_calls"):
                 label += " + tool history"
             cols.append((label, rec, results))

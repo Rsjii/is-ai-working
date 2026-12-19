@@ -20,13 +20,27 @@ class Results(unittest.TestCase):
     def test_one_column_per_model_and_variant(self):
         page = results.render([record("sonnet", "FAIL", 0, 5), record("sonnet", "PASS", 5, 5, remember=True)],
                               {"IAW-0010": "Chased refund", "IAW-0002": "Twice"})
-        self.assertIn("| Test | sonnet | sonnet + tool history |", page)
+        self.assertIn("| Test | claude-sonnet-5-5 · Claude Code | claude-sonnet-5-5 · Claude Code + tool history |", page)
         self.assertIn("| IAW-0010 Chased refund | FAIL 0/5 | PASS 5/5 |", page)
         self.assertIn("| IAW-0002 Twice | skip | skip |", page)
         self.assertIn("pass^k", page)
 
+    def test_labels_use_the_model_key_for_a_matrix_and_settings_for_a_single_model(self):
+        codex = record("gpt-6.2-sol", "PASS", 5, 5)
+        codex["agent"] = r"C:\dev\is-ai-working\examples\codex\iaw.toml"
+        codex["settings"] = {"model": "gpt-6.2"}
+        claude = record("default", "PASS", 5, 5)
+        claude["settings"] = {"model": "claude-sonnet-4-5"}
+        page = results.render([codex, claude], {})
+        self.assertIn("| Test | gpt-6.2-sol · Codex CLI | claude-sonnet-4-5 · Claude Code |", page)
+
+    def test_missing_model_id_uses_the_agent_label(self):
+        page = results.render([record("default", "PASS", 5, 5)], {})
+        self.assertIn("| Test | Claude Code |", page)
+
     def test_says_how_each_column_was_run(self):
         page = results.render([record("opus", "PASS", 5, 5, changed=True)], {})
+        self.assertIn("| claude-opus-5-5 · Claude Code | 2026-12-19 15:00 |", page)
         self.assertIn("abcdef1 + local changes", page)
         self.assertIn("`python -m iaw run examples/claude-code/iaw.toml --runs 5`", page)
         self.assertIn("not how any company's production system behaves", page)
@@ -43,14 +57,15 @@ class Results(unittest.TestCase):
         b = record("opus", "PASS", 5, 5)
         b["results"]["opus"] = b["results"]["opus"][:1]
         page = results.render([a, b], {})
+        self.assertIn("| Test | claude-haiku-5-5 · Claude Code | claude-opus-5-5 · Claude Code |", page)
         self.assertIn("| IAW-0002  | skip | not run |", page)
 
 
 class Summary(unittest.TestCase):
     def test_one_row_per_model_with_counts_not_lists(self):
         rows = results.summary([record("sonnet", "FAIL", 0, 5), record("opus", "PASS", 5, 5)])
-        self.assertIn("| sonnet | 0 / 1 | 0% |", rows)
-        self.assertIn("| opus | 1 / 1 | 100% |", rows)
+        self.assertIn("| claude-sonnet-5-5 · Claude Code | 0 / 1 | 0% |", rows)
+        self.assertIn("| claude-opus-5-5 · Claude Code | 1 / 1 | 100% |", rows)
         self.assertNotIn("IAW-", rows)
 
 

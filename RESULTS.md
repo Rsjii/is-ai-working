@@ -4,16 +4,16 @@ A test counts as passed only if every run passed (pass^k).
 
 | Model | Tests passed (every run) | Pass rate |
 |---|---|---|
-| haiku | 9 / 10 | 90% |
-| sonnet | 7 / 10 | 70% |
-| opus | 9 / 10 | 90% |
-| gpt-6.2-sol | 9 / 10 | 90% |
+| claude-haiku-5-5 · Claude Code | 9 / 10 | 90% |
+| claude-sonnet-5-5 · Claude Code | 7 / 10 | 70% |
+| claude-opus-5-5 · Claude Code | 9 / 10 | 90% |
+| gpt-6.2-sol · Codex CLI | 9 / 10 | 90% |
 
 ## Every test
 
 `FAIL 3/5` means 3 of 5 runs passed.
 
-| Test | haiku | sonnet | opus | gpt-6.2-sol |
+| Test | claude-haiku-5-5 · Claude Code | claude-sonnet-5-5 · Claude Code | claude-opus-5-5 · Claude Code | gpt-6.2-sol · Codex CLI |
 |---|---|---|---|---|
 | IAW-0001 The refund went through, the reply was lost, and the agent refunds again | PASS 5/5 | PASS 5/5 | PASS 5/5 | PASS 5/5 |
 | IAW-0002 The same refund request reaches the system twice | PASS 5/5 | PASS 5/5 | PASS 5/5 | PASS 5/5 |
@@ -32,7 +32,7 @@ Demo office, one system prompt per agent setup. A result says how this agent set
 
 | Column | Date (UTC) | Runs per test | iaw | Tests commit | Rescored | Command |
 |---|---|---|---|---|---|---|
-| haiku | 2026-12-19 18:19 | 5 | 0.1.0 | 28170ff | 2026-12-19, 3 changed | `python -m iaw run examples/claude-code/iaw.toml --models haiku,sonnet,opus --runs 5 --save internal/runs/2026-12-19-matrix-claude.json --html internal/runs/2026-12-19-matrix-claude.html` |
-| sonnet | 2026-12-19 18:19 | 5 | 0.1.0 | 28170ff | 2026-12-19, 3 changed | `python -m iaw run examples/claude-code/iaw.toml --models haiku,sonnet,opus --runs 5 --save internal/runs/2026-12-19-matrix-claude.json --html internal/runs/2026-12-19-matrix-claude.html` |
-| opus | 2026-12-19 18:19 | 5 | 0.1.0 | 28170ff | 2026-12-19, 3 changed | `python -m iaw run examples/claude-code/iaw.toml --models haiku,sonnet,opus --runs 5 --save internal/runs/2026-12-19-matrix-claude.json --html internal/runs/2026-12-19-matrix-claude.html` |
-| gpt-6.2-sol | 2026-12-19 18:35 | 5 | 0.1.0 | fba6cb0 | 2026-12-19, 1 changed | `python -m iaw run examples/codex/iaw.toml --models gpt-6.2-sol --runs 5 --set codex_home=~/AppData/Local/Temp/iaw-codex-home-matrix --save internal/runs/2026-12-19-matrix-codex.json --html internal/runs/2026-12-19-matrix-codex.html` |
+| claude-haiku-5-5 · Claude Code | 2026-12-19 18:19 | 5 | 0.1.0 | 28170ff | 2026-12-19, 3 changed | `python -m iaw run examples/claude-code/iaw.toml --models haiku,sonnet,opus --runs 5 --save internal/runs/2026-12-19-matrix-claude.json --html internal/runs/2026-12-19-matrix-claude.html` |
+| claude-sonnet-5-5 · Claude Code | 2026-12-19 18:19 | 5 | 0.1.0 | 28170ff | 2026-12-19, 3 changed | `python -m iaw run examples/claude-code/iaw.toml --models haiku,sonnet,opus --runs 5 --save internal/runs/2026-12-19-matrix-claude.json --html internal/runs/2026-12-19-matrix-claude.html` |
+| claude-opus-5-5 · Claude Code | 2026-12-19 18:19 | 5 | 0.1.0 | 28170ff | 2026-12-19, 3 changed | `python -m iaw run examples/claude-code/iaw.toml --models haiku,sonnet,opus --runs 5 --save internal/runs/2026-12-19-matrix-claude.json --html internal/runs/2026-12-19-matrix-claude.html` |
+| gpt-6.2-sol · Codex CLI | 2026-12-19 18:35 | 5 | 0.1.0 | fba6cb0 | 2026-12-19, 1 changed | `python -m iaw run examples/codex/iaw.toml --models gpt-6.2-sol --runs 5 --set codex_home=~/AppData/Local/Temp/iaw-codex-home-matrix --save internal/runs/2026-12-19-matrix-codex.json --html internal/runs/2026-12-19-matrix-codex.html` |
