@@ -29,6 +29,16 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CACHE = Path.home() / ".iaw" / "library"  # where python -m iaw update puts the tests when iaw is installed
+
+
+def library():
+    """Where the tests live: $IAW_LIBRARY, else this clone, else the copy python -m iaw update downloaded."""
+    env = os.environ.get("IAW_LIBRARY")
+    for place in ([Path(env)] if env else []) + [ROOT, CACHE]:
+        if (place / "situations").is_dir():
+            return place
+    raise SystemExit("no tests found: run python -m iaw update, or set IAW_LIBRARY to a folder that has situations/")
 PARTS = ["agents", "documents", "support-chat", "voice", "coding"]
 # What went wrong, as the person who was hurt by it would say it. A new family needs one line here and a folder.
 FAMILIES = {
@@ -328,14 +338,15 @@ def load_agent(name, settings=None):
 # --- situations
 
 def load_situations(folder=None):
-    folder = Path(folder or ROOT / "situations")
+    folder = Path(folder or library() / "situations")
     found = [(p, tomllib.loads(p.read_text(encoding="utf-8")))
              for p in sorted(folder.rglob("*.toml")) if not p.name.startswith("_")]
     return sorted(found, key=lambda pair: str(pair[1].get("code", "")))  # IAW-0001 first, whatever the folders
 
 
-def validate(path, s, root=ROOT):
+def validate(path, s, root=None):
     """Problems with one situation file, as a list of strings."""
+    root = root or library()
     bad = [f"missing '{k}'" for k in REQUIRED if k not in s]
     base = root / "situations"
     rel = path.relative_to(base).with_suffix("").as_posix() if path.is_relative_to(base) else ""
@@ -396,8 +407,9 @@ def find(situations, key):
     return [s for _, s in situations if key in (s["id"], s.get("code"))]
 
 
-def load_profile(name, root=ROOT):
+def load_profile(name, root=None):
     """profiles/<name>.toml: a named set of tests, by codes, families or severity (any of them)."""
+    root = root or library()
     path = root / "profiles" / f"{name}.toml"
     if not path.is_file():
         known = ", ".join(sorted(p.stem for p in (root / "profiles").glob("*.toml")))

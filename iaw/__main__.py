@@ -29,6 +29,10 @@ def main(argv=None):
     i.add_argument("--out", default="iaw.toml", help="file to write (never overwritten)")
     i.add_argument("server", nargs=argparse.REMAINDER)
     sub.add_parser("validate", help="check every test and profile")
+    u = sub.add_parser("update", help="download the newest tests into ~/.iaw/library (not needed in a clone)")
+    u.add_argument("--from", dest="source", help="an https URL or a .tar.gz file (default: the main branch on GitHub)")
+    u.add_argument("--to", dest="dest", help="folder to put them in (default: ~/.iaw/library)")
+    p.add_argument("--version", action="version", version=f"iaw {__import__('iaw').__version__}")
     o = sub.add_parser("office", help="serve the demo office as an MCP server (stdio), or as a REST API with --http")
     o.add_argument("--http", type=int, metavar="PORT", help="serve it as a REST API on this port instead")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
@@ -51,6 +55,9 @@ def main(argv=None):
             p.error("give the server command after --")
         mcp.proxy(command)
         return 0
+    if a.cmd == "update":
+        from iaw import update
+        return update.run(a.source or update.DEFAULT, a.dest)
     if a.cmd == "init":
         from iaw import init
         command = a.server[1:] if a.server[:1] == ["--"] else a.server
@@ -60,9 +67,9 @@ def main(argv=None):
 
     situations = engine.load_situations()
     if a.cmd == "validate":
-        errors = [f"{path.relative_to(engine.ROOT).as_posix()}: {b}" for path, s in situations
+        errors = [f"{path.relative_to(engine.library()).as_posix()}: {b}" for path, s in situations
                   for b in engine.validate(path, s)] + engine.duplicate_codes(situations)
-        for prof in sorted((engine.ROOT / "profiles").glob("*.toml")):
+        for prof in sorted((engine.library() / "profiles").glob("*.toml")):
             errors += engine.validate_profile(prof.stem, engine.load_profile(prof.stem), situations)
         print("\n".join(errors) or f"ok: {len(situations)} tests")
         return int(bool(errors))

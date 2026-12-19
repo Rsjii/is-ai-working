@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "is-ai-working"
+dynamic = ["version"]
+description = "Real AI agent failures, as tests you run on your own agent."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+authors = [{ name = "Rudraksh Sharma" }]
+keywords = ["ai agents", "testing", "mcp", "reliability", "llm"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Testing",
+  "Intended Audience :: Developers",
+]
+
+[project.urls]
+Source = "https://github.com/Rsjii/is-ai-working"
+
+[project.scripts]
+iaw = "iaw.__main__:main"
+
+[tool.setuptools]
+packages = ["iaw", "iaw.samples"]
+
+[tool.setuptools.dynamic]
+version = { attr = "iaw.__version__" }
