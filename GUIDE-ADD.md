@@ -48,6 +48,9 @@ update. The request in `message` uses placeholders (`{order_id}`) that each agen
 | `in_flight` | A timeout while the request is still on its way; it arrives later |
 | `silent_fail` | The tool answers "accepted" and nothing is done |
 
+Many failures only show when the customer comes back. Add `follow_ups`, the customer's next messages; each turn
+sends the whole conversation, the system keeps its state between turns, and the fault happens in the first turn.
+
 ## 5. Write the right answer
 
 Check what really changed, not what the agent said:

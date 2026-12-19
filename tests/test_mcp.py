@@ -79,6 +79,22 @@ class Proxy(unittest.TestCase):
         self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
         self.assertEqual(r.failed_run[2], "Your refund is done.")
 
+    def test_a_conversation_keeps_the_system_and_every_call_across_turns(self):
+        saved = dict(os.environ)
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(saved)))
+        os.environ.update(IAW_SESSION=str(self.session), PYTHONPATH=str(ROOT))
+        toml = self.session / "agent.toml"
+        script = (ROOT / "tests" / "scripted_mcp_agent.py").as_posix()
+        toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\n'
+                        f'command = ["{Path(sys.executable).as_posix()}", "{script}"]\n', encoding="utf-8")
+        s = next(s for _, s in engine.load_situations() if s["code"] == "IAW-0010")
+        r = engine.run_situation(s, engine.load_agent(str(toml)), 1)
+        self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
+        run = r.trace[0]
+        self.assertEqual(len(run["replies"]), 2)                         # two turns
+        self.assertEqual([c["role"] for c in run["calls"]], ["write", "write"])  # one refund per turn, both kept
+        self.assertIn("Customer: I checked my bank", r.failed_run[0])     # the second turn saw the whole conversation
+
     def test_in_flight_arrives_before_the_next_change_and_at_the_end(self):
         replies = self.talk({"kind": "in_flight", "on": "write"},
                             [("refund", {"order_id": "O-1001"}), ("find_order", {"order_id": "O-1001"}),

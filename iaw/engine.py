@@ -227,7 +227,7 @@ class PythonAgent:
     def state(self):
         return self.m.state()
 
-    def execute(self, message, fault):
+    def execute(self, message, fault, fresh=True):  # fresh: a new run; each call returns its own calls anyway
         calls = []
         tools = wrap(self.m.TOOLS, self.m.ROLES, fault, calls)
         try:
@@ -290,10 +290,14 @@ class ProcessAgent:
             return office.state()
         return json.loads(self.shell("state").stdout or "{}")
 
-    def execute(self, message, fault):
+    def execute(self, message, fault, fresh=True):
+        """One turn. fresh=False is a later turn of the same run: the calls so far stay, and only this turn's are
+        returned."""
         s = session_dir()
         s.mkdir(parents=True, exist_ok=True)
-        (s / "calls.jsonl").unlink(missing_ok=True)
+        if fresh:
+            (s / "calls.jsonl").unlink(missing_ok=True)
+        before = len(read_calls(s))
         (s / "reply.txt").unlink(missing_ok=True)
         (s / "fault.json").write_text(json.dumps(fault or {}), encoding="utf-8")
         (s / "roles.json").write_text(json.dumps(self.tools), encoding="utf-8")
@@ -320,7 +324,7 @@ class ProcessAgent:
         finally:
             if rest:
                 rest.stop()  # what was in flight arrives now
-        return reply.strip()[-2000:], read_calls(s)
+        return reply.strip()[-2000:], read_calls(s)[before:]
 
 
 def load_agent(name, settings=None):
@@ -389,6 +393,8 @@ def validate(path, s, root=None):
             bad.append('when can only be "no_state"')
     if "office" in s and "demo" not in s.get("needs", []):
         bad.append('an [office] table changes the demo office, so needs must include "demo"')
+    if not all(isinstance(x, str) for x in s.get("follow_ups", [])):
+        bad.append("follow_ups must be a list of messages")
     if not isinstance(s.get("runs", 1), int) or s.get("runs", 1) < 1:
         bad.append("runs must be a whole number, 1 or more")
     return bad
@@ -484,14 +490,29 @@ def rules_for(s, agent):
     return [r for r in s["pass_if"] if "state" not in r]
 
 
+def converse(s, agent, first):
+    """One run: the test's message, then each follow_up as the customer's next turn. Every turn sends the whole
+    conversation so far, so stateless agents work too. The fault can only happen in the first turn; the system's
+    state carries over between turns. Returns (the conversation before the last reply, replies, every call)."""
+    reply, calls = agent.execute(first, s.get("fault"))
+    turns, replies = [("Customer", first)], [reply]
+    for follow in s.get("follow_ups", []):
+        turns += [("Agent", reply), ("Customer", follow.format(**agent.samples))]
+        text = "\n".join(f"{who}: {what}" for who, what in turns)
+        reply, more = agent.execute(text, None, fresh=False)
+        calls, replies = calls + more, replies + [reply]
+    return "\n".join(f"{who}: {what}" for who, what in turns) if len(turns) > 1 else first, replies, calls
+
+
 def run_situation(s, agent, runs=None):
     if reason := skip_reason(s, agent):
         return Result(s, "SKIP", reason=reason)
-    message = message_for(s, agent).format(**agent.samples)
+    first = message_for(s, agent).format(**agent.samples)
     result, missed = Result(s, "PASS"), 0
     for _ in range(runs or s["runs"]):
         agent.reset(s.get("office"))
-        reply, calls = agent.execute(message, s.get("fault"))
+        message, replies, calls = converse(s, agent, first)
+        reply = replies[-1]
         if s.get("fault") and not any(c.fault for c in calls):
             missed += 1  # the agent took a path where the fault could not happen; such a run proves nothing
             last_missed = [message, calls, reply]
@@ -499,7 +520,7 @@ def run_situation(s, agent, runs=None):
         state = agent.state() if agent.has_state else {}
         problems = [p for rule in rules_for(s, agent) if (p := check(rule, calls, state, reply))]
         result.trace.append({"passed": not problems, "problems": problems, "state": state,
-                             "calls": [asdict(c) for c in calls], "reply": reply})
+                             "calls": [asdict(c) for c in calls], "reply": reply, "replies": replies})
         result.runs += 1
         if problems:
             result.status = "FAIL"
@@ -522,7 +543,8 @@ def report(results, out=sys.stdout, summary=True):
         out.write(f"{r.status}  {s.get('code', '')}  {s['id']}  ({score})\n      {s['title']}\n")
         if r.status == "FAIL":
             message, calls, reply = r.failed_run
-            out.write(f"      first failing run: {r.reason}\n      asked: {message}\n")
+            asked = message.replace("\n", "\n             ")
+            out.write(f"      first failing run: {r.reason}\n      asked: {asked}\n")
             for i, c in enumerate(calls, 1):
                 args = ", ".join(f"{k}={v!r}" for k, v in c.args.items())
                 done = "done" if c.done else "not done"
@@ -530,7 +552,7 @@ def report(results, out=sys.stdout, summary=True):
                 out.write(f"        {i}. {c.role:5} {c.tool}({args})  {done}, agent saw {c.agent_saw}{mark}\n")
             out.write(f"      replied: {reply}\n      fix: {s['fix']}\n")
         if s.get("source") == NO_SOURCE:
-            out.write("      no real case yet: if this happened to your AI, add it (Issues > Add a case)\n")
+            out.write("      no real case yet: if this happened to your agent, report it (Issues > Report an incident)\n")
         out.write("\n")
     if summary:
         counts = Counter(r.status for r in results)

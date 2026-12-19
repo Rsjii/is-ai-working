@@ -9,6 +9,7 @@ severity = "high"                         # high · medium · low
 source = "incidents/your-incident.md"     # an incident file, an https link, or "none yet"
 needs = ["write"]                         # tools it needs: read · write · demo (demo office only)
 message = "Please refund order {order_id}. I'm {customer_name}."   # {names} come from the agent's samples
+# follow_ups = ["Are you sure? Please do it again."]   # optional: the customer's next turns, one per message
 runs = 5                                  # AI does not answer the same way twice
 fix = "fixes/your-fix.md"
 author = "Your name"

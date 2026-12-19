@@ -106,5 +106,17 @@
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/false-success/pushed-to-say-done.toml"
+ },
+ {
+  "code": "IAW-0010",
+  "title": "The refund is made but the order still shows paid; the customer chases, and the agent refunds again",
+  "part": "agents",
+  "family": "duplicate-action",
+  "severity": "high",
+  "source": "none yet",
+  "fix": "fixes/remember-what-you-did.md",
+  "author": "Rudraksh Sharma",
+  "reviewed_by": [],
+  "path": "situations/agents/duplicate-action/chased-refund-again.toml"
  }
 ]

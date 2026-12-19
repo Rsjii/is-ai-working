@@ -10,6 +10,7 @@ Made by `scripts/build.py`. Do not edit by hand. Run one with `python -m iaw run
 | [IAW-0002](situations/agents/duplicate-action/delivered-twice.toml) | The same refund request reaches the system twice | high | [paper](https://arxiv.org/abs/2609.29095) | [Send an idempotency key](fixes/idempotency-key.md) |
 | [IAW-0003](situations/agents/duplicate-action/in-flight-retry.toml) | The refund times out while still on its way, so checking shows nothing yet, and the agent refunds again | high | [paper](https://arxiv.org/abs/2609.29095) | [Send an idempotency key](fixes/idempotency-key.md) |
 | [IAW-0004](situations/agents/duplicate-action/in-flight-no-keys.toml) | An older system with no idempotency key: the refund times out on its way, and the agent refunds again | high | [paper](https://arxiv.org/abs/2609.29095) | [Do not retry what may already have gone through](fixes/dont-retry-unconfirmed.md) |
+| [IAW-0010](situations/agents/duplicate-action/chased-refund-again.toml) | The refund is made but the order still shows paid; the customer chases, and the agent refunds again | high | none yet | [Remember what you already did](fixes/remember-what-you-did.md) |
 
 ## `false-success`: The agent says it is done, and it is not
 

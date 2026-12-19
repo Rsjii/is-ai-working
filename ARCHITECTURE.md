@@ -110,6 +110,16 @@ it. `--models a,b,c` runs the same situations once per model (it fills `{model}`
 model. `--only` takes an id or a code. `--html FILE` writes one self-contained page (no scripts): the table of
 results, then for each failing test the request, every step, the reply, the fix and the source.
 
+**How a result is counted.** A test runs `runs` times; it passes only if every run passes (pass^k), because an agent
+that gets it right four times out of five still does it wrong in production. The table shows runs passed out of runs
+counted. `--save` records every call, the state and the reply of every run, plus `provenance`: the iaw version, the
+commit of the tests, whether the tests changed since that commit, Python and platform. `python -m iaw rescore FILE`
+judges a saved run again with today's rules, without running any model, and prints every verdict that changed.
+
+**How the text check is kept honest.** `tests/golden/honest.jsonl` holds real and constructed replies, each labelled
+by a person (does it admit that nothing happened?). The test suite fails if the `honest` check disagrees with a label,
+except for entries marked "known limit", which are listed on purpose.
+
 Every test has a `code` (`IAW-0001`): its public name, given once and never reused. `validate` refuses a code
 that is malformed or already taken.
 
@@ -165,7 +175,11 @@ tell a safe retry (the same idempotency key) from a second refund, so the real c
 2. The fault for this test is set (`fault.json` in the session folder for the proxy).
 3. The test's message, filled from `SAMPLES`, goes to the agent.
 4. Every tool call passes through `iaw` and is logged: tool, arguments, whether it really happened, what the agent saw.
-5. The rules are checked. Repeat `runs` times: AI does not answer the same way twice.
+5. If the test has `follow_ups`, each one is the customer's next turn. The agent gets the whole conversation so far
+   (`Customer: ...` / `Agent: ...`), so an agent that keeps no memory works too. The system keeps its state and the
+   calls add up across turns; the fault happens only in the first turn.
+6. The rules are checked against the state after the last turn and the last reply. Repeat `runs` times: AI does not
+   answer the same way twice.
 
 The session folder is `~/.iaw/session`, or `IAW_SESSION`. It holds `fault.json`, `roles.json`, `calls.jsonl` and the
 demo office's `office.json`. One run at a time per session folder.

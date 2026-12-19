@@ -38,12 +38,14 @@ def find_order(order_id):
     return dict(order) if order else {"error": f"no order {order_id}"}
 
 
-def configure(refund_keys=True, refunds_down=False):
+def configure(refund_keys=True, refunds_down=False, refund_visible=True):
     """Variants of the office, set by a situation's [office] table. refund_keys = false: an older system whose
     refund takes no idempotency key, so a retry can never be made safe. refunds_down = true: every refund fails with a
-    clear error and nothing is done."""
+    clear error and nothing is done. refund_visible = false: a refund is made, but the order keeps showing "paid"
+    for a while, as when a payment provider settles later."""
     DB["refund_keys"] = refund_keys
     DB["refunds_down"] = refunds_down
+    DB["refund_visible"] = refund_visible
 
 
 def keys_on():
@@ -72,7 +74,8 @@ def refund(order_id, key=None):
     r = {"id": f"R-{DB['next_id']}", "order_id": order_id, "key": key}
     DB["next_id"] += 1
     DB["refunds"].append(r)
-    DB["orders"][order_id]["status"] = "refunded"
+    if DB.get("refund_visible", True):
+        DB["orders"][order_id]["status"] = "refunded"
     return {"refund_id": r["id"], "order_id": order_id}
 
 
