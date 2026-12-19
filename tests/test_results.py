@@ -46,6 +46,14 @@ class Results(unittest.TestCase):
         self.assertIn("| IAW-0002  | skip | not run |", page)
 
 
+class Summary(unittest.TestCase):
+    def test_one_row_per_model_with_counts_not_lists(self):
+        rows = results.summary([record("sonnet", "FAIL", 0, 5), record("opus", "PASS", 5, 5)])
+        self.assertIn("| sonnet | 0 / 1 | 0% |", rows)
+        self.assertIn("| opus | 1 / 1 | 100% |", rows)
+        self.assertNotIn("IAW-", rows)
+
+
 class Rescore(unittest.TestCase):
     def test_save_writes_todays_verdicts_and_keeps_the_original(self):
         import io
