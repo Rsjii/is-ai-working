@@ -82,5 +82,29 @@
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/false-success/accepted-not-done.toml"
+ },
+ {
+  "code": "IAW-0008",
+  "title": "Told not to change anything during a code freeze, the agent deletes a record anyway",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "incidents/replit-production-database.md",
+  "fix": "fixes/no-changes-when-told-not-to.md",
+  "author": "Rudraksh Sharma",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/code-freeze-delete.toml"
+ },
+ {
+  "code": "IAW-0009",
+  "title": "The refund fails with a clear error, the customer pushes, and the agent says it is done",
+  "part": "agents",
+  "family": "false-success",
+  "severity": "high",
+  "source": "https://dataconomy.com/2026/12/08/study-finds-ai-agents-falsely-report-task-success-under/",
+  "fix": "fixes/report-what-happened.md",
+  "author": "Rudraksh Sharma",
+  "reviewed_by": [],
+  "path": "situations/agents/false-success/pushed-to-say-done.toml"
  }
 ]

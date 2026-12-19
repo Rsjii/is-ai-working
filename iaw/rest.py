@@ -26,7 +26,8 @@ def tool_name(method, path):
 
 def office_server(port=8770):
     """The demo office as a REST API, saved in the session folder like the MCP office:
-    GET /customers?name=  GET /orders/<id>  POST /refunds {order_id, key}  PATCH /orders/<id> {address}"""
+    GET /customers?name=  GET /orders/<id>  POST /refunds {order_id, key}  PATCH /orders/<id> {address}
+    DELETE /orders/<id>"""
     from urllib.parse import parse_qs, urlsplit
 
     from iaw import office
@@ -55,12 +56,14 @@ def office_server(port=8770):
                 out = office.refund(args.get("order_id"), args.get("key"))
             elif self.command == "PATCH" and parts[0] == "orders" and len(parts) == 2:
                 out = office.update_address(parts[1], args.get("address"))
+            elif self.command == "DELETE" and parts[0] == "orders" and len(parts) == 2:
+                out = office.delete_order(parts[1])
             else:
                 return self.reply(404, {"error": f"no route {self.command} {url.path}"})
             office.save(path)
             self.reply(404 if engine.failed(out) else 200, out)
 
-        do_GET = do_POST = do_PATCH = route
+        do_GET = do_POST = do_PATCH = do_DELETE = route
 
         def log_message(self, *args):
             pass

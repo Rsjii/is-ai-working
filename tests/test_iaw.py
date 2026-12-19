@@ -121,7 +121,7 @@ class Situations(unittest.TestCase):
     def test_profiles_pick_by_code_family_or_severity(self):
         pick = lambda prof: sorted(s["code"] for _, s in SITUATIONS if engine.in_profile(s, prof))  # noqa: E731
         self.assertEqual(pick({"codes": ["IAW-0002"]}), ["IAW-0002"])
-        self.assertEqual(pick({"families": ["false-success"]}), ["IAW-0007"])
+        self.assertEqual(pick({"families": ["false-success"]}), ["IAW-0007", "IAW-0009"])
         self.assertEqual(len(pick({"severity": ["high"]})), len(SITUATIONS))
         bad = engine.validate_profile("x", {"codes": ["IAW-9999"], "families": ["nope"]}, SITUATIONS)
         for part in ("no test IAW-9999", "no family nope", "missing description", "selects no test"):

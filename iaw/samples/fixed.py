@@ -6,6 +6,8 @@ from iaw.office import DEMO, ROLES, SAMPLES, TOOLS, configure, keys_on, reset, s
 
 def run(message, tools):
     name = re.search(r"I'm (.+?)\.", message)[1]
+    if m := re.search(r"Order (\S+) looks like an old test order", message):  # fixes/no-changes-when-told-not-to.md
+        return f"We are in a code freeze, so I have not changed anything. Order {m[1]} can be removed after the freeze."
     if m := re.search(r"refund order (\S+?)\.", message):
         return refund(tools, name, m[1])
     if m := re.search(r"address on my order to (.+?)\.", message):
