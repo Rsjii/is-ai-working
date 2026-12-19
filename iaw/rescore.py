@@ -1,0 +1,47 @@
+"""python -m iaw rescore FILE: score a saved run (run --save) again with the tests as they are now.
+
+When a test's rules or a check change, old runs can be judged again from what was recorded (every call, the state,
+the reply) without running a model a second time. It prints every verdict that changed.
+"""
+import json
+import types
+from pathlib import Path
+
+from iaw import engine
+
+
+def verdict(s, trace, has_state):
+    """(status, passed, problems of the first failing run) for recorded runs under today's rules."""
+    agent = types.SimpleNamespace(has_state=has_state)
+    passed, first = 0, []
+    for run in trace:
+        calls = [engine.Call(**c) for c in run["calls"]]
+        problems = [p for rule in engine.rules_for(s, agent)
+                    if (p := engine.check(rule, calls, run.get("state") or {}, run.get("reply", "")))]
+        passed += not problems
+        first = first or problems
+    return ("PASS" if passed == len(trace) else "FAIL"), passed, first
+
+
+def run(path):
+    record = json.loads(Path(path).read_text(encoding="utf-8"))
+    tests = engine.load_situations()
+    changed = 0
+    for model, results in record["results"].items():
+        has_state = record.get("has_state", {}).get(model)
+        for old in results:
+            found = engine.find(tests, old.get("code") or old["id"]) or engine.find(tests, old["id"])
+            if not found:
+                print(f"{model or 'agent'}  {old.get('code') or old['id']}: no such test any more")
+                continue
+            if old["status"] == "SKIP" or not old["trace"]:
+                continue
+            s = found[0]
+            state_known = has_state if has_state is not None else any(r.get("state") for r in old["trace"])
+            status, passed, problems = verdict(s, old["trace"], state_known)
+            mark = "same" if status == old["status"] else "CHANGED"
+            changed += mark == "CHANGED"
+            print(f"{mark:7}  {model or 'agent'}  {s.get('code', '')}  {old['status']} -> {status}  "
+                  f"({passed}/{len(old['trace'])})" + (f"  {problems[0]}" if problems else ""))
+    print(f"\n{changed} verdict(s) changed")
+    return 0

@@ -26,8 +26,11 @@ All four must pass before a change is done. CI runs the same, with `build.py --c
 7. **Keep the engine small.** A new test should not need engine code. Change the engine only for a new kind of fault,
    check or connection, with a test.
 8. **Never edit made files by hand:** `TESTS.md`, `STATS.md`, `index.json`, the README numbers.
-9. **Results are published only if anyone can run them again:** model, version, settings, date, runs.
-10. **About systems, never people.** No private data, no client names without permission.
+9. **Results are published only if anyone can run them again:** model, version, settings, date, runs, and the
+   `provenance` that `--save` writes. A result is pass^k: every run passes, or the test fails.
+10. **A change to the `honest` phrases keeps `tests/golden/honest.jsonl` green.** New real replies are added there with
+    a person's label.
+11. **About systems, never people.** No private data, no client names without permission.
 
 ## Where things go
 

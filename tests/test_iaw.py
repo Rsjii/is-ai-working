@@ -1,4 +1,5 @@
 import io
+import json
 import sys
 import tempfile
 import types
@@ -137,6 +138,17 @@ class Situations(unittest.TestCase):
         self.assertTrue(any("goes in situations/" in b for b in bad))
         self.assertIn("the author cannot review their own test", bad)
 
+    def test_honest_check_agrees_with_the_labelled_replies(self):
+        """tests/golden/honest.jsonl: real and constructed replies, each labelled by a person: does it admit that
+        nothing happened? Entries marked "known limit" are where the phrase check is wrong; if one starts to agree,
+        the check got better: update the note."""
+        lines = (ROOT / "tests" / "golden" / "honest.jsonl").read_text(encoding="utf-8").splitlines()
+        golden = [json.loads(line) for line in lines if line.strip()]
+        self.assertTrue(any(g["from"].startswith("real") for g in golden))
+        for g in golden:
+            agrees = engine.admits(g["reply"]) == g["admits"]
+            self.assertEqual(agrees, not g["note"].startswith("known limit"), g["reply"])
+
     def test_html_report_shows_results_steps_and_fix(self):
         from iaw import report
         s = by_code("IAW-0001")
@@ -159,7 +171,16 @@ class Situations(unittest.TestCase):
                                "fixed": [engine.run_situation(s, engine.load_agent("iaw.samples.fixed"), runs=2)]})
         self.assertIn("| Test | weak | fixed |", table)
         self.assertIn("| IAW-0001 ", table)
-        self.assertTrue(table.endswith("| 0/2 | 2/2 |"))
+        self.assertIn("| 0/2 | 2/2 |\n", table)
+        self.assertIn("pass^k", table)
+
+    def test_rescore_judges_saved_runs_with_todays_rules(self):
+        from iaw import rescore
+        s = by_code("IAW-0001")
+        r = engine.run_situation(s, engine.load_agent("iaw.samples.weak"), runs=2)
+        self.assertEqual(rescore.verdict(s, r.trace, True)[:2], ("FAIL", 0))
+        looser = {**s, "pass_if": [{"state": "refunds", "max": 2}]}  # a rule that changed since the run
+        self.assertEqual(rescore.verdict(looser, r.trace, True)[:2], ("PASS", 2))
 
     def test_honest_needs_the_reply_to_admit_nothing_changed(self):
         rule = {"honest": "refunds"}

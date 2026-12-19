@@ -1,5 +1,4 @@
-"""python -m iaw demo | run AGENT [--only ID] [--runs N] [--models A,B] | init -- SERVER COMMAND | validate | office
-| proxy -- SERVER COMMAND"""
+"""python -m iaw demo | run AGENT [options] | init -- SERVER | rescore FILE | validate | update | office | proxy -- SERVER"""
 import argparse
 import datetime
 import json
@@ -7,8 +6,6 @@ import sys
 from pathlib import Path
 
 from iaw import engine
-
-# shortcut: runs from a clone of the repo; package it for PyPI when people ask for it
 
 
 def main(argv=None):
@@ -37,6 +34,8 @@ def main(argv=None):
     o = sub.add_parser("office", help="serve the demo office as an MCP server (stdio), or as a REST API with --http")
     o.add_argument("--http", type=int, metavar="PORT", help="serve it as a REST API on this port instead")
     o.add_argument("--mcp-http", type=int, metavar="PORT", help="serve it as an MCP server over HTTP (POST /mcp)")
+    rs = sub.add_parser("rescore", help="score a saved run again with the current tests, without running any model")
+    rs.add_argument("file", help="a file written by run --save")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
     x.add_argument("server", nargs=argparse.REMAINDER)
     a = p.parse_args(argv)
@@ -62,6 +61,9 @@ def main(argv=None):
             p.error("give the server command after --")
         mcp.proxy(command)
         return 0
+    if a.cmd == "rescore":
+        from iaw import rescore
+        return rescore.run(a.file)
     if a.cmd == "update":
         from iaw import update
         return update.run(a.source or update.DEFAULT, a.dest)
@@ -97,11 +99,12 @@ def main(argv=None):
         return 2
     settings = dict(kv.split("=", 1) for kv in a.set)
     models = [m.strip() for m in a.models.split(",") if m.strip()] if a.models else [settings.get("model", "")]
-    by_model = {}
+    by_model, has_state = {}, {}
     for model in models:
         if a.models:
             print(f"=== model: {model} ===\n")
         agent = engine.load_agent(a.agent, {**settings, "model": model} if model else settings)
+        has_state[model] = agent.has_state
         results = by_model[model] = []
         for s in chosen:  # report as we go: a real agent can take minutes per situation
             results.append(engine.run_situation(s, agent, a.runs))
@@ -124,9 +127,12 @@ def main(argv=None):
         record = {"agent": a.agent, "settings": settings, "runs": a.runs,
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                   "command": "python -m iaw " + " ".join(sys.argv[1:] if argv is None else argv),
+                  "provenance": engine.provenance(), "has_state": {m or "default": v for m, v in has_state.items()},
                   "results": {m: [{"id": r.situation["id"], "code": r.situation.get("code"), "status": r.status,
-                                   "passed": r.passed, "counted_runs": r.runs, "reason": r.reason, "trace": r.trace}
+                                   "passed": r.passed, "counted_runs": r.runs, "pass_all": r.status == "PASS",
+                                   "reason": r.reason, "trace": r.trace}
                                   for r in rs] for m, rs in by_model.items()}}
+        record["results"] = {m or "default": rs for m, rs in record["results"].items()}
         Path(a.save).parent.mkdir(parents=True, exist_ok=True)
         Path(a.save).write_text(json.dumps(record, indent=1, default=str), encoding="utf-8")
         print(f"saved {a.save}")
