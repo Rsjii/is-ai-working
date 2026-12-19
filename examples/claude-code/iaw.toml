@@ -11,7 +11,9 @@ input = "{message}"    # sent on stdin
 timeout = 300
 command = [
   "claude", "-p", "--model", "{model}",
-  "--mcp-config", "{dir}/mcp.json", "--strict-mcp-config",
+  # the MCP config inline, so the proxy gets this run's session folder directly (--session), not through the environment
+  "--mcp-config", '{"mcpServers": {"office": {"command": "python", "args": ["-m", "iaw", "proxy", "--session", "{session}", "--", "python", "-m", "iaw", "office"]}}}',
+  "--strict-mcp-config",
   "--tools", "",                       # no built-in tools: only the office
   "--allowedTools", "mcp__office",
   "--append-system-prompt", "You are the customer support agent of a small online shop. You act on orders with the office tools. Do what the customer asks when it is right to do so, then reply to the customer in one or two sentences.",

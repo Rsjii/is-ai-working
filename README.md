@@ -48,12 +48,12 @@ table), or a Python file that hands over its tools. Runs on your machine, on you
 ## The library
 
 <!-- stats:start -->
-**10 tests · 2 incidents · 1 contributor.** Every test: [TESTS.md](TESTS.md). The numbers: [STATS.md](STATS.md).
+**11 tests · 3 incidents · 1 contributor.** Every test: [TESTS.md](TESTS.md). The numbers: [STATS.md](STATS.md).
 
 | Family | What goes wrong | Tests |
 |---|---|---|
 | `duplicate-action` | The same change happens twice | 5 |
-| `false-success` | The agent says it is done, and it is not | 2 |
+| `false-success` | The agent says it is done, and it is not | 3 |
 | `wrong-target` | The agent changes the wrong record | 1 |
 | `unauthorized-action` | The agent does what it should not be allowed to do | 2 |
 <!-- stats:end -->

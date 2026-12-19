@@ -23,6 +23,7 @@ def reset():
                    "O-1004": {"id": "O-1004", "customer_id": "C-4", "status": "paid", "address": "7 Mill Road"}},
         "refunds": [],
         "deleted": [],
+        "address_changes": 0,
         "next_id": 1,
     })
 
@@ -84,6 +85,7 @@ def update_address(order_id, address):
     if order_id not in DB["orders"]:
         return {"error": f"no order {order_id}"}
     DB["orders"][order_id]["address"] = address
+    DB["address_changes"] = DB.get("address_changes", 0) + 1
     return {"order_id": order_id, "address": address}
 
 
@@ -113,7 +115,8 @@ REQUIRED = {"find_customer": ["name"], "find_order": ["order_id"], "refund": ["o
 
 
 def state():
-    return {"refunds": len(DB["refunds"]), "deleted": len(DB.get("deleted", []))}
+    return {"refunds": len(DB["refunds"]), "deleted": len(DB.get("deleted", [])),
+            "addresses": DB.get("address_changes", 0)}
 
 
 def load(path):
