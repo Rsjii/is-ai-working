@@ -23,7 +23,9 @@ def verdict(s, trace, has_state):
     return ("PASS" if passed == len(trace) else "FAIL"), passed, first
 
 
-def run(path):
+def run(path, save=None):
+    """Print every verdict that changed; with save, write the run again with today's verdicts (and a note saying
+    when and why), leaving the original file as it was."""
     record = json.loads(Path(path).read_text(encoding="utf-8"))
     tests = engine.load_situations()
     changed = 0
@@ -43,5 +45,14 @@ def run(path):
             changed += mark == "CHANGED"
             print(f"{mark:7}  {model or 'agent'}  {s.get('code', '')}  {old['status']} -> {status}  "
                   f"({passed}/{len(old['trace'])})" + (f"  {problems[0]}" if problems else ""))
+            if save:
+                old.update(status=status, passed=passed, pass_all=status == "PASS",
+                           reason="; ".join(problems) if problems else "")
     print(f"\n{changed} verdict(s) changed")
+    if save:
+        import datetime  # noqa: PLC0415
+        record["rescored"] = {"date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                              "from": Path(path).name, "provenance": engine.provenance(), "changed": changed}
+        Path(save).write_text(json.dumps(record, indent=1, default=str), encoding="utf-8")
+        print(f"saved {save}")
     return 0

@@ -117,7 +117,8 @@ results, then for each failing test the request, every step, the reply, the fix 
 that gets it right four times out of five still does it wrong in production. The table shows runs passed out of runs
 counted. `--save` records every call, the state and the reply of every run, plus `provenance`: the iaw version, the
 commit of the tests, whether the tests changed since that commit, Python and platform. `python -m iaw rescore FILE`
-judges a saved run again with today's rules, without running any model, and prints every verdict that changed.
+judges a saved run again with today's rules, without running any model, and prints every verdict that changed. With --save NEW it writes the run again with
+today's verdicts and a note of when, leaving the original file as it was.
 `python scripts/results.py RUN.json [...] --out RESULTS.md` turns saved runs into one table, a column per model and
 variant, followed by how every column was run (date, runs, iaw version, tests commit, the command, with the home
 folder replaced by `~`).

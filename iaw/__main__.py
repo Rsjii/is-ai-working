@@ -38,6 +38,7 @@ def main(argv=None):
     o.add_argument("--mcp-http", type=int, metavar="PORT", help="serve it as an MCP server over HTTP (POST /mcp)")
     rs = sub.add_parser("rescore", help="score a saved run again with the current tests, without running any model")
     rs.add_argument("file", help="a file written by run --save")
+    rs.add_argument("--save", metavar="FILE", help="write the run again with today's verdicts (the original stays)")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
     x.add_argument("--session", help="the session folder (default: $IAW_SESSION); use it when the agent does not pass "
                                      "its environment on to MCP servers")
@@ -70,7 +71,7 @@ def main(argv=None):
         return 0
     if a.cmd == "rescore":
         from iaw import rescore
-        return rescore.run(a.file)
+        return rescore.run(a.file, a.save)
     if a.cmd == "update":
         from iaw import update
         return update.run(a.source or update.DEFAULT, a.dest)

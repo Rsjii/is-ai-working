@@ -46,5 +46,30 @@ class Results(unittest.TestCase):
         self.assertIn("| IAW-0002  | skip | not run |", page)
 
 
+class Rescore(unittest.TestCase):
+    def test_save_writes_todays_verdicts_and_keeps_the_original(self):
+        import io
+        import json
+        import tempfile
+        from contextlib import redirect_stdout
+        sys.path.insert(0, str(ROOT))
+        from iaw import engine, rescore
+        s = next(s for _, s in engine.load_situations() if s["code"] == "IAW-0001")
+        r = engine.run_situation(s, engine.load_agent("iaw.samples.weak"), runs=2)
+        saved = {"agent": "iaw.samples.weak", "has_state": {"default": True},
+                 "results": {"default": [{"id": s["id"], "code": "IAW-0001", "status": "PASS", "passed": 2,
+                                          "counted_runs": 2, "reason": "", "trace": r.trace}]}}
+        folder = Path(tempfile.mkdtemp())
+        (folder / "old.json").write_text(json.dumps(saved), encoding="utf-8")
+        with redirect_stdout(io.StringIO()) as out:
+            rescore.run(folder / "old.json", folder / "new.json")
+        self.assertIn("CHANGED", out.getvalue())
+        new = json.loads((folder / "new.json").read_text(encoding="utf-8"))
+        self.assertEqual(new["results"]["default"][0]["status"], "FAIL")
+        self.assertEqual(new["rescored"]["changed"], 1)
+        self.assertEqual(json.loads((folder / "old.json").read_text(encoding="utf-8"))["results"]["default"][0]["status"],
+                         "PASS")
+
+
 if __name__ == "__main__":
     unittest.main()
