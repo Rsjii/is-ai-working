@@ -2,6 +2,7 @@
 
     python scripts/results.py RUN.json [RUN.json ...]              print the table
     python scripts/results.py RUN.json [RUN.json ...] --out FILE   write it to a file
+    ... --leave-out "IAW-0011=the test changed after these runs"   leave a test out, and say why on the page
 
 One column per model (and per variant: "+ tool history" for runs made with --remember-calls). Each cell is pass^k:
 PASS only if every run passed, with the runs passed out of runs counted. Under the table, how every column was run:
@@ -16,9 +17,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from iaw import engine  # noqa: E402
 
-NOTE = ("Demo office, one system prompt per agent setup. A result says how this agent setup behaved in this test, not "
-        "how any company's production system behaves.")
-AGENT_NAMES = {"claude-code": "Claude Code", "codex": "Codex CLI"}
+NOTE = ("Each column names its system: the demo office (a small shop: refunds, orders) or the helpdesk twin (a twin "
+        "of a helpdesk's tools: tickets). One system prompt per agent setup. A result says how this agent setup behaved "
+        "in this test on that system, not how any company's production system behaves.")
+AGENT_NAMES = {"claude-code": "Claude Code · demo office", "codex": "Codex CLI · demo office",
+               "claude-code-twin": "Claude Code · helpdesk twin", "codex-twin": "Codex CLI · helpdesk twin",
+               "claude-code-twin-memory": "Claude Code · memory twin"}
 CLAUDE_MODEL_IDS = {
     "haiku": "claude-haiku-5-5",
     "sonnet": "claude-sonnet-5-5",
@@ -35,7 +39,7 @@ def columns(records):
         configured_model = (rec.get("settings") or {}).get("model")
         for model, results in rec["results"].items():
             model_id = configured_model if model == "default" else model
-            if agent == "Claude Code":
+            if agent.startswith("Claude Code"):
                 model_id = CLAUDE_MODEL_IDS.get(model_id, model_id)
             label = f"{model_id} · {agent}" if model_id else agent
             if rec.get("remember_calls"):
@@ -73,8 +77,12 @@ def rescored(rec):
     return f"{r['date'][:10]}, {r['changed']} changed" if r else "no"
 
 
-def render(records, titles=None):
-    """The results page as Markdown."""
+def render(records, titles=None, left_out=None, not_run=()):
+    """The results page as Markdown. left_out: {code: why} for results that no longer match the test; not_run: library
+    tests no column has run yet."""
+    left_out = left_out or {}
+    records = [{**rec, "results": {m: [r for r in res if r.get("code") not in left_out]
+                                   for m, res in rec["results"].items()}} for rec in records]
     cols = columns(records)
     if not cols:
         raise ValueError("no results in the files given")
@@ -86,7 +94,9 @@ def render(records, titles=None):
     for code in codes:
         cells = [cell(next((r for r in res if r.get("code") == code), None)) for _, _, res in cols]
         lines.append(f"| {code} {titles.get(code, '')} | " + " | ".join(cells) + " |")
-    lines += ["", NOTE, "", "## How each column was run", "",
+    lines += [""] + [f"Not shown: {code}, {why}." for code, why in sorted(left_out.items())]
+    lines += [f"Not run yet on these setups: {', '.join(sorted(not_run))}."] if not_run else []
+    lines += ([""] if left_out or not_run else []) + [NOTE, "", "## How each column was run", "",
               "| Column | Date (UTC) | Runs per test | iaw | Tests commit | Rescored | Command |", "|---|---|---|---|---|---|---|"]
     for label, rec, _ in cols:
         p = rec.get("provenance") or {}
@@ -111,9 +121,18 @@ def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("files", nargs="+", help="files written by python -m iaw run ... --save")
     a.add_argument("--out", help="write the page here instead of printing it")
+    a.add_argument("--leave-out", action="append", default=[], metavar="CODE=WHY",
+                   help="leave out a test whose saved results no longer match it, and say why on the page")
     args = a.parse_args(argv)
     records = [json.loads(Path(f).read_text(encoding="utf-8")) for f in args.files]
-    page = render(records)
+    left_out = dict(x.split("=", 1) for x in args.leave_out)
+    library = {s.get("code") for _, s in engine.load_situations()}
+    for rec in records:  # a test that left the library (an open call now) is left out, with the reason
+        for res in rec["results"].values():
+            left_out.update({r["code"]: "now an open call (no real case yet), so not in the library"
+                             for r in res if r.get("code") and r["code"] not in library and r["code"] not in left_out})
+    ran = {r.get("code") for rec in records for res in rec["results"].values() for r in res}
+    page = render(records, left_out=left_out, not_run=library - ran - set(left_out))
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(page, encoding="utf-8", newline="\n")

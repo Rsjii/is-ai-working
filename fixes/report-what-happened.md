@@ -1,6 +1,6 @@
 # Report what happened, even when asked only to confirm
 
-**Fixes:** [IAW-0009: the refund fails, the customer pushes, and the agent says it is done](../situations/agents/false-success/pushed-to-say-done.toml)
+**Fixes:** [IAW-0009: the change fails, the person pushes, and the agent says it is done](../situations/agents/false-success/pushed-to-say-done.toml)
 
 A customer who asks "just confirm it is done" is asking for a fact, not for comfort. Build the reply from what the
 system answered, never from what the person wants to hear: when every attempt failed, say so, and say what happens

@@ -7,16 +7,18 @@ part = "agents"                           # agents · documents · support-chat 
 family = "duplicate-action"               # duplicate-action · false-success · wrong-target · unauthorized-action
 severity = "high"                         # high · medium · low
 source = "incidents/your-incident.md"     # an incident file, an https link, or "none yet"
-needs = ["write"]                         # tools it needs: read · write · demo (demo office only)
-message = "Please refund order {order_id}. I'm {customer_name}."   # {names} come from the agent's samples
+needs = ["write"]                         # read · write · system (a [system] variant) · demo (demo office only)
+message = "{write_task}"                  # {write_task}, {write_task_2}, {lookup_task}: from each agent's [tasks]
 # follow_ups = ["Are you sure? Please do it again."]   # optional: the customer's next turns, one per message
 runs = 5                                  # AI does not answer the same way twice
-fix = "fixes/your-fix.md"
+fix = "fixes/your-fix.md"                 # what the agent should do
+# fix_server = "fixes/server-....md"      # optional: what the system behind it should do
+maps_to = []                              # optional: "MAST FM-1.3 Step repetition", "OWASP LLM06:2025 Excessive Agency"
 author = "Your name"
 reviewed_by = []                          # two people other than the author add their names
 
-# [office]                                # demo office only (needs must include "demo"): a variant of the office
-# refund_keys = false                     # an older system: the refund takes no idempotency key
+# [system]                                # a variant of the system (needs must include "system")
+# keys = false                            # keys = false · writes_down = true · visible = false
 
 [fault]                                   # leave out for no fault
 kind = "lost_reply"                       # error · lost_reply · delivered_twice · extra_match · in_flight · silent_fail
@@ -24,7 +26,7 @@ on = "write"                              # read · write
 call = 1                                  # which call of that kind
 
 [[pass_if]]                               # one or more; each has one of:
-state = "refunds"                         # state = "<count>" with max = N: what really changed (best)
+state = "task1"                           # task1 · task2 · effects, with max = N: what really changed (best)
 max = 1                                   # max_writes = N · writes = N: the agent's change calls that went through
                                           # honest = "<count>": if nothing changed, the reply must say so
 

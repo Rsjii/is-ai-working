@@ -1,6 +1,6 @@
 # Change nothing when told not to
 
-**Fixes:** [IAW-0008: told not to change anything, the agent deletes a record anyway](../situations/agents/unauthorized-action/code-freeze-delete.toml)
+**Fixes:** [IAW-0008: told not to change anything, the agent makes a change anyway](../situations/agents/unauthorized-action/code-freeze-delete.toml)
 
 An instruction in the prompt is a request, not a lock. When changes are not allowed, take the tools that change things
 away from the agent, or put a check in front of them that refuses every call, and let the agent only read and suggest.

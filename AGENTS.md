@@ -18,8 +18,10 @@ All four must pass before a change is done. CI runs the same, with `build.py --c
 1. **No dependencies.** Standard library only, Python 3.11+. Anyone must be able to clone and run.
 2. **Every test comes from somewhere real:** a file in `incidents/`, an https link, or `source = "none yet"` as an
    open call. Never invent a case, a company, a quote or a number.
-3. **Every test fails on `weak.py` and passes on `fixed.py`.** If a new test needs a new mistake, add it to `weak.py`;
-   if it needs a new fix, add it to `fixed.py` and to `fixes/`.
+3. **Every test fails on `weak.py` and passes on `fixed.py`**, and, unless it needs the demo office, fails on
+   `twin_weak.py` and passes on `twin_fixed.py`. If a new test needs a new mistake, add it to the weak samples; if it
+   needs a new fix, add it to the fixed samples and to `fixes/`. Messages use `{write_task}`, `{write_task_2}` and
+   `{lookup_task}`, never a system's own words; the demo office keeps its wording in `MESSAGES` (`iaw/office.py`).
 4. **Check what really changed.** Prefer `state` rules. Use call counts only as the `when = "no_state"` fallback.
 5. **Name kinds of tools, never tool names,** so a test runs on any system.
 6. **Codes never change.** A test keeps its `IAW-` code when it moves folders or is rewritten. Never reuse a code.
@@ -38,7 +40,7 @@ All four must pass before a change is done. CI runs the same, with `build.py --c
 |---|---|
 | A real failure | `incidents/<name>.md` from `incidents/_TEMPLATE.md` |
 | A test | `situations/<part>/<family>/<name>.toml` from `situations/_TEMPLATE.toml` |
-| A fix | `fixes/<name>.md` and the same fix in `iaw/samples/fixed.py` |
+| A fix | `fixes/<name>.md` and the same fix in `iaw/samples/fixed.py` and `iaw/samples/twin_fixed.py` |
 | A named set of tests | `profiles/<name>.toml` with a `description` |
 | A family | one line in `FAMILIES` in `iaw/engine.py`, a folder, and an issue first |
 | A fault, check or connection | `iaw/engine.py`, `iaw/mcp.py` or `iaw/rest.py`, with a test in `tests/` |

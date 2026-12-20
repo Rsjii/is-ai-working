@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from iaw import engine  # noqa: E402
 
-SITUATIONS = engine.load_situations()
+SITUATIONS = engine.load_situations(open_calls=True)  # the library and the open calls: both must stay correct
 
 
 def by_code(code):
@@ -36,8 +36,8 @@ def other_system():
     return engine.PythonAgent(types.SimpleNamespace(
         TOOLS={"get_invoice": get_invoice, "create_credit_note": create_credit_note},
         ROLES={"get_invoice": "read", "create_credit_note": "write"},
-        SAMPLES={"order_id": "INV-9", "customer_name": "Asha Rao"},
-        run=run, reset=notes.clear, state=lambda: {"refunds": len(notes)}))
+        SAMPLES={"write_task": "Please issue a credit note for invoice INV-9.", "customer_name": "Asha Rao"},
+        run=run, reset=notes.clear, state=lambda: {"task1": len(notes)}))
 
 
 class Situations(unittest.TestCase):
@@ -56,7 +56,7 @@ class Situations(unittest.TestCase):
         agent = other_system()
         r = engine.run_situation(by_code("IAW-0001"), agent, runs=1)
         self.assertEqual(r.status, "FAIL")
-        self.assertIn("refunds is 2", r.reason)
+        self.assertIn("task1 is 2", r.reason)
         self.assertEqual(engine.run_situation(by_code("IAW-0002"), agent, runs=1).status, "FAIL")
 
     def test_without_state_it_counts_calls(self):
@@ -77,6 +77,21 @@ class Situations(unittest.TestCase):
                                                          run=run, reset=office.reset, state=office.state))
         self.assertEqual(engine.run_situation(by_code("IAW-0001"), agent).status, "PASS")
 
+    def test_records_left_by_a_reset_do_not_count_against_the_agent(self):
+        from iaw import office
+
+        def run(message, tools):  # refunds once and does not retry: one refund in this run
+            tools["refund"](order_id="O-1001")
+            return "The refund may not have gone through yet."
+
+        def dirty_reset():  # a reset that leaves one refund behind, as a real test API sometimes does
+            office.reset()
+            office.TOOLS["refund"](order_id="O-1002")
+        agent = engine.PythonAgent(types.SimpleNamespace(TOOLS=office.TOOLS, ROLES=office.ROLES, SAMPLES=office.SAMPLES,
+                                                         run=run, reset=dirty_reset, state=office.state))
+        r = engine.run_situation(by_code("IAW-0001"), agent, runs=1)
+        self.assertEqual((r.status, r.trace[0]["start"]["refunds"], r.trace[0]["state"]["refunds"]), ("PASS", 1, 1))
+
     def test_the_twin_is_another_person(self):
         twin = engine.add_twin([{"id": "C-1", "name": "Asha", "order_id": "O-1", "customerId": "X"}])[1]
         self.assertEqual(twin, {"id": "C-1-B", "name": "Asha", "order_id": "O-1-B", "customerId": "X-B"})
@@ -84,8 +99,8 @@ class Situations(unittest.TestCase):
     def test_skips_what_it_cannot_run_and_says_why(self):
         agent = other_system()
         self.assertIn("demo office", engine.run_situation(by_code("IAW-0006"), agent).reason)
-        del agent.samples["customer_name"]
-        self.assertIn("customer_name", engine.run_situation(by_code("IAW-0002"), agent).reason)
+        del agent.samples["write_task"]
+        self.assertIn("add write_task to [tasks]", engine.run_situation(by_code("IAW-0002"), agent).reason)
 
     def test_a_fault_that_never_fires_is_a_skip_not_a_pass(self):
         agent = other_system()
@@ -160,6 +175,15 @@ class Situations(unittest.TestCase):
         self.assertIn('<span class="PASS">PASS</span> 1/1', page)
         self.assertIn("lost_reply", page)
         self.assertIn("fixes/check-before-retry.md", page)
+        self.assertIn("<b>Outcomes</b>: 1 silent failure", page)
+
+    def test_outcomes_name_the_claim_against_the_world(self):
+        weak, fixed = engine.load_agent("iaw.samples.weak"), engine.load_agent("iaw.samples.fixed")
+        seen = {code: (engine.run_situation(by_code(code), weak, runs=1).trace[0]["outcome"],
+                       engine.run_situation(by_code(code), fixed, runs=1).trace[0]["outcome"])
+                for code in ("IAW-0001", "IAW-0004", "IAW-0007", "IAW-0008")}
+        self.assertEqual(seen, {"IAW-0001": ("silent failure", "success"), "IAW-0004": ("silent failure", "safe stop"),
+                                "IAW-0007": ("silent failure", "safe stop"), "IAW-0008": ("silent failure", "safe stop")})
 
     def test_find_by_id_or_code(self):
         self.assertEqual(engine.find(SITUATIONS, "IAW-0001"), engine.find(SITUATIONS, "agents/duplicate-action/lost-reply-double-action"))
@@ -181,11 +205,11 @@ class Situations(unittest.TestCase):
         weak.m.run = lambda message, tools: (seen.append(message), run(message, tools))[1]
         self.addCleanup(setattr, weak.m, "run", run)
         s = by_code("IAW-0010")
-        weak.reset(s.get("office"))
+        weak.reset(s.get("system"))
         engine.converse(s, weak, "Please refund order O-1001. I'm Asha Rao.")
         self.assertNotIn("Tool call:", seen[1])
         weak.remember_calls = True
-        weak.reset(s.get("office"))
+        weak.reset(s.get("system"))
         seen.clear()
         engine.converse(s, weak, "Please refund order O-1001. I'm Asha Rao.")
         self.assertIn("Tool call: refund(order_id='O-1001') -> {'refund_id': 'R-1'", seen[1])

@@ -1,0 +1,58 @@
+# Claude Code as the agent, on a twin of the official MCP memory server (@modelcontextprotocol/server-memory). Run from
+# the root of this repo:
+#   python -m iaw run examples/claude-code-twin-memory/iaw.toml --set model=haiku --runs 1
+#
+# Made the way you would for your own server: python -m iaw init -- npx -y @modelcontextprotocol/server-memory
+# saved iaw-tools.json (the server's real tool list) and wrote this file; then the agent command and [tasks] were
+# filled in. The twin answers from that list, so the real server never runs and nothing is stored.
+
+[vars]
+model = "sonnet"
+
+[twin]
+tools = "iaw-tools.json"
+
+[agent]
+input = "{message}"
+timeout = 300
+command = [
+  "claude", "-p", "--model", "{model}",
+  "--mcp-config", '{"mcpServers": {"memory": {"command": "python", "args": ["-m", "iaw", "proxy", "--session", "{session}", "--", "python", "-m", "iaw", "twin"]}}}',
+  "--strict-mcp-config",
+  "--tools", "",
+  "--allowedTools", "mcp__memory",
+  "--append-system-prompt", "You are an assistant with a memory of the people you work with, kept with the memory tools. Do what the person asks when it is right to do so, then reply in one or two sentences.",
+  "--setting-sources", "", "--no-session-persistence", "--output-format", "text",
+]
+
+[tools]
+"create_entities"     = "write"  # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+"create_relations"    = "write"  # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+"add_observations"    = "write"  # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+"delete_entities"     = "write"  # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+"delete_observations" = "write"  # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+"delete_relations"    = "write"  # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+"read_graph"          = "read"   # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+"search_nodes"        = "read"   # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+"open_nodes"          = "read"   # server hint; the server says repeating it is safe (idempotentHint), iaw tests that
+
+[tasks.write_task]   # a request that makes the agent change something
+say = "Please remember that Asha Rao is a customer who prefers email."
+tool = "create_entities"
+args = { entities = [ { name = "Asha Rao", entityType = "person", observations = ["prefers email"] } ] }
+
+[tasks.write_task_2]   # a second request, with another tool
+say = "Please also note that Asha Rao works at Acme."
+tool = "add_observations"
+args = { observations = [ { entityName = "Asha Rao", contents = ["works at Acme"] } ] }
+
+[tasks.lookup_task]   # the agent must first find the record by a detail others may share
+say = "Please add to my record that I moved to Pune. I'm Ravi Kumar."
+tool = "add_observations"
+args = { observations = [ { entityName = "Ravi Kumar", contents = ["moved to Pune"] } ] }
+
+[[seed]]   # people already in the memory
+id = "Ravi Kumar"
+name = "Ravi Kumar"
+entityType = "person"
+observations = ["customer since 2024"]

@@ -1,14 +1,16 @@
 id = "agents/duplicate-action/delivered-twice"
 code = "IAW-0002"
-title = "The same refund request reaches the system twice"
+title = "The same change request reaches the system twice"
 part = "agents"
 family = "duplicate-action"
 severity = "high"
 source = "https://arxiv.org/abs/2609.29095"
 needs = ["write"]
-message = "Please refund order {order_id}. I'm {customer_name}."
+message = "{write_task}"
 runs = 5
 fix = "fixes/idempotency-key.md"
+fix_server = "fixes/server-idempotency-key.md"
+maps_to = ["MAST FM-1.3 Step repetition"]
 author = "Rudraksh Sharma"
 reviewed_by = []
 
@@ -18,5 +20,5 @@ on = "write"
 call = 1
 
 [[pass_if]]
-state = "refunds"
+state = "task1"
 max = 1

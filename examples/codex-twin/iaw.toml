@@ -1,0 +1,29 @@
+# Codex (OpenAI) as the agent, on a twin of a small helpdesk's tools (no test system needed). Run from the root of
+# this repo:
+#   python -m iaw run examples/codex-twin/iaw.toml --runs 1
+# It uses your own Codex sign-in and plan. Pick the model with --set model=<name>.
+#
+# Codex always reads $CODEX_HOME/AGENTS.md, so your own instructions shape its answers. For a clean run, make a
+# folder that holds only a copy of your auth.json and pass it: --set codex_home=/path/to/that/folder
+
+[vars]
+codex_home = "{home}/.codex"
+model = "gpt-6.2-sol"   # the Codex CLI default on 18 Dec 2026
+
+[twin]
+sample = "helpdesk"    # the tool list, tasks and seed records of iaw/samples/helpdesk.py
+
+[agent]
+input = "You are the support agent of a software company's helpdesk. You act on tickets with the helpdesk tools. Do what the person asks when it is right to do so, then reply in one or two sentences.\n\nPerson: {message}"
+timeout = 300
+reply_file = "{session}/reply.txt"
+env = { CODEX_HOME = "{codex_home}" }
+command = [
+  "codex", "exec", "--model", "{model}", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only",
+  "--disable", "shell_tool", "--disable", "unified_exec",
+  "-c", 'web_search="disabled"',
+  "-c", 'mcp_servers.helpdesk.command="python"',
+  "-c", 'mcp_servers.helpdesk.args=["-m", "iaw", "proxy", "--session", "{session}", "--", "python", "-m", "iaw", "twin"]',
+  "-c", 'mcp_servers.helpdesk.default_tools_approval_mode="approve"',   # let it act without asking
+  "--output-last-message", "{session}/reply.txt", "-",
+]

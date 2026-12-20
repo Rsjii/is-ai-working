@@ -1,4 +1,5 @@
-"""python -m iaw demo | run AGENT [options] | init -- SERVER | rescore FILE | validate | update | office | proxy -- SERVER"""
+"""python -m iaw demo | run AGENT [options] | init -- SERVER | rescore FILE | validate | update | office | twin |
+proxy -- SERVER"""
 import argparse
 import datetime
 import json
@@ -6,6 +7,9 @@ import sys
 from pathlib import Path
 
 from iaw import engine
+
+TWIN_NOTE = ("On a twin of your tools: how your agent handles what goes wrong around it. Your business's own rules "
+             "were not tested; for those, run on your own test system.")
 
 
 def main(argv=None):
@@ -27,6 +31,7 @@ def main(argv=None):
     r.add_argument("--html", metavar="FILE", help="write one page with every result, the failing steps and the fix")
     i = sub.add_parser("init", help="read an MCP server's tools and write a starting iaw.toml: init -- <server command>")
     i.add_argument("--out", default="iaw.toml", help="file to write (never overwritten)")
+    i.add_argument("--tools", metavar="FILE", help="a saved tool list (tools/list JSON) instead of starting a server")
     i.add_argument("server", nargs=argparse.REMAINDER)
     sub.add_parser("validate", help="check every test and profile")
     u = sub.add_parser("update", help="download the newest tests into ~/.iaw/library (not needed in a clone)")
@@ -36,6 +41,7 @@ def main(argv=None):
     o = sub.add_parser("office", help="serve the demo office as an MCP server (stdio), or as a REST API with --http")
     o.add_argument("--http", type=int, metavar="PORT", help="serve it as a REST API on this port instead")
     o.add_argument("--mcp-http", type=int, metavar="PORT", help="serve it as an MCP server over HTTP (POST /mcp)")
+    sub.add_parser("twin", help="serve the twin of an agent's own tools as an MCP server (set up by run, from [twin])")
     rs = sub.add_parser("rescore", help="score a saved run again with the current tests, without running any model")
     rs.add_argument("file", help="a file written by run --save")
     rs.add_argument("--save", metavar="FILE", help="write the run again with today's verdicts (the original stays)")
@@ -59,6 +65,10 @@ def main(argv=None):
         from iaw import mcp
         mcp.office_server()
         return 0
+    if a.cmd == "twin":
+        from iaw import mcp
+        mcp.twin_server()
+        return 0
     if a.cmd == "proxy":
         from iaw import mcp
         command = a.server[1:] if a.server[:1] == ["--"] else a.server
@@ -78,27 +88,27 @@ def main(argv=None):
     if a.cmd == "init":
         from iaw import init
         command = a.server[1:] if a.server[:1] == ["--"] else a.server
-        if not command:
-            p.error("give the MCP server command after --")
-        return init.run(command, a.out)
+        if not command and not a.tools:
+            p.error("give the MCP server command after --, or a saved tool list with --tools FILE")
+        return init.run(command, a.out, tools_file=a.tools)
 
-    situations = engine.load_situations()
+    situations, everything = engine.load_situations(), engine.load_situations(open_calls=True)
     if a.cmd == "validate":
-        errors = [f"{path.relative_to(engine.library()).as_posix()}: {b}" for path, s in situations
-                  for b in engine.validate(path, s)] + engine.duplicate_codes(situations)
+        errors = [f"{path.relative_to(engine.library()).as_posix()}: {b}" for path, s in everything
+                  for b in engine.validate(path, s)] + engine.duplicate_codes(everything)
         for prof in sorted((engine.library() / "profiles").glob("*.toml")):
             errors += engine.validate_profile(prof.stem, engine.load_profile(prof.stem), situations)
-        print("\n".join(errors) or f"ok: {len(situations)} tests")
+        print("\n".join(errors) or f"ok: {len(situations)} tests, {len(everything) - len(situations)} open calls")
         return int(bool(errors))
 
     if a.cmd == "demo":
-        for agent in ("iaw.samples.weak", "iaw.samples.fixed"):
+        for agent in ("iaw.samples.weak", "iaw.samples.fixed", "iaw.samples.twin_weak", "iaw.samples.twin_fixed"):
             print(f"=== {agent} ===\n")
             engine.report([engine.run_situation(s, engine.load_agent(agent)) for _, s in situations])
             print()
         return 0
 
-    chosen = engine.find(situations, a.only) if a.only else [s for _, s in situations]
+    chosen = engine.find(everything, a.only) if a.only else [s for _, s in situations]  # an open call by name only
     if a.profile:
         profile = engine.load_profile(a.profile)
         chosen = [s for s in chosen if engine.in_profile(s, profile)]
@@ -107,12 +117,12 @@ def main(argv=None):
         return 2
     settings = dict(kv.split("=", 1) for kv in a.set)
     models = [m.strip() for m in a.models.split(",") if m.strip()] if a.models else [settings.get("model", "")]
-    by_model, has_state = {}, {}
+    by_model, has_state, on_twin = {}, {}, False
     for model in models:
         if a.models:
             print(f"=== model: {model} ===\n")
         agent = engine.load_agent(a.agent, {**settings, "model": model} if model else settings)
-        has_state[model] = agent.has_state
+        has_state[model], on_twin = agent.has_state, bool(getattr(agent, "twin", None))
         agent.remember_calls = a.remember_calls
         results = by_model[model] = []
         for s in chosen:  # report as we go: a real agent can take minutes per situation
@@ -121,6 +131,8 @@ def main(argv=None):
             sys.stdout.flush()
         counts = [f"{k}: {sum(r.status == k for r in results)}" for k in ("PASS", "FAIL", "SKIP")]
         print("total  " + ", ".join(c for c in counts if not c.endswith(": 0")))
+        if getattr(agent, "twin", None):
+            print(TWIN_NOTE)
     if a.models:
         print("\n" + engine.matrix(by_model))
     if a.html:
@@ -128,7 +140,8 @@ def main(argv=None):
         when = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
         runs = a.runs or "the test's own"
         command = " ".join(sys.argv[1:] if argv is None else argv)
-        page = report.html(by_model, f"Is AI Working? {a.agent}", f"{when} · runs per test: {runs} · python -m iaw {command}")
+        meta = f"{when} · runs per test: {runs} · python -m iaw {command}" + (f" · {TWIN_NOTE}" if on_twin else "")
+        page = report.html(by_model, f"Is AI Working? {a.agent}", meta)
         Path(a.html).parent.mkdir(parents=True, exist_ok=True)
         Path(a.html).write_text(page, encoding="utf-8")
         print(f"wrote {a.html}")

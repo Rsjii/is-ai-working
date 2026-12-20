@@ -36,13 +36,19 @@ class Init(unittest.TestCase):
         out = self.dir / "iaw.toml"
         with redirect_stdout(io.StringIO()) as printed:
             self.assertEqual(init.run(OFFICE, out), 0)
-        cfg = tomllib.loads(out.read_text(encoding="utf-8"))
+        text = out.read_text(encoding="utf-8")
+        cfg = tomllib.loads(text)
         self.assertEqual(cfg["tools"]["refund"], "write")
-        self.assertIn("python -m iaw proxy --", out.read_text(encoding="utf-8"))
-        self.assertIn("order_id", out.read_text(encoding="utf-8"))  # a sample the tests need, left for the user
+        self.assertIn("python -m iaw proxy --session {session} -- python -m iaw twin", text)
+        self.assertEqual((cfg["twin"]["tools"], cfg["tasks"]["write_task"]["tool"]), ("iaw-tools.json", "refund"))
+        self.assertTrue((self.dir / "iaw-tools.json").is_file())  # the tool list the twin is built from
         self.assertIn("IAW-0001", printed.getvalue())
+        with self.assertRaises(SystemExit) as stop:  # the tasks are left for the user: a clear stop until filled
+            engine.load_agent(str(out))
+        self.assertIn("say what to ask", str(stop.exception))
+        out.write_text(text.replace('say = ""', 'say = "Please do it."'), encoding="utf-8")
         agent = engine.load_agent(str(out))
-        self.assertEqual(agent.roles, {"read", "write"})
+        self.assertEqual((agent.roles, agent.system), ({"read", "write"}, True))
 
     def test_never_overwrites(self):
         out = self.dir / "iaw.toml"
@@ -60,7 +66,7 @@ class Init(unittest.TestCase):
         will, cannot = init.plan(engine.load_situations(), [("refund", "write", "name", False)])
         reasons = dict(cannot)
         self.assertIn("read tool", reasons["IAW-0005"])
-        self.assertIn("demo office", reasons["IAW-0006"])
+        self.assertNotIn("IAW-0006", reasons)  # an open call: not in the library, so not planned
 
 
 if __name__ == "__main__":

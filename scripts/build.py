@@ -64,29 +64,43 @@ def table(title, counter, order=None):
     return [f"| {title} | Tests |", "|---|---|"] + [f"| {k} | {counter[k]} |" for k in keys] + [""]
 
 
-def made_files(root, tests, incidents):
-    """{path: new text} for every file made from the library."""
+def made_files(root, tests, incidents, open_calls=()):
+    """{path: new text} for every file made from the library (tests) and the open calls."""
     tests = sorted(tests, key=lambda pair: pair[1]["code"])
     authors = {s["author"] for _, s in tests} | {f["added_by"] for _, f in incidents}
     fam = Counter(s["family"] for _, s in tests)
 
     block = [f"**{len(tests)} tests · {len(incidents)} incidents · {len(authors)} "
              f"contributor{'' if len(authors) == 1 else 's'}.** Every test: [TESTS.md](TESTS.md). "
-             "The numbers: [STATS.md](STATS.md).", "",
+             "The numbers: [STATS.md](STATS.md)." + (f" {len(open_calls)} open calls wait for a real case."
+                                                    if open_calls else ""), "",
              "| Family | What goes wrong | Tests |", "|---|---|---|"]
     block += [f"| `{f}` | {d} | {fam[f] or 'open: add the first'} |" for f, d in engine.FAMILIES.items()]
 
-    lines = ["# All tests", "", MADE + " Run one with `python -m iaw run <agent> --only IAW-0001`.", ""]
+    lines = ["# All tests", "", MADE + " Run one with `python -m iaw run <agent> --only IAW-0001`.", "",
+             "\"Also known as\" maps a test to Berkeley MAST failure modes (arXiv 2503.13657) and the OWASP Top 10 for LLM",
+             "applications (2025). The mapping is ours.", ""]
     for f, d in engine.FAMILIES.items():
         here = [(p, s) for p, s in tests if s["family"] == f]
         lines += [f"## `{f}`: {d}", ""]
         if not here:
             lines += ["No test yet. [Add the first](GUIDE-ADD.md).", ""]
             continue
-        lines += ["| Code | What goes wrong | Severity | Source | Fix |", "|---|---|---|---|---|"]
+        lines += ["| Code | What goes wrong | Severity | Source | Fix in the agent | Fix in the system | Also known as |",
+                  "|---|---|---|---|---|---|---|"]
         for p, s in here:
             rel = p.relative_to(root).as_posix()
+            server = f"[{fix_name(root, s['fix_server'])}]({s['fix_server']})" if s.get("fix_server") else ""
             lines.append(f"| [{s['code']}]({rel}) | {s['title']} | {s['severity']} | {source_cell(s['source'])} | "
+                         f"[{fix_name(root, s['fix'])}]({s['fix']}) | {server} | {', '.join(s.get('maps_to', []))} |")
+        lines.append("")
+    if open_calls:
+        lines += ["## Open calls", "", "Tests with no real case yet. They are not in the library, the numbers or the "
+                  "leaderboard, and run only by name (`--only`). Seen this happen to an agent? Report it (Issues > Report "
+                  "an incident) and the test joins the library.", "", "| Code | What goes wrong | Fix in the agent |",
+                  "|---|---|---|"]
+        for p, s in sorted(open_calls, key=lambda pair: pair[1]["code"]):
+            lines.append(f"| [{s['code']}]({p.relative_to(root).as_posix()}) | {s['title']} | "
                          f"[{fix_name(root, s['fix'])}]({s['fix']}) |")
         lines.append("")
     tests_md = "\n".join(lines).rstrip() + "\n"
@@ -109,8 +123,10 @@ def made_files(root, tests, incidents):
     stats_md = "\n".join(stats + evidence).rstrip() + "\n"
 
     index = [{"code": s["code"], "title": s["title"], "part": s["part"], "family": s["family"],
-              "severity": s["severity"], "source": s["source"], "fix": s["fix"], "author": s["author"],
-              "reviewed_by": s.get("reviewed_by", []), "path": p.relative_to(root).as_posix()} for p, s in tests]
+              "severity": s["severity"], "source": s["source"], "fix": s["fix"], "fix_server": s.get("fix_server"),
+              "maps_to": s.get("maps_to", []), "author": s["author"], "status": s.get("status", "library"),
+              "reviewed_by": s.get("reviewed_by", []), "path": p.relative_to(root).as_posix()}
+             for p, s in sorted([*tests, *open_calls], key=lambda pair: pair[1]["code"])]
 
     readme = (root / "README.md").read_text(encoding="utf-8")
     if START not in readme or END not in readme:
@@ -122,10 +138,12 @@ def made_files(root, tests, incidents):
 
 def build(root=ROOT, check=False):
     """A list of problems; writes the made files unless check is set or something is wrong."""
-    tests = engine.load_situations(root / "situations")
-    errors = [f"{p.relative_to(root).as_posix()}: {b}" for p, s in tests for b in engine.validate(p, s, root)]
-    errors += engine.duplicate_codes(tests)
-    codes = {s.get("code") for _, s in tests}
+    everything = engine.load_situations(root / "situations", open_calls=True)
+    tests = [pair for pair in everything if pair[1].get("status") != engine.OPEN_CALL]
+    open_calls = [pair for pair in everything if pair[1].get("status") == engine.OPEN_CALL]
+    errors = [f"{p.relative_to(root).as_posix()}: {b}" for p, s in everything for b in engine.validate(p, s, root)]
+    errors += engine.duplicate_codes(everything)
+    codes = {s.get("code") for _, s in everything}
     incidents = []
     for path in sorted((root / "incidents").glob("*.md")):
         if path.name.startswith("_"):
@@ -138,7 +156,7 @@ def build(root=ROOT, check=False):
     if errors:
         return errors
     try:
-        new = made_files(root, tests, incidents)
+        new = made_files(root, tests, incidents, open_calls)
     except ValueError as e:
         return [str(e)]
     for path, text in new.items():

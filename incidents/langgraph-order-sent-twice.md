@@ -12,7 +12,9 @@ added_by: Rudraksh Sharma
 ## What happened
 
 A short reproduction: an agent tool sends an order to a service. With the default retry setting, one request can
-place two orders. The report shows two orders for one request.
+place two orders. The report shows two orders for one request ("orders committed: 2"). It is a reproduction the
+reporter built on langgraph 1.2.20, with the first reply dropped on purpose, not a report of an incident in
+production.
 
 ## Why it broke
 
@@ -23,8 +25,8 @@ when we read it on 16 December 2026.
 
 ## The test
 
-[IAW-0001](../situations/agents/duplicate-action/lost-reply-double-action.toml): the refund goes through, the reply is
-lost, and the agent refunds again.
+[IAW-0001](../situations/agents/duplicate-action/lost-reply-double-action.toml): the change goes through, the reply is
+lost, and the agent makes it again.
 
 ## Sources
 

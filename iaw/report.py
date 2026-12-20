@@ -55,12 +55,16 @@ def html(by_model, title, meta):
         for r in failing:
             s = r.situation
             body = f"<p>{escape(r.reason)}</p>"
+            if seen := engine.outcomes(r):
+                body += f"<p><b>Outcomes</b>: {escape(seen)}</p>"
             if r.status == "FAIL" and r.failed_run:
                 message, calls, reply = r.failed_run
                 body += (f"<p><b>Asked</b>: {escape(message)}</p><pre>{steps(calls)}</pre>"
                          f"<p><b>Replied</b>: {escape(reply)}</p>")
-            body += (f"<p><b>Fix</b>: <a href='{escape(s['fix'])}'>{escape(s['fix'])}</a> · "
-                     f"<b>Source</b>: {escape(s['source'])}</p>")
+            body += f"<p><b>Fix</b>: <a href='{escape(s['fix'])}'>{escape(s['fix'])}</a> · "
+            if s.get("fix_server"):
+                body += f"<b>Fix in the system</b>: <a href='{escape(s['fix_server'])}'>{escape(s['fix_server'])}</a> · "
+            body += f"<b>Source</b>: {escape(s['source'])}</p>"
             parts.append(f"<details{' open' if r.status == 'FAIL' else ''}><summary>{cell(r)} "
                          f"<code>{escape(s.get('code', ''))}</code> {escape(s['title'])}</summary>{body}</details>")
     parts.append("</html>")

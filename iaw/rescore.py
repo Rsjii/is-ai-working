@@ -27,7 +27,7 @@ def run(path, save=None):
     """Print every verdict that changed; with save, write the run again with today's verdicts (and a note saying
     when and why), leaving the original file as it was."""
     record = json.loads(Path(path).read_text(encoding="utf-8"))
-    tests = engine.load_situations()
+    tests = engine.load_situations(open_calls=True)
     changed = 0
     for model, results in record["results"].items():
         has_state = record.get("has_state", {}).get(model)

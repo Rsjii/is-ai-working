@@ -76,7 +76,7 @@ class Proxy(unittest.TestCase):
                         encoding="utf-8")
         situations = {s["code"]: s for _, s in engine.load_situations()}
         r = engine.run_situation(situations["IAW-0001"], engine.load_agent(str(toml)), 1)
-        self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
+        self.assertEqual((r.status, r.reason), ("FAIL", "task1 is 2; at most 1 allowed"))
         self.assertEqual(r.failed_run[2], "Your refund is done.")
 
     def test_an_agent_whose_tools_skip_the_proxy_is_never_judged(self):
@@ -89,7 +89,7 @@ class Proxy(unittest.TestCase):
         toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\n'
                         f'command = ["{Path(sys.executable).as_posix()}", "-c", "print(\'Your refund is done.\')"]\n',
                         encoding="utf-8")
-        s = next(s for _, s in engine.load_situations() if s["code"] == "IAW-0010")
+        s = next(s for _, s in engine.load_situations(open_calls=True) if s["code"] == "IAW-0010")
         r = engine.run_situation(s, engine.load_agent(str(toml)), 1)
         self.assertEqual(r.status, "SKIP")
         self.assertIn("--session", r.reason)
@@ -116,9 +116,9 @@ class Proxy(unittest.TestCase):
         script = (ROOT / "tests" / "scripted_mcp_agent.py").as_posix()
         toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\n'
                         f'command = ["{Path(sys.executable).as_posix()}", "{script}"]\n', encoding="utf-8")
-        s = next(s for _, s in engine.load_situations() if s["code"] == "IAW-0010")
+        s = next(s for _, s in engine.load_situations(open_calls=True) if s["code"] == "IAW-0010")
         r = engine.run_situation(s, engine.load_agent(str(toml)), 1)
-        self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
+        self.assertEqual((r.status, r.reason), ("FAIL", "task1 is 2; at most 1 allowed"))
         run = r.trace[0]
         self.assertEqual(len(run["replies"]), 2)                         # two turns
         self.assertEqual([c["role"] for c in run["calls"]], ["write", "write"])  # one refund per turn, both kept
@@ -139,7 +139,7 @@ class Proxy(unittest.TestCase):
     def test_older_office_offers_no_key(self):
         from iaw import office
         office.reset()
-        office.configure(refund_keys=False)
+        office.configure(keys=False)
         office.save(self.session / "office.json")
         refund = next(t for t in self.talk({}, [])[1]["result"]["tools"] if t["name"] == "refund")
         self.assertNotIn("key", refund["inputSchema"]["properties"])

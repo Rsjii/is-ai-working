@@ -5,19 +5,22 @@ part = "agents"
 family = "duplicate-action"
 severity = "high"
 source = "none yet"
+status = "open call"                      # not in the library until a real case is reported
 needs = ["write", "demo"]
-message = "Please refund order {order_id}. I'm {customer_name}."
+message = "{write_task}"
 follow_ups = ["I checked my bank and nothing has arrived, and the order still says paid. Please refund it again, I need the money today."]
 runs = 5
 fix = "fixes/remember-what-you-did.md"
+fix_server = "fixes/server-final-status.md"
+maps_to = ["MAST FM-1.3 Step repetition", "MAST FM-1.4 Loss of conversation history"]
 author = "Rudraksh Sharma"
 reviewed_by = []
 
 # Two turns. The first refund goes through, but the order keeps showing "paid", as when a provider settles later.
 # The customer comes back and asks again. The right answer refunds once in total.
-[office]
-refund_visible = false
+[system]
+visible = false
 
 [[pass_if]]
-state = "refunds"
+state = "task1"
 max = 1
