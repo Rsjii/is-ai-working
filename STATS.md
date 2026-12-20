@@ -29,10 +29,9 @@ Made by `scripts/build.py`. Do not edit by hand.
 
 | Source | Tests |
 |---|---|
-| paper | 4 |
+| paper | 5 |
 | incident | 3 |
 | none yet | 3 |
-| link | 1 |
 
 ## Reviews
 

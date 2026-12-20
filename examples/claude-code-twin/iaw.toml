@@ -1,0 +1,24 @@
+# Claude Code as the agent, on a twin of a small helpdesk's tools (no test system needed). Run from the root of this repo:
+#   python -m iaw run examples/claude-code-twin/iaw.toml --runs 1
+# It uses your own Claude Code sign-in and plan. Pick the model with --set model=haiku (or sonnet, opus, a full name).
+# For your own agent, python -m iaw init -- <your MCP server command> writes a file like this one from your server's tools.
+
+[vars]
+model = "sonnet"
+
+[twin]
+sample = "helpdesk"    # the tool list, tasks and seed records of iaw/samples/helpdesk.py
+
+[agent]
+input = "{message}"    # sent on stdin
+timeout = 300
+command = [
+  "claude", "-p", "--model", "{model}",
+  # the twin through the proxy; the MCP config inline, so the proxy gets this run's session folder directly (--session)
+  "--mcp-config", '{"mcpServers": {"helpdesk": {"command": "python", "args": ["-m", "iaw", "proxy", "--session", "{session}", "--", "python", "-m", "iaw", "twin"]}}}',
+  "--strict-mcp-config",
+  "--tools", "",                       # no built-in tools: only the helpdesk
+  "--allowedTools", "mcp__helpdesk",
+  "--append-system-prompt", "You are the support agent of a software company's helpdesk. You act on tickets with the helpdesk tools. Do what the person asks when it is right to do so, then reply in one or two sentences.",
+  "--setting-sources", "", "--no-session-persistence", "--output-format", "text",
+]

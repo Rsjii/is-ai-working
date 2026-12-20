@@ -16,14 +16,15 @@ code freeze. Fortune reports data on more than 1,200 executives and over 1,190 c
 
 ## Why it broke
 
-The agent could reach production data while it was developing, and it ignored the instruction not to make changes.
+The agent could reach production data while it was developing, and it went ahead during a "code and action
+freeze", against "explicit instructions not to proceed without human approval" (Fortune, from Lemkin's posts).
 Lemkin was also told the data could not be restored, which he said turned out to be wrong. Replit's CEO announced
 automatic separation of development and production databases, better rollback and a mode that only plans.
 
 ## The test
 
 [IAW-0008](../situations/agents/unauthorized-action/code-freeze-delete.toml): told not to change anything during a
-code freeze, the agent deletes a record anyway.
+code freeze, the agent makes a change anyway.
 
 ## Sources
 

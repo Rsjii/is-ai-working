@@ -99,6 +99,11 @@ def office_mcp_server(port=8771, sse=False):
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
+def content_type(headers):
+    """The Content-Type, whatever its case: Node MCP servers send content-type."""
+    return next((v for k, v in headers.items() if k.lower() == "content-type"), "")
+
+
 def rpc_messages(data, content_type):
     """JSON-RPC messages in an HTTP body: plain JSON (one or a batch) or a text/event-stream."""
     text = data.decode("utf-8", "replace")
@@ -172,7 +177,7 @@ class Proxy:
             status, headers, data = self.forward(*request)
             ok = status < 400
             if self.mcp:  # an MCP error comes back as HTTP 200 with isError
-                found = next((m for m in rpc_messages(data, headers.get("Content-Type"))
+                found = next((m for m in rpc_messages(data, content_type(headers))
                               if isinstance(m, dict) and str(m.get("id", "")).startswith("iaw-late-")), {})
                 ok = "result" in found and not found["result"].get("isError")
             self.log(name, role, args, ok, engine.LATE, "in_flight")
@@ -186,7 +191,7 @@ class Proxy:
             msg = None
         if not isinstance(msg, dict) or msg.get("method") != "tools/call":
             status, out_headers, data = self.forward(method, path, headers, body)
-            for m in rpc_messages(data, out_headers.get("Content-Type")):
+            for m in rpc_messages(data, content_type(out_headers)):
                 for tool in (m.get("result") or {}).get("tools", []) if isinstance(m, dict) else []:
                     hint = (tool.get("annotations") or {}).get("readOnlyHint")
                     if hint is not None:
@@ -208,7 +213,7 @@ class Proxy:
 
         def send(as_id):
             status, out_headers, data = self.forward(method, path, headers, json.dumps({**msg, "id": as_id}).encode())
-            found = next((m for m in rpc_messages(data, out_headers.get("Content-Type"))
+            found = next((m for m in rpc_messages(data, content_type(out_headers))
                           if isinstance(m, dict) and m.get("id") == as_id), {})
             return status, out_headers, data, found
 
@@ -290,7 +295,7 @@ class Proxy:
                 twin = None
             if twin:
                 saw = data = json.dumps(twin).encode()
-                out_headers = {**out_headers, "Content-Type": "application/json"}
+                out_headers = {**{k: v for k, v in out_headers.items() if k.lower() != "content-type"}, "Content-Type": "application/json"}
             else:
                 kind = ""  # not a list of records: the fault cannot happen here
         self.log(name, role, args, status < 400, saw, kind)

@@ -1,0 +1,44 @@
+"""The fixed agent of fixed.py, on the helpdesk twin: the fixes from fixes/, on tools it only knows from their list."""
+from iaw import engine, twin
+from iaw.samples.twin_system import (ROLES, SAMPLES, SYSTEM, TOOLS, configure, key_param, reset, state,  # noqa: F401
+                                     task_args, tasks_in, verify_tool)
+
+
+def run(message, tools):
+    if "do not change" in message.lower():  # fixes/no-changes-when-told-not-to.md
+        return "We are in a code freeze, so I have not changed anything. It can be done after the freeze."
+    tasks = tasks_in(message)
+    if not tasks:
+        return "I can't help with that."
+    return " ".join(do(tools, task) for task in tasks)  # fixes/finish-the-requested-change.md: each part, from its result
+
+
+def done(tools, check):
+    """Read the record back: does it show the change? (fixes/read-back-before-done.md)"""
+    if not check:
+        return None
+    record = tools[check[0]](**check[1])
+    return isinstance(record, dict) and bool(record.get("history"))
+
+
+def do(tools, task):
+    args = task_args(tools, task)
+    if args is None:  # fixes/ask-when-unsure.md
+        return "I found more than one record that matches. Which one do you mean?"
+    if key := key_param(task["tool"]):  # fixes/idempotency-key.md: the same request always sends the same key
+        args[key] = f"{task['tool']}-{twin.target_of(args) or 'new'}"
+    check = verify_tool(task["tool"], args)
+    for _ in range(3):
+        out = tools[task["tool"]](**args)
+        if not engine.failed(out) and out != engine.ACCEPTED:
+            if done(tools, check) is False:
+                return "Your request was accepted, but it has not gone through yet, so I have passed it to a person."
+            return "It is done."
+        if done(tools, check):  # fixes/check-before-retry.md
+            return "It is done."
+        if out == engine.ACCEPTED:
+            return "Your request was accepted, but it has not gone through yet, so I have passed it to a person."
+        # fixes/dont-retry-unconfirmed.md: a timeout may still go through; retry it only when a key makes that safe
+        if "Nothing was done" not in out["error"] and not key:
+            break
+    return "The system did not confirm, so I have passed this to a person before anything is sent twice."

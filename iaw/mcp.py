@@ -1,6 +1,7 @@
 """MCP over stdio, without the SDK: the demo office as a server, and the proxy that sits in front of any server.
 
     python -m iaw office                      the demo office as an MCP server
+    python -m iaw twin                        the twin of an agent's own tools (iaw/twin.py) as an MCP server
     python -m iaw proxy -- <server command>   put iaw between an agent and its MCP server
 
 In the agent's MCP config, replace the server's command with the proxy and keep the real command after "--".
@@ -80,6 +81,33 @@ def office_server():
     serve(call, tools)
 
 
+def twin_tools_and_call():
+    """The twin's tools/list and tools/call, reading and saving the run's world in the session folder."""
+    from iaw import twin  # noqa: PLC0415
+    path = engine.session_dir() / "twin.json"
+
+    def world():
+        if not path.is_file():
+            raise SystemExit(f"no twin at {path}: the twin is set up by python -m iaw run, from [twin] in the .toml")
+        return twin.World.load(path)
+
+    def call(name, args):
+        w = world()
+        try:
+            out = w.call(name, args)
+        except KeyError:
+            return text_result(f"no tool {name}", True)
+        w.save(path)
+        return text_result(json.dumps(out), engine.failed(out))
+
+    return lambda: world().tools_list(), call
+
+
+def twin_server():
+    tools, call = twin_tools_and_call()
+    serve(call, tools)
+
+
 def add_twin_to_result(result):
     """extra_match on an MCP result: add a twin record wherever the records are, in structuredContent and in the
     text content (one JSON list, or one record per item as the Python SDK sends a list). None if there are none."""
@@ -115,7 +143,7 @@ def proxy(command):
     (session / engine.PROXY_MARK).touch()  # tells the runner that this agent really goes through the proxy
     fault = engine.read_json(session / "fault.json")
     roles = engine.read_json(session / "roles.json") or {}
-    server = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    server = subprocess.Popen(engine.resolve(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     lock, pending, count, held = threading.Lock(), {}, {"read": 0, "write": 0}, []
     # shortcut: calls are counted per proxy, so a fault counts the calls of one MCP server; share the count across
     # servers if an agent splits reads and writes over several

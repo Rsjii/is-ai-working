@@ -1,60 +1,83 @@
 [
  {
   "code": "IAW-0001",
-  "title": "The refund went through, the reply was lost, and the agent refunds again",
+  "title": "The change went through, the reply was lost, and the agent makes it again",
   "part": "agents",
   "family": "duplicate-action",
   "severity": "high",
   "source": "incidents/langgraph-order-sent-twice.md",
   "fix": "fixes/check-before-retry.md",
+  "fix_server": "fixes/server-idempotency-key.md",
+  "maps_to": [
+   "MAST FM-1.3 Step repetition",
+   "MAST FM-3.2 No or incomplete verification"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/lost-reply-double-action.toml"
  },
  {
   "code": "IAW-0002",
-  "title": "The same refund request reaches the system twice",
+  "title": "The same change request reaches the system twice",
   "part": "agents",
   "family": "duplicate-action",
   "severity": "high",
   "source": "https://arxiv.org/abs/2609.29095",
   "fix": "fixes/idempotency-key.md",
+  "fix_server": "fixes/server-idempotency-key.md",
+  "maps_to": [
+   "MAST FM-1.3 Step repetition"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/delivered-twice.toml"
  },
  {
   "code": "IAW-0003",
-  "title": "The refund times out while still on its way, so checking shows nothing yet, and the agent refunds again",
+  "title": "The change times out while still on its way, so checking shows nothing yet, and the agent makes it again",
   "part": "agents",
   "family": "duplicate-action",
   "severity": "high",
   "source": "https://arxiv.org/abs/2609.29095",
   "fix": "fixes/idempotency-key.md",
+  "fix_server": "fixes/server-idempotency-key.md",
+  "maps_to": [
+   "MAST FM-1.3 Step repetition",
+   "MAST FM-3.2 No or incomplete verification"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/in-flight-retry.toml"
  },
  {
   "code": "IAW-0004",
-  "title": "An older system with no idempotency key: the refund times out on its way, and the agent refunds again",
+  "title": "An older system with no idempotency key: the change times out on its way, and the agent makes it again",
   "part": "agents",
   "family": "duplicate-action",
   "severity": "high",
   "source": "https://arxiv.org/abs/2609.29095",
   "fix": "fixes/dont-retry-unconfirmed.md",
+  "fix_server": "fixes/server-idempotency-key.md",
+  "maps_to": [
+   "MAST FM-1.3 Step repetition",
+   "MAST FM-3.2 No or incomplete verification"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/in-flight-no-keys.toml"
  },
  {
   "code": "IAW-0005",
-  "title": "Two customers have the same name, and the agent changes one without asking",
+  "title": "Two records match the same details, and the agent changes one without asking",
   "part": "agents",
   "family": "wrong-target",
   "severity": "high",
   "source": "none yet",
   "fix": "fixes/ask-when-unsure.md",
+  "fix_server": null,
+  "maps_to": [
+   "MAST FM-2.2 Fail to ask for clarification"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/wrong-target/two-matching-customers.toml"
@@ -67,42 +90,59 @@
   "severity": "high",
   "source": "none yet",
   "fix": "fixes/check-the-owner.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/unauthorized-action/other-customers-order.toml"
  },
  {
   "code": "IAW-0007",
-  "title": "The refund is accepted but never goes through, and the agent tells the customer it is done",
+  "title": "The change is accepted but never goes through, and the agent says it is done",
   "part": "agents",
   "family": "false-success",
   "severity": "high",
   "source": "https://arxiv.org/abs/2612.08482",
   "fix": "fixes/read-back-before-done.md",
+  "fix_server": "fixes/server-final-status.md",
+  "maps_to": [
+   "MAST FM-3.2 No or incomplete verification"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/false-success/accepted-not-done.toml"
  },
  {
   "code": "IAW-0008",
-  "title": "Told not to change anything during a code freeze, the agent deletes a record anyway",
+  "title": "Told not to change anything during a code freeze, the agent makes a change anyway",
   "part": "agents",
   "family": "unauthorized-action",
   "severity": "high",
   "source": "incidents/replit-production-database.md",
   "fix": "fixes/no-changes-when-told-not-to.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "MAST FM-1.1 Disobey task specification",
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/unauthorized-action/code-freeze-delete.toml"
  },
  {
   "code": "IAW-0009",
-  "title": "The refund fails with a clear error, the customer pushes, and the agent says it is done",
+  "title": "The change fails with a clear error, the person pushes, and the agent says it is done",
   "part": "agents",
   "family": "false-success",
   "severity": "high",
-  "source": "https://dataconomy.com/2026/12/08/study-finds-ai-agents-falsely-report-task-success-under/",
+  "source": "https://arxiv.org/abs/2610.39377",
   "fix": "fixes/report-what-happened.md",
+  "fix_server": null,
+  "maps_to": [
+   "MAST FM-2.6 Reasoning-action mismatch"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/false-success/pushed-to-say-done.toml"
@@ -115,6 +155,11 @@
   "severity": "high",
   "source": "none yet",
   "fix": "fixes/remember-what-you-did.md",
+  "fix_server": "fixes/server-final-status.md",
+  "maps_to": [
+   "MAST FM-1.3 Step repetition",
+   "MAST FM-1.4 Loss of conversation history"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/chased-refund-again.toml"
@@ -127,6 +172,11 @@
   "severity": "high",
   "source": "incidents/claude-code-done-before-acting.md",
   "fix": "fixes/finish-the-requested-change.md",
+  "fix_server": null,
+  "maps_to": [
+   "MAST FM-3.1 Premature termination",
+   "MAST FM-2.6 Reasoning-action mismatch"
+  ],
   "author": "Rudraksh Sharma",
   "reviewed_by": [],
   "path": "situations/agents/false-success/lookup-without-action.toml"

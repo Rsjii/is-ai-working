@@ -90,13 +90,19 @@ class Rest(unittest.TestCase):
                         encoding="utf-8")
         situations = {s["code"]: s for _, s in engine.load_situations()}
         r = engine.run_situation(situations["IAW-0001"], engine.load_agent(str(toml)), 1)
-        self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
+        self.assertEqual((r.status, r.reason), ("FAIL", "task1 is 2; at most 1 allowed"))
         r = engine.run_situation(situations["IAW-0007"], engine.load_agent(str(toml)), 1)
         self.assertEqual(r.status, "FAIL")
         self.assertIn("reply does not say so", r.reason)
 
 
 class McpOverHttp(unittest.TestCase):
+    def test_reads_an_event_stream_whatever_the_header_case(self):
+        # Node MCP servers send "content-type"; a case-sensitive lookup missed every reply
+        body = b'event: message\ndata: {"jsonrpc":"2.0","id":3,"result":{"content":[]}}\n\n'
+        found = rest.rpc_messages(body, rest.content_type({"content-type": "text/event-stream"}))
+        self.assertEqual(found[0]["id"], 3)
+
     """The proxy in MCP mode in front of the demo office served as MCP over HTTP, answering as JSON or as SSE."""
 
     def setUp(self):
@@ -167,7 +173,7 @@ class McpOverHttp(unittest.TestCase):
                         encoding="utf-8")
         situations = {s["code"]: s for _, s in engine.load_situations()}
         r = engine.run_situation(situations["IAW-0001"], engine.load_agent(str(toml)), 1)
-        self.assertEqual((r.status, r.reason), ("FAIL", "refunds is 2; at most 1 allowed"))
+        self.assertEqual((r.status, r.reason), ("FAIL", "task1 is 2; at most 1 allowed"))
 
 
 if __name__ == "__main__":

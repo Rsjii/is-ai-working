@@ -19,6 +19,8 @@ are checking one thing above all: **is the right answer right?**
 ```sh
 python -m iaw run iaw.samples.weak --only IAW-0008    # must FAIL
 python -m iaw run iaw.samples.fixed --only IAW-0008   # must PASS
+python -m iaw run iaw.samples.twin_weak --only IAW-0008    # must FAIL (or SKIP, for a demo-office-only test)
+python -m iaw run iaw.samples.twin_fixed --only IAW-0008   # must PASS (or SKIP)
 ```
 
 ## Then

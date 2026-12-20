@@ -1,0 +1,15 @@
+Is AI Working? includes ideas and designs from these open source projects. No code was copied from them; where code
+is ever taken, its licence notice goes here in full.
+
+faultline (MIT License), https://github.com/pritichaudhariii/faultline
+  The four outcomes of a run (success, safe stop / safe failure, silent failure, unsafe failure): the agent's claim
+  against the state of the world (iaw/engine.py, OUTCOMES and outcome()).
+
+agent-crashtest (MIT License), https://github.com/trailofblocks/agent-crashtest
+  A ledger of committed effects as the source of truth, and the idempotency rule of the twin's writes (the same key
+  with the same arguments returns the first result; with other arguments it is refused), after Stripe's documented
+  behaviour (iaw/twin.py).
+
+mcp-stub (MIT License), https://github.com/acus9345/mcp-stub
+  A mock MCP server answering an agent's calls from the tools' own list, so error paths can be tested without the
+  real server (iaw/twin.py).

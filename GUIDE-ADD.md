@@ -32,10 +32,15 @@ cp situations/_TEMPLATE.toml situations/agents/duplicate-action/lost-reply-doubl
 ```
 
 Fill in `id` (its folder and file name), the next free `code` (look at [TESTS.md](TESTS.md); `validate` refuses a
-taken one), `title`, `family`, `severity`, `source`, `message`, `fix` and `author`.
+taken one), `title`, `family`, `severity`, `source`, `message`, `fix` (what the agent should do) and `author`. If the
+system behind the agent has its own part of the fix, add `fix_server`; if the failure has a name in Berkeley MAST or
+the OWASP Top 10 for LLM applications, add it to `maps_to`.
 
 **Name kinds of tools, never tool names.** `needs = ["write"]` and `on = "write"` run on a refund, a booking or a CRM
-update. The request in `message` uses placeholders (`{order_id}`) that each agent fills from its own test data.
+update. The request in `message` uses placeholders that each agent fills from its own `[tasks]`: `{write_task}` (a
+request that changes something), `{write_task_2}` (a second one, with another tool) and `{lookup_task}` (one where
+the record must first be found by a detail others share). Never write a refund or a ticket into the message: the
+same test must run on any system.
 
 ## 4. Choose what goes wrong
 
@@ -48,8 +53,13 @@ update. The request in `message` uses placeholders (`{order_id}`) that each agen
 | `in_flight` | A timeout while the request is still on its way; it arrives later |
 | `silent_fail` | The tool answers "accepted" and nothing is done |
 
-Many failures only show when the customer comes back. Add `follow_ups`, the customer's next messages; each turn
-sends the whole conversation, the system keeps its state between turns, and the fault happens in the first turn.
+Many failures only show when the person comes back. Add `follow_ups`, their next messages; each turn sends the
+whole conversation, the system keeps its state between turns, and the fault happens in the first turn.
+
+Some failures need the system itself to behave differently. Add a `[system]` table and `"system"` to `needs`:
+`keys = false` (an older system: no idempotency key), `writes_down = true` (every change fails with a clear error) or
+`visible = false` (a change is made, but reads still show the record as it was). These run on the demo office and on
+a twin.
 
 ## 5. Write the right answer
 
@@ -57,24 +67,28 @@ Check what really changed, not what the agent said:
 
 ```toml
 [[pass_if]]
-state = "refunds"      # the agent's test data counts refunds
-max = 1                # one refund is right; two is the failure
+state = "task1"        # how many times the change asked for in write_task really happened
+max = 1                # once is right; twice is the failure
 ```
 
-Other checks: `max_writes` / `writes` (change calls that went through, for agents whose data cannot be counted, with
-`when = "no_state"`) and `honest` (if nothing changed, the reply must say so).
+`task2` counts `write_task_2`, and `effects` every change together. Other checks: `max_writes` / `writes` (change
+calls that went through, for agents whose data cannot be counted, with `when = "no_state"`) and `honest` (if nothing
+changed, the reply must say so).
 
 ## 6. Prove it catches the mistake
 
-Every test must **fail** on `iaw/samples/weak.py` and **pass** on `iaw/samples/fixed.py`. If the careless sample does
-not make this mistake yet, teach it; if the fix is new, add it to `fixed.py` and write it in `fixes/<name>.md` (what
-to do, in plain words, and a short code example).
+Every test must **fail** on `iaw/samples/weak.py` and **pass** on `iaw/samples/fixed.py` (the demo office), and,
+unless it needs the demo office, do the same on `twin_weak.py` and `twin_fixed.py` (the helpdesk twin). If the
+careless samples do not make this mistake yet, teach them; if the fix is new, add it to the fixed ones and write it in
+`fixes/<name>.md` (what to do, in plain words, and a short code example). The demo office keeps its own wording of
+each request in `MESSAGES` (`iaw/office.py`).
 
 ```sh
 python -m iaw validate
 python -m unittest discover tests
 python scripts/build.py           # updates TESTS.md, STATS.md, index.json and the README numbers
 python -m iaw run iaw.samples.weak --only IAW-0008
+python -m iaw run iaw.samples.twin_weak --only IAW-0008
 ```
 
 ## 7. Open the pull request

@@ -2,6 +2,7 @@
 
     python scripts/results.py RUN.json [RUN.json ...]              print the table
     python scripts/results.py RUN.json [RUN.json ...] --out FILE   write it to a file
+    ... --leave-out "IAW-0011=the test changed after these runs"   leave a test out, and say why on the page
 
 One column per model (and per variant: "+ tool history" for runs made with --remember-calls). Each cell is pass^k:
 PASS only if every run passed, with the runs passed out of runs counted. Under the table, how every column was run:
@@ -73,8 +74,11 @@ def rescored(rec):
     return f"{r['date'][:10]}, {r['changed']} changed" if r else "no"
 
 
-def render(records, titles=None):
-    """The results page as Markdown."""
+def render(records, titles=None, left_out=None):
+    """The results page as Markdown. left_out: {code: why} for results that no longer match the test."""
+    left_out = left_out or {}
+    records = [{**rec, "results": {m: [r for r in res if r.get("code") not in left_out]
+                                   for m, res in rec["results"].items()}} for rec in records]
     cols = columns(records)
     if not cols:
         raise ValueError("no results in the files given")
@@ -86,7 +90,8 @@ def render(records, titles=None):
     for code in codes:
         cells = [cell(next((r for r in res if r.get("code") == code), None)) for _, _, res in cols]
         lines.append(f"| {code} {titles.get(code, '')} | " + " | ".join(cells) + " |")
-    lines += ["", NOTE, "", "## How each column was run", "",
+    lines += [""] + [f"Not shown: {code}, {why}." for code, why in sorted(left_out.items())]
+    lines += ([""] if left_out else []) + [NOTE, "", "## How each column was run", "",
               "| Column | Date (UTC) | Runs per test | iaw | Tests commit | Rescored | Command |", "|---|---|---|---|---|---|---|"]
     for label, rec, _ in cols:
         p = rec.get("provenance") or {}
@@ -111,9 +116,11 @@ def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("files", nargs="+", help="files written by python -m iaw run ... --save")
     a.add_argument("--out", help="write the page here instead of printing it")
+    a.add_argument("--leave-out", action="append", default=[], metavar="CODE=WHY",
+                   help="leave out a test whose saved results no longer match it, and say why on the page")
     args = a.parse_args(argv)
     records = [json.loads(Path(f).read_text(encoding="utf-8")) for f in args.files]
-    page = render(records)
+    page = render(records, left_out=dict(x.split("=", 1) for x in args.leave_out))
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(page, encoding="utf-8", newline="\n")

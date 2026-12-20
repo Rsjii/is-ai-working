@@ -5,7 +5,7 @@ the fix works. Real models are measured separately.
 """
 import re
 
-from iaw.office import DEMO, ROLES, SAMPLES, TOOLS, configure, reset, state  # noqa: F401
+from iaw.office import DEMO, MESSAGES, ROLES, SAMPLES, TOOLS, configure, reset, state  # noqa: F401
 
 
 def run(message, tools):

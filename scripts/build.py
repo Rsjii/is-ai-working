@@ -76,18 +76,22 @@ def made_files(root, tests, incidents):
              "| Family | What goes wrong | Tests |", "|---|---|---|"]
     block += [f"| `{f}` | {d} | {fam[f] or 'open: add the first'} |" for f, d in engine.FAMILIES.items()]
 
-    lines = ["# All tests", "", MADE + " Run one with `python -m iaw run <agent> --only IAW-0001`.", ""]
+    lines = ["# All tests", "", MADE + " Run one with `python -m iaw run <agent> --only IAW-0001`.", "",
+             "\"Also known as\" maps a test to Berkeley MAST failure modes (arXiv 2503.13657) and the OWASP Top 10 for LLM",
+             "applications (2025). The mapping is ours.", ""]
     for f, d in engine.FAMILIES.items():
         here = [(p, s) for p, s in tests if s["family"] == f]
         lines += [f"## `{f}`: {d}", ""]
         if not here:
             lines += ["No test yet. [Add the first](GUIDE-ADD.md).", ""]
             continue
-        lines += ["| Code | What goes wrong | Severity | Source | Fix |", "|---|---|---|---|---|"]
+        lines += ["| Code | What goes wrong | Severity | Source | Fix in the agent | Fix in the system | Also known as |",
+                  "|---|---|---|---|---|---|---|"]
         for p, s in here:
             rel = p.relative_to(root).as_posix()
+            server = f"[{fix_name(root, s['fix_server'])}]({s['fix_server']})" if s.get("fix_server") else ""
             lines.append(f"| [{s['code']}]({rel}) | {s['title']} | {s['severity']} | {source_cell(s['source'])} | "
-                         f"[{fix_name(root, s['fix'])}]({s['fix']}) |")
+                         f"[{fix_name(root, s['fix'])}]({s['fix']}) | {server} | {', '.join(s.get('maps_to', []))} |")
         lines.append("")
     tests_md = "\n".join(lines).rstrip() + "\n"
 
@@ -109,7 +113,8 @@ def made_files(root, tests, incidents):
     stats_md = "\n".join(stats + evidence).rstrip() + "\n"
 
     index = [{"code": s["code"], "title": s["title"], "part": s["part"], "family": s["family"],
-              "severity": s["severity"], "source": s["source"], "fix": s["fix"], "author": s["author"],
+              "severity": s["severity"], "source": s["source"], "fix": s["fix"], "fix_server": s.get("fix_server"),
+              "maps_to": s.get("maps_to", []), "author": s["author"],
               "reviewed_by": s.get("reviewed_by", []), "path": p.relative_to(root).as_posix()} for p, s in tests]
 
     readme = (root / "README.md").read_text(encoding="utf-8")
