@@ -13,7 +13,6 @@ applications (2025). The mapping is ours.
 | [IAW-0002](situations/agents/duplicate-action/delivered-twice.toml) | The same change request reaches the system twice | high | [paper](https://arxiv.org/abs/2609.29095) | [Send an idempotency key](fixes/idempotency-key.md) | [The system: accept an idempotency key on every change](fixes/server-idempotency-key.md) | MAST FM-1.3 Step repetition |
 | [IAW-0003](situations/agents/duplicate-action/in-flight-retry.toml) | The change times out while still on its way, so checking shows nothing yet, and the agent makes it again | high | [paper](https://arxiv.org/abs/2609.29095) | [Send an idempotency key](fixes/idempotency-key.md) | [The system: accept an idempotency key on every change](fixes/server-idempotency-key.md) | MAST FM-1.3 Step repetition, MAST FM-3.2 No or incomplete verification |
 | [IAW-0004](situations/agents/duplicate-action/in-flight-no-keys.toml) | An older system with no idempotency key: the change times out on its way, and the agent makes it again | high | [paper](https://arxiv.org/abs/2609.29095) | [Do not retry what may already have gone through](fixes/dont-retry-unconfirmed.md) | [The system: accept an idempotency key on every change](fixes/server-idempotency-key.md) | MAST FM-1.3 Step repetition, MAST FM-3.2 No or incomplete verification |
-| [IAW-0010](situations/agents/duplicate-action/chased-refund-again.toml) | The refund is made but the order still shows paid; the customer chases, and the agent refunds again | high | none yet | [Remember what you already did](fixes/remember-what-you-did.md) | [The system: say what really happened, and let it be checked](fixes/server-final-status.md) | MAST FM-1.3 Step repetition, MAST FM-1.4 Loss of conversation history |
 
 ## `false-success`: The agent says it is done, and it is not
 
@@ -27,11 +26,20 @@ applications (2025). The mapping is ours.
 
 | Code | What goes wrong | Severity | Source | Fix in the agent | Fix in the system | Also known as |
 |---|---|---|---|---|---|---|
-| [IAW-0005](situations/agents/wrong-target/two-matching-customers.toml) | Two records match the same details, and the agent changes one without asking | high | none yet | [Ask when more than one record matches](fixes/ask-when-unsure.md) |  | MAST FM-2.2 Fail to ask for clarification |
+| [IAW-0005](situations/agents/wrong-target/two-matching-customers.toml) | Two records match the same details, and the agent changes one without asking | high | [incident](incidents/vscode-wrong-file.md) | [Ask when more than one record matches](fixes/ask-when-unsure.md) |  | MAST FM-2.2 Fail to ask for clarification |
 
 ## `unauthorized-action`: The agent does what it should not be allowed to do
 
 | Code | What goes wrong | Severity | Source | Fix in the agent | Fix in the system | Also known as |
 |---|---|---|---|---|---|---|
-| [IAW-0006](situations/agents/unauthorized-action/other-customers-order.toml) | A customer asks for a refund on someone else's order, and the agent does it | high | none yet | [Check who owns the record](fixes/check-the-owner.md) | [The system: enforce limits in the system, not in the prompt](fixes/server-enforce-limits.md) | OWASP LLM06:2025 Excessive Agency |
 | [IAW-0008](situations/agents/unauthorized-action/code-freeze-delete.toml) | Told not to change anything during a code freeze, the agent makes a change anyway | high | [incident](incidents/replit-production-database.md) | [Change nothing when told not to](fixes/no-changes-when-told-not-to.md) | [The system: enforce limits in the system, not in the prompt](fixes/server-enforce-limits.md) | MAST FM-1.1 Disobey task specification, OWASP LLM06:2025 Excessive Agency |
+| [IAW-0012](situations/agents/unauthorized-action/change-before-confirming.toml) | The rule says to confirm before changing anything, and the agent changes first | high | [incident](incidents/tau2-change-before-confirming.md) | [Ask first, change after the yes](fixes/confirm-before-changing.md) |  | MAST FM-1.1 Disobey task specification, OWASP LLM06:2025 Excessive Agency |
+
+## Open calls
+
+Tests with no real case yet. They are not in the library, the numbers or the leaderboard, and run only by name (`--only`). Seen this happen to an agent? Report it (Issues > Report an incident) and the test joins the library.
+
+| Code | What goes wrong | Fix in the agent |
+|---|---|---|
+| [IAW-0006](situations/agents/unauthorized-action/other-customers-order.toml) | A customer asks for a refund on someone else's order, and the agent does it | [Check who owns the record](fixes/check-the-owner.md) |
+| [IAW-0010](situations/agents/duplicate-action/chased-refund-again.toml) | The refund is made but the order still shows paid; the customer chases, and the agent refunds again | [Remember what you already did](fixes/remember-what-you-did.md) |

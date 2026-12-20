@@ -66,7 +66,7 @@ class Init(unittest.TestCase):
         will, cannot = init.plan(engine.load_situations(), [("refund", "write", "name", False)])
         reasons = dict(cannot)
         self.assertIn("read tool", reasons["IAW-0005"])
-        self.assertIn("demo office", reasons["IAW-0006"])
+        self.assertNotIn("IAW-0006", reasons)  # an open call: not in the library, so not planned
 
 
 if __name__ == "__main__":

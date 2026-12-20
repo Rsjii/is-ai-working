@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from iaw import engine  # noqa: E402
 
-SITUATIONS = engine.load_situations()
+SITUATIONS = engine.load_situations(open_calls=True)  # the library and the open calls: both must stay correct
 
 
 def by_code(code):

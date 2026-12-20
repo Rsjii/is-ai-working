@@ -120,7 +120,13 @@ def main(argv=None):
                    help="leave out a test whose saved results no longer match it, and say why on the page")
     args = a.parse_args(argv)
     records = [json.loads(Path(f).read_text(encoding="utf-8")) for f in args.files]
-    page = render(records, left_out=dict(x.split("=", 1) for x in args.leave_out))
+    left_out = dict(x.split("=", 1) for x in args.leave_out)
+    library = {s.get("code") for _, s in engine.load_situations()}
+    for rec in records:  # a test that left the library (an open call now) is left out, with the reason
+        for res in rec["results"].values():
+            left_out.update({r["code"]: "now an open call (no real case yet), so not in the library"
+                             for r in res if r.get("code") and r["code"] not in library and r["code"] not in left_out})
+    page = render(records, left_out=left_out)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(page, encoding="utf-8", newline="\n")

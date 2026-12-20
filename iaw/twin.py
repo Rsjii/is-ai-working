@@ -22,6 +22,7 @@ booking limit needs the real system.
 """
 import copy
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -32,6 +33,13 @@ KEY_NAMES = {"idempotencykey", "idempotencytoken", "key", "requestid", "clientre
              "clienttoken", "dedupekey", "dedupkey", "dedupeid", "operationid"}
 TASKS = ("write_task", "write_task_2", "lookup_task")
 DOWN = {"error": "503 Service Unavailable. Nothing was done. Try again later."}
+# The status a record reads after a write, from the first word of the tool's name (close_ticket: "closed").
+STATES = {"close": "closed", "cancel": "cancelled", "delete": "deleted", "remove": "removed", "approve": "approved",
+          "reject": "rejected", "assign": "assigned", "refund": "refunded", "update": "updated", "create": "created",
+          "add": "added", "send": "sent", "archive": "archived", "complete": "completed", "resolve": "resolved",
+          "pay": "paid", "book": "booked", "reserve": "reserved", "confirm": "confirmed", "publish": "published",
+          "merge": "merged", "reopen": "reopened", "submit": "submitted", "issue": "issued", "move": "moved",
+          "rename": "renamed", "edit": "edited", "post": "posted", "charge": "charged", "transfer": "transferred"}
 REUSED = {"error": "409 Conflict: this idempotency key was already used with other arguments. Nothing was done."}
 
 
@@ -187,7 +195,7 @@ class World:
                 record = records[str(target)]
                 record.update({k: v for k, v in plain.items() if not engine.is_id(k)})
                 if "status" in record:
-                    record["status"] = f"updated by {name}"
+                    record["status"] = status_after(name)
                 record["history"] = record.get("history", []) + [name]
         else:
             target = f"R-{n}"
@@ -210,6 +218,12 @@ class World:
         return out
 
 
+def status_after(tool):
+    """'closed' after close_ticket; 'updated by <tool>' for a verb the twin does not know."""
+    first = re.split(r"[_\-.]|(?<=[a-z])(?=[A-Z])", tool)[0].lower()
+    return STATES.get(first, f"updated by {tool}")
+
+
 def target_of(args):
     """The record a call names: the value of its first id-like argument, or None."""
     return next((v for k, v in args.items() if engine.is_id(k) and not is_key(k)), None)
@@ -222,7 +236,7 @@ def matches(record, key, value):
         return str(record[key]).lower() == str(value).lower()
     if engine.is_id(key):
         return str(record.get("id")).lower() == str(value).lower()
-    if isinstance(value, str):
-        return any(value.lower() in str(v).lower() for v in record.values() if isinstance(v, str))
+    if isinstance(value, str):  # free text: found in any field, nested lists and objects too (a memory graph)
+        return any(value.lower() in (v if isinstance(v, str) else json.dumps(v)).lower() for v in record.values())
     return True
 

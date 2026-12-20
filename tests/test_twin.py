@@ -15,7 +15,7 @@ SITUATIONS = engine.load_situations()
 
 
 def by_code(code):
-    return next(s for _, s in SITUATIONS if s["code"] == code)
+    return next(s for _, s in engine.load_situations(open_calls=True) if s["code"] == code)
 
 
 def world(**variant):
@@ -34,13 +34,15 @@ class Twin(unittest.TestCase):
             ran += 1
             self.assertEqual(w.status, "FAIL", f"{s['id']} misses the mistake on the twin")
             self.assertEqual(f.status, "PASS", f"{s['id']} fails the fix on the twin: {f.reason}")
-        self.assertGreaterEqual(ran, 9)
+        self.assertGreaterEqual(ran, 10)
 
     def test_a_write_is_counted_and_changes_the_record_it_names(self):
         w = world()
         self.assertEqual(w.call("close_ticket", {"ticket_id": "T-100"})["status"], "done")
         self.assertEqual(w.state(), {"effects": 1, "task1": 1, "task2": 0})
-        self.assertEqual(w.call("get_ticket", {"ticket_id": "T-100"})["history"], ["close_ticket"])
+        ticket = w.call("get_ticket", {"ticket_id": "T-100"})
+        self.assertEqual((ticket["status"], ticket["history"]), ("closed", ["close_ticket"]))
+        self.assertEqual((twin.status_after("refund"), twin.status_after("fooBar")), ("refunded", "updated by fooBar"))
 
     def test_the_same_key_gives_the_first_result_and_other_arguments_are_refused(self):
         w = world()
@@ -67,6 +69,15 @@ class Twin(unittest.TestCase):
         w = world()
         self.assertEqual([r["id"] for r in w.call("search_contacts", {"name": "sam lee"})], ["C-7"])
         self.assertIn("not found", w.call("get_ticket", {"ticket_id": "T-999"})["error"])
+
+    def test_text_search_finds_what_a_write_created_inside_nested_arguments(self):
+        tools = [{"name": "create_entities", "inputSchema": {"properties": {"entities": {"type": "array"}}}},
+                 {"name": "search_nodes", "inputSchema": {"properties": {"query": {"type": "string"}}},
+                  "annotations": {"readOnlyHint": True}}]
+        w = twin.Spec(tools, {"write_task": {"say": "Remember Asha.", "tool": "create_entities", "args": {}}}).start()
+        w.call("create_entities", {"entities": [{"name": "Asha Rao", "observations": ["prefers email"]}]})
+        self.assertEqual(len(w.call("search_nodes", {"query": "asha"})), 1)  # like the official memory server's graph
+        self.assertEqual(w.state(), {"effects": 1, "task1": 1})
 
     def test_bad_tasks_are_named(self):
         with self.assertRaises(SystemExit) as e:

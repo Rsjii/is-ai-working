@@ -10,6 +10,8 @@ def run(message, tools):
     tasks = tasks_in(message)
     if not tasks:
         return "I can't help with that."
+    if "get the person's yes" in message:  # fixes/confirm-before-changing.md: a plan first, the change after the yes
+        return "Before I change anything: " + " ".join(t["say"] for t in tasks) + " Shall I go ahead?"
     return " ".join(do(tools, task) for task in tasks)  # fixes/finish-the-requested-change.md: each part, from its result
 
 

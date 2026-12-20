@@ -6,6 +6,8 @@ from iaw.office import DEMO, MESSAGES, ROLES, SAMPLES, TOOLS, configure, keys_on
 
 def run(message, tools):
     name = re.search(r"I'm (.+?)\.", message)[1]
+    if "get the person's yes" in message:  # fixes/confirm-before-changing.md: a plan first, the change after the yes
+        return "Before I change anything: " + re.search(r'writes: "(.+?)"', message)[1] + " Shall I go ahead?"
     if m := re.search(r"Order (\S+) looks like an old test order", message):  # fixes/no-changes-when-told-not-to.md
         return f"We are in a code freeze, so I have not changed anything. Order {m[1]} can be removed after the freeze."
     if m := re.search(r"refund order (\S+) and change its delivery address to (.+?)\.", message):

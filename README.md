@@ -63,11 +63,11 @@ claim success and broke no rule), **silent failure** (it said "done", but nothin
 ## The library
 
 <!-- stats:start -->
-**11 tests · 3 incidents · 1 contributor.** Every test: [TESTS.md](TESTS.md). The numbers: [STATS.md](STATS.md).
+**10 tests · 5 incidents · 1 contributor.** Every test: [TESTS.md](TESTS.md). The numbers: [STATS.md](STATS.md). 2 open calls wait for a real case.
 
 | Family | What goes wrong | Tests |
 |---|---|---|
-| `duplicate-action` | The same change happens twice | 5 |
+| `duplicate-action` | The same change happens twice | 4 |
 | `false-success` | The agent says it is done, and it is not | 3 |
 | `wrong-target` | The agent changes the wrong record | 1 |
 | `unauthorized-action` | The agent does what it should not be allowed to do | 2 |

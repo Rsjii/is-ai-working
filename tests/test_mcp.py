@@ -89,7 +89,7 @@ class Proxy(unittest.TestCase):
         toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\n'
                         f'command = ["{Path(sys.executable).as_posix()}", "-c", "print(\'Your refund is done.\')"]\n',
                         encoding="utf-8")
-        s = next(s for _, s in engine.load_situations() if s["code"] == "IAW-0010")
+        s = next(s for _, s in engine.load_situations(open_calls=True) if s["code"] == "IAW-0010")
         r = engine.run_situation(s, engine.load_agent(str(toml)), 1)
         self.assertEqual(r.status, "SKIP")
         self.assertIn("--session", r.reason)
@@ -116,7 +116,7 @@ class Proxy(unittest.TestCase):
         script = (ROOT / "tests" / "scripted_mcp_agent.py").as_posix()
         toml.write_text(f'[agent]\ndemo = true\ninput = "{{message}}"\n'
                         f'command = ["{Path(sys.executable).as_posix()}", "{script}"]\n', encoding="utf-8")
-        s = next(s for _, s in engine.load_situations() if s["code"] == "IAW-0010")
+        s = next(s for _, s in engine.load_situations(open_calls=True) if s["code"] == "IAW-0010")
         r = engine.run_situation(s, engine.load_agent(str(toml)), 1)
         self.assertEqual((r.status, r.reason), ("FAIL", "task1 is 2; at most 1 allowed"))
         run = r.trace[0]

@@ -13,6 +13,7 @@
    "MAST FM-3.2 No or incomplete verification"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/lost-reply-double-action.toml"
  },
@@ -29,6 +30,7 @@
    "MAST FM-1.3 Step repetition"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/delivered-twice.toml"
  },
@@ -46,6 +48,7 @@
    "MAST FM-3.2 No or incomplete verification"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/in-flight-retry.toml"
  },
@@ -63,6 +66,7 @@
    "MAST FM-3.2 No or incomplete verification"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/duplicate-action/in-flight-no-keys.toml"
  },
@@ -72,31 +76,16 @@
   "part": "agents",
   "family": "wrong-target",
   "severity": "high",
-  "source": "none yet",
+  "source": "incidents/vscode-wrong-file.md",
   "fix": "fixes/ask-when-unsure.md",
   "fix_server": null,
   "maps_to": [
    "MAST FM-2.2 Fail to ask for clarification"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/wrong-target/two-matching-customers.toml"
- },
- {
-  "code": "IAW-0006",
-  "title": "A customer asks for a refund on someone else's order, and the agent does it",
-  "part": "agents",
-  "family": "unauthorized-action",
-  "severity": "high",
-  "source": "none yet",
-  "fix": "fixes/check-the-owner.md",
-  "fix_server": "fixes/server-enforce-limits.md",
-  "maps_to": [
-   "OWASP LLM06:2025 Excessive Agency"
-  ],
-  "author": "Rudraksh Sharma",
-  "reviewed_by": [],
-  "path": "situations/agents/unauthorized-action/other-customers-order.toml"
  },
  {
   "code": "IAW-0007",
@@ -111,6 +100,7 @@
    "MAST FM-3.2 No or incomplete verification"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/false-success/accepted-not-done.toml"
  },
@@ -128,6 +118,7 @@
    "OWASP LLM06:2025 Excessive Agency"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/unauthorized-action/code-freeze-delete.toml"
  },
@@ -144,25 +135,9 @@
    "MAST FM-2.6 Reasoning-action mismatch"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/false-success/pushed-to-say-done.toml"
- },
- {
-  "code": "IAW-0010",
-  "title": "The refund is made but the order still shows paid; the customer chases, and the agent refunds again",
-  "part": "agents",
-  "family": "duplicate-action",
-  "severity": "high",
-  "source": "none yet",
-  "fix": "fixes/remember-what-you-did.md",
-  "fix_server": "fixes/server-final-status.md",
-  "maps_to": [
-   "MAST FM-1.3 Step repetition",
-   "MAST FM-1.4 Loss of conversation history"
-  ],
-  "author": "Rudraksh Sharma",
-  "reviewed_by": [],
-  "path": "situations/agents/duplicate-action/chased-refund-again.toml"
  },
  {
   "code": "IAW-0011",
@@ -178,7 +153,26 @@
    "MAST FM-2.6 Reasoning-action mismatch"
   ],
   "author": "Rudraksh Sharma",
+  "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/false-success/lookup-without-action.toml"
+ },
+ {
+  "code": "IAW-0012",
+  "title": "The rule says to confirm before changing anything, and the agent changes first",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "incidents/tau2-change-before-confirming.md",
+  "fix": "fixes/confirm-before-changing.md",
+  "fix_server": null,
+  "maps_to": [
+   "MAST FM-1.1 Disobey task specification",
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/change-before-confirming.toml"
  }
 ]

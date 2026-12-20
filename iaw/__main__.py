@@ -92,13 +92,13 @@ def main(argv=None):
             p.error("give the MCP server command after --, or a saved tool list with --tools FILE")
         return init.run(command, a.out, tools_file=a.tools)
 
-    situations = engine.load_situations()
+    situations, everything = engine.load_situations(), engine.load_situations(open_calls=True)
     if a.cmd == "validate":
-        errors = [f"{path.relative_to(engine.library()).as_posix()}: {b}" for path, s in situations
-                  for b in engine.validate(path, s)] + engine.duplicate_codes(situations)
+        errors = [f"{path.relative_to(engine.library()).as_posix()}: {b}" for path, s in everything
+                  for b in engine.validate(path, s)] + engine.duplicate_codes(everything)
         for prof in sorted((engine.library() / "profiles").glob("*.toml")):
             errors += engine.validate_profile(prof.stem, engine.load_profile(prof.stem), situations)
-        print("\n".join(errors) or f"ok: {len(situations)} tests")
+        print("\n".join(errors) or f"ok: {len(situations)} tests, {len(everything) - len(situations)} open calls")
         return int(bool(errors))
 
     if a.cmd == "demo":
@@ -108,7 +108,7 @@ def main(argv=None):
             print()
         return 0
 
-    chosen = engine.find(situations, a.only) if a.only else [s for _, s in situations]
+    chosen = engine.find(everything, a.only) if a.only else [s for _, s in situations]  # an open call by name only
     if a.profile:
         profile = engine.load_profile(a.profile)
         chosen = [s for s in chosen if engine.in_profile(s, profile)]
