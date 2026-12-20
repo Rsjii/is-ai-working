@@ -13,3 +13,7 @@ agent-crashtest (MIT License), https://github.com/trailofblocks/agent-crashtest
 mcp-stub (MIT License), https://github.com/acus9345/mcp-stub
   A mock MCP server answering an agent's calls from the tools' own list, so error paths can be tested without the
   real server (iaw/twin.py).
+
+@modelcontextprotocol/server-memory (MIT License), https://github.com/modelcontextprotocol/servers
+  examples/claude-code-twin-memory/iaw-tools.json is that server's tool list (names, descriptions, input schemas and
+  annotations), saved by python -m iaw init on 20 December 2026.

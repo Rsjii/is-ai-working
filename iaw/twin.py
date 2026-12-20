@@ -162,6 +162,10 @@ class World:
         tool = next((t for t in self.d["tools"] if t["name"] == name), {})
         return next((k for k in properties(tool) if is_key(k)), None)
 
+    def claims_idempotent(self, name):
+        tool = next((t for t in self.d["tools"] if t["name"] == name), {})
+        return bool((tool.get("annotations") or {}).get("idempotentHint"))
+
     def call(self, name, args):
         if name not in self.d["roles"]:
             raise KeyError(name)
@@ -186,6 +190,10 @@ class World:
             for e in self.d["ledger"]:
                 if e["tool"] == name and e["key"] == key:
                     return dict(e["result"]) if e["args"] == plain else dict(REUSED)
+        elif self.claims_idempotent(name):  # the server says a repeat is safe: the same arguments give the first result
+            for e in self.d["ledger"]:
+                if e["tool"] == name and e["args"] == plain:
+                    return dict(e["result"])
         n, visible = self.d["next"], self.variant("visible", True)
         self.d["next"] += 1
         target = target_of(plain)

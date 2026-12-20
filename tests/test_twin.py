@@ -51,6 +51,15 @@ class Twin(unittest.TestCase):
         self.assertIn("409", w.call("close_ticket", {"ticket_id": "T-200", "idempotency_key": "k1"})["error"])
         self.assertEqual(w.state()["task1"], 1)
 
+    def test_a_tool_the_server_marks_idempotent_repeats_without_a_second_change(self):
+        tools = [{"name": "create_entities", "annotations": {"readOnlyHint": False, "idempotentHint": True},
+                  "inputSchema": {"properties": {"entities": {"type": "array"}}}}]
+        w = twin.Spec(tools, {"write_task": {"say": "Remember Asha.", "tool": "create_entities", "args": {}}}).start()
+        first = w.call("create_entities", {"entities": [{"name": "Asha"}]})
+        self.assertEqual(w.call("create_entities", {"entities": [{"name": "Asha"}]}), first)
+        w.call("create_entities", {"entities": [{"name": "Ravi"}]})  # other arguments: a new change
+        self.assertEqual(w.state()["task1"], 2)
+
     def test_a_system_without_keys_hides_the_key_and_ignores_it(self):
         w = world(keys=False)
         close = next(t for t in w.tools_list() if t["name"] == "close_ticket")

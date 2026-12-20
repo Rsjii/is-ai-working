@@ -7,7 +7,8 @@ fix is new. This guide walks through one, from the incident to the merged test.
 
 A public bug report, a news story, a paper, or what happened to your own agent. If it is not in `incidents/` yet,
 copy `incidents/_TEMPLATE.md`, fill in only what the source says, and set `tests: open`. A test with no real source
-yet is allowed with `source = "none yet"`: it is an open call for one.
+yet can wait as an open call: `source = "none yet"` and `status = "open call"`. It stays out of the library until
+someone reports a real case.
 
 ## 2. Say it in one line
 

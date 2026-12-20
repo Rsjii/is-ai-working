@@ -20,7 +20,7 @@ Nothing leaves your machine. Run it on a twin or on test data, never on producti
 
 | Path | What it holds |
 |---|---|
-| `situations/<part>/<family>/<name>.toml` | One test: recreates one real failure, for any agent. Its `code` never changes |
+| `situations/<part>/<family>/<name>.toml` | One test: recreates one real failure, for any agent. Its `code` never changes. With `status = "open call"` it has no real case yet: kept and runnable by name, but out of the library |
 | `incidents/` | Real failures with a source, each pointing to the test that recreates it, or "open" |
 | `fixes/` | What solves each test, in plain words and code |
 | `profiles/` | Named sets of tests (`--profile quick`): by codes, families or severity |
@@ -76,7 +76,11 @@ or a booking.
 What the twin does with each call:
 
 - A tool that changes something is recorded in a ledger and changes the record it names (its first id-like argument),
-  or creates one. A tool that reads returns the records that match its arguments: by field, by id, or by text.
+  or creates one. The record then reads as a real one would: `close_ticket` leaves `"status": "closed"`, and the
+  tool is listed in `history`. A tool that reads returns the records that match its arguments: by field, by id, or
+  by text, nested lists and objects included.
+- A tool the server marks `idempotentHint` gives the first result again for a repeat with the same arguments, as the
+  server claims. Whether the claim holds on the real server is for the server itself to show, not the twin.
 - A write with an idempotency key argument (`idempotency_key`, `key`, `client_request_id` and the like) follows the
   rule Stripe documents: the same key with the same arguments returns the first result; with other arguments it is
   refused.
@@ -84,7 +88,9 @@ What the twin does with each call:
   `write_task_2` was made (by the task's tool), and `effects`, every change together.
 
 It never makes the fault itself: the proxy in front of it does, as for any server. Try it without your own server:
-`python -m iaw run examples/claude-code-twin/iaw.toml` runs Claude Code on the twin of a small helpdesk.
+`python -m iaw run examples/claude-code-twin/iaw.toml` runs Claude Code on the twin of a small helpdesk, and
+`examples/claude-code-twin-memory/` on the twin of the official MCP memory server, made with `init` from its real tool
+list.
 
 The twin checks how your agent handles what goes wrong around it. It does not know your business's rules (a refund
 policy, a booking limit) or how your real records read; for those, run the same tests on your own test system, below.
@@ -283,5 +289,6 @@ other than the author then check the right answer (`reviewed_by`); STATS.md coun
 - The proxy counts calls per MCP server. An agent that reads from one server and writes to another counts each apart.
 - The demo office is small on purpose. Your own test system is the real test.
 - The twin serves MCP over stdio only, not REST or MCP over HTTP yet. It counts a task's changes by the task's tool,
-  so an agent that changes another record with the same tool counts too. A changed record reads
-  `"status": "updated by <tool>"` and lists the tool in `history`, which is plainer than a real system's answer.
+  so an agent that changes another record with the same tool counts too. A record's status after a tool whose verb
+  it does not know reads `"updated by <tool>"`. A repeat of an `idempotentHint` tool with other arguments is a new
+  change, even where the real server would skip it (the memory server skips a name it already has).

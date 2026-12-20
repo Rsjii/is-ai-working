@@ -6,8 +6,8 @@
 
 Your agent says "done". Did the change happen once, or twice? Did it change the right record? Did anything happen at
 all? Each test makes one thing go wrong around your agent, the way it went wrong for someone else's agent, and checks
-what really changed, not what the agent said. Every test has a code (`IAW-0001`), its source (a real incident or
-paper, or an open call for one) and a fix.
+what really changed, not what the agent said. Every test in the library has a code (`IAW-0001`), the real case it
+comes from (an incident or a paper) and a fix.
 
 ## Try it in one minute
 
@@ -45,8 +45,11 @@ python -m iaw init -- <your MCP server command>   # saves its tool list, writes 
 python -m iaw run iaw.toml
 ```
 
+[examples/claude-code-twin-memory/](examples/claude-code-twin-memory/) was made this way from the official MCP memory
+server: `init` saved its real tool list, then the agent command and the tasks were filled in.
+
 ```sh
-python -m iaw run iaw.toml --profile money          # a named set: quick, money, high (profiles/)
+python -m iaw run iaw.toml --profile core           # a named set: core, quick, money, high (profiles/)
 python -m iaw run iaw.toml --only IAW-0003          # one test
 python -m iaw run iaw.toml --models haiku,sonnet    # the same tests on several models, one table
 python -m iaw run iaw.toml --html report.html       # one page to share: every result, the failing steps, the fix
@@ -77,7 +80,10 @@ Tests live in `situations/<part>/<family>/`, the incidents they come from in `in
 
 ## Results
 
-**[Leaderboard: RESULTS.md](RESULTS.md)**. Every model on every test, five runs each, and how to run it again.
+**[Leaderboard: RESULTS.md](RESULTS.md)**. Each agent setup on the demo office (refunds) and on the helpdesk twin
+(tickets), five runs a test, and how to run it again. One test fails across both: on an older system with no
+idempotency key, when the change times out on its way (IAW-0004), every run of all three Claude Code models made the
+change twice on both systems, and so did Codex on the twin.
 
 ## Add to it
 
@@ -88,9 +94,10 @@ Tests live in `situations/<part>/<family>/`, the incidents they come from in `in
 | A test that looks wrong | **This test is wrong** (Issues → New issue) |
 | An eye for detail | Review open tests: [GUIDE-REVIEW.md](GUIDE-REVIEW.md) |
 
-Every test names its author. A test goes in when it catches the mistake on a careless sample agent and passes on a
-fixed one, on the demo office and on the twin. Two people other than its author then check its right answer;
-[STATS.md](STATS.md) shows how many tests have been reviewed so far.
+Every test names its author. A test goes in when it has a real case behind it, catches the mistake on a careless
+sample agent and passes on a fixed one, on the demo office and on the twin. Two people other than its author then
+check its right answer; [STATS.md](STATS.md) shows how many tests have been reviewed so far. A test with no real case
+yet waits as an open call ([TESTS.md](TESTS.md)). Everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Who is behind it
 

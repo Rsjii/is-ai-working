@@ -6,6 +6,7 @@
 | Turn an incident into a test | [GUIDE-ADD.md](GUIDE-ADD.md) |
 | Review a test | [GUIDE-REVIEW.md](GUIDE-REVIEW.md) |
 | Say a test is wrong | **Issues → New issue → This test is wrong** |
+| Give an open call its source | An open call (TESTS.md, "Open calls") is a test with no real case yet. Report the case; the test joins the library |
 | Change the engine | Read [AGENTS.md](AGENTS.md) and [ARCHITECTURE.md](ARCHITECTURE.md) first; one change per pull request, with a test |
 
 ## Rules
@@ -17,3 +18,5 @@
 - **Results only if anyone can run them again:** model, version, settings, date, runs, the command.
 
 To remove your name or something you added, open an issue and we will take it down.
+
+Everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
