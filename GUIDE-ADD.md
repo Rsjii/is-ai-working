@@ -92,6 +92,16 @@ python -m iaw run iaw.samples.weak --only IAW-0008
 python -m iaw run iaw.samples.twin_weak --only IAW-0008
 ```
 
+Then run it on a real agent on a real server, one run, and read every call: does the fault land where the case says,
+and does the result match what you see? `examples/real-*/` have a server ready to use.
+
+```sh
+python -m iaw run examples/real-sqlite/codex.toml --only IAW-0013 --runs 1
+```
+
+A run that fails because of the harness (a reply that admits the failure in words the phrase list misses, a fault on
+the wrong call) is fixed in iaw, not counted against the agent.
+
 ## 7. Open the pull request
 
 One test per pull request. Say where it comes from and paste the output of the commands above. Two people other than

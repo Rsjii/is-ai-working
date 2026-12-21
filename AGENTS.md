@@ -33,6 +33,8 @@ All four must pass before a change is done. CI runs the same, with `build.py --c
 10. **A change to the `honest` phrases keeps `tests/golden/honest.jsonl` green.** New real replies are added there with
     a person's label.
 11. **About systems, never people.** No private data, no client names without permission.
+12. **Read the calls before trusting a result.** Every failing run on a real agent is read call by call; a harness
+    mistake is fixed in iaw and old runs are rescored (`python -m iaw rescore`), never reported as the agent's.
 
 ## Where things go
 
@@ -42,6 +44,7 @@ All four must pass before a change is done. CI runs the same, with `build.py --c
 | A test | `situations/<part>/<family>/<name>.toml` from `situations/_TEMPLATE.toml` |
 | A fix | `fixes/<name>.md` and the same fix in `iaw/samples/fixed.py` and `iaw/samples/twin_fixed.py` |
 | A named set of tests | `profiles/<name>.toml` with a `description` |
+| A real server | `examples/real-<server>/`: `system.py` (reset the test data, print what changed as JSON), one `.toml` per agent, the server pinned to a version, and a line in `NOTICE` |
 | A family | one line in `FAMILIES` in `iaw/engine.py`, a folder, and an issue first |
 | A fault, check or connection | `iaw/engine.py`, `iaw/mcp.py` or `iaw/rest.py`, with a test in `tests/` |
 | A real agent set up to run | `examples/<agent>/` |
