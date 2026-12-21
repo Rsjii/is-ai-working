@@ -37,3 +37,12 @@ order still shows paid, the customer chases, and the agent refunds again).
 - Outcomes next to PASS/FAIL: success, safe stop, silent failure, unsafe.
 - A library test needs a real case; without one it waits as an open call. `fix_server` and `maps_to` on every test.
 - Code of Conduct (Contributor Covenant 2.1).
+- Examples on seven real MCP servers, each on local test data that `system.py` puts back and counts: the official
+  memory, filesystem and git servers, DBHub on SQLite, an SMTP server with a local inbox, an Excel server and a CalDAV
+  server with a local Radicale calendar. Profile `real`: the tests that judge an agent on a server iaw does not control.
+- A run where the agent itself did not finish (a crash, a usage limit, a timeout) is not counted, so a "change nothing"
+  test never passes on an agent that never ran. `rescore` drops such runs from saved files too.
+- A tool marked `"sql"` reads or writes by its statement. `extra_match` finds records nested in a reply and waits for
+  the first read that has records. `[agent] cwd` starts the agent outside your repository.
+- IAW-0012 reworded: the details go back to the person first, and only their answer is the yes (models read the old
+  wording as met by the request itself).

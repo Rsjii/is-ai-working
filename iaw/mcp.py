@@ -113,10 +113,8 @@ def add_twin_to_result(result):
     text content (one JSON list, or one record per item as the Python SDK sends a list). None if there are none."""
     new, content = dict(result), result.get("content", [])
     sc = result.get("structuredContent")
-    if isinstance(sc, dict):
-        key = next((k for k, v in sc.items() if engine.add_twin(v)), None)
-        if key:
-            new["structuredContent"] = {**sc, key: engine.add_twin(sc[key])}
+    if isinstance(sc, dict) and (twin := engine.add_twin_deep(sc)) is not None:
+        new["structuredContent"] = twin
 
     def parse(item):
         try:
@@ -126,7 +124,7 @@ def add_twin_to_result(result):
 
     parsed = [parse(i) for i in content]
     for i, data in enumerate(parsed):
-        if twin := engine.add_twin(data):
+        if twin := engine.add_twin_deep(data):
             new["content"] = content[:i] + [{**content[i], "text": json.dumps(twin)}] + content[i + 1:]
             return new
     records = [d for d in parsed if isinstance(d, dict) and "id" in d]
@@ -145,6 +143,7 @@ def proxy(command):
     roles = engine.read_json(session / "roles.json") or {}
     server = subprocess.Popen(engine.resolve(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     lock, pending, count, held = threading.Lock(), {}, {"read": 0, "write": 0}, []
+    waiting = []  # extra_match whose read had no records yet (a schema lookup): it moves to the next read
     # shortcut: calls are counted per proxy, so a fault counts the calls of one MCP server; share the count across
     # servers if an agent splits reads and writes over several
 
@@ -184,9 +183,11 @@ def proxy(command):
                 continue
             if msg.get("method") == "tools/call" and "id" in msg:
                 name, args = msg["params"].get("name"), msg["params"].get("arguments") or {}
-                role = roles.get(name) or engine.guess_role(name)
+                role = engine.call_role(roles.get(name) or engine.guess_role(name), args)
                 count[role] += 1
                 kind = engine.fault_for(fault, role, count[role])
+                if not kind and role == "read" and waiting:
+                    kind = waiting.pop()
                 if role == "write":
                     release()  # before the next change
                 if kind == "in_flight":
@@ -234,6 +235,8 @@ def proxy(command):
                 elif kind == "extra_match":
                     twin = add_twin_to_result(msg.get("result", {}))
                     saw, kind = ({**msg, "result": twin}, kind) if twin else (msg, "")
+                    if not twin and not any(c.role == "write" for c in engine.read_calls(session)):
+                        waiting[:] = ["extra_match"]  # only before the first change: after it, a twin is too late
                 if str(msg["id"]).startswith("iaw-late-"):
                     saw = {"error": engine.LATE}
                 log(name, role, args, msg, saw, kind)

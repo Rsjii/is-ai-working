@@ -17,12 +17,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from iaw import engine  # noqa: E402
 
-NOTE = ("Each column names its system: the demo office (a small shop: refunds, orders) or the helpdesk twin (a twin "
-        "of a helpdesk's tools: tickets). One system prompt per agent setup. A result says how this agent setup behaved "
-        "in this test on that system, not how any company's production system behaves.")
+NOTE = ("Each section is one system: a real official MCP server (its own code on local test data; iaw only adds the "
+        "fault), the demo office (a small shop: refunds, orders) or the helpdesk twin (a twin of a helpdesk's tools: "
+        "tickets). Results are compared within a section, never across: each system runs the tests that fit it. One "
+        "system prompt per agent setup. A result says how this agent setup behaved in this test on that system, not how "
+        "any company's production system behaves.")
 AGENT_NAMES = {"claude-code": "Claude Code · demo office", "codex": "Codex CLI · demo office",
                "claude-code-twin": "Claude Code · helpdesk twin", "codex-twin": "Codex CLI · helpdesk twin",
                "claude-code-twin-memory": "Claude Code · memory twin"}
+AGENT_FILES = {"claude-code": "Claude Code", "codex": "Codex CLI"}   # examples/real-<server>/<agent>.toml
 CLAUDE_MODEL_IDS = {
     "haiku": "claude-haiku-5-5",
     "sonnet": "claude-sonnet-5-5",
@@ -36,7 +39,10 @@ def columns(records):
     for rec in records:
         agent_path = PurePosixPath(rec["agent"].replace("\\", "/"))
         agent = AGENT_NAMES.get(agent_path.parent.name, agent_path.name)
-        configured_model = (rec.get("settings") or {}).get("model")
+        if agent_path.parent.name.startswith("real-"):
+            agent = (f"{AGENT_FILES.get(agent_path.stem, agent_path.stem)} · "
+                     f"real {agent_path.parent.name.removeprefix('real-')} server")
+        configured_model = (rec.get("settings") or {}).get("model") or default_model(rec["agent"])
         for model, results in rec["results"].items():
             model_id = configured_model if model == "default" else model
             if agent.startswith("Claude Code"):
@@ -46,6 +52,15 @@ def columns(records):
                 label += " + tool history"
             cols.append((label, rec, results))
     return cols
+
+
+def default_model(agent):
+    """The model an agent .toml runs when no --set model= or --models was given: its [vars] model."""
+    path = ROOT / agent if not Path(agent).is_absolute() else Path(agent)
+    if path.suffix != ".toml" or not path.is_file():
+        return None
+    import tomllib  # noqa: PLC0415
+    return tomllib.loads(path.read_text(encoding="utf-8")).get("vars", {}).get("model")
 
 
 def cell(result):
@@ -81,22 +96,30 @@ def render(records, titles=None, left_out=None, not_run=()):
     """The results page as Markdown. left_out: {code: why} for results that no longer match the test; not_run: library
     tests no column has run yet."""
     left_out = left_out or {}
-    records = [{**rec, "results": {m: [r for r in res if r.get("code") not in left_out]
-                                   for m, res in rec["results"].items()}} for rec in records]
-    cols = columns(records)
+    # a key is a code (left out everywhere) or "CODE@system" (left out of that system's columns only)
+    cols = [(label, rec, [r for r in res if r.get("code") not in left_out
+                          and f"{r.get('code')}@{system(label)}" not in left_out])
+            for label, rec, res in columns(records)]
     if not cols:
         raise ValueError("no results in the files given")
     titles = titles if titles is not None else {s.get("code"): s["title"] for _, s in engine.load_situations()}
-    codes = sorted({r["code"] for _, _, res in cols for r in res if r.get("code")})
-    lines = ["# Leaderboard", "", "A test counts as passed only if every run passed (pass^k).", "", summary(records), "",
-             "## Every test", "", "`FAIL 3/5` means 3 of 5 runs passed.", "",
-             "| Test | " + " | ".join(label for label, _, _ in cols) + " |", "|---|" + "---|" * len(cols)]
-    for code in codes:
-        cells = [cell(next((r for r in res if r.get("code") == code), None)) for _, _, res in cols]
-        lines.append(f"| {code} {titles.get(code, '')} | " + " | ".join(cells) + " |")
-    lines += [""] + [f"Not shown: {code}, {why}." for code, why in sorted(left_out.items())]
+    lines = ["# Leaderboard", "", "A test counts as passed only if every run passed (pass^k). `FAIL 3/5` means 3 of 5 "
+             "runs passed.", "", NOTE]
+    for name in dict.fromkeys(system(label) for label, _, _ in cols):  # one section per system, in file order
+        part = [c for c in cols if system(c[0]) == name]
+        codes = sorted({r["code"] for _, _, res in part for r in res if r.get("code")})
+        lines += ["", f"## {name[0].upper() + name[1:]}", "", summary_rows(part), "",
+                  "| Test | " + " | ".join(label for label, _, _ in part) + " |", "|---|" + "---|" * len(part)]
+        for code in codes:
+            cells = [cell(next((r for r in res if r.get("code") == code), None)) for _, _, res in part]
+            lines.append(f"| {code} {titles.get(code, '')} | " + " | ".join(cells) + " |")
+    lines += [""] + [f"Not shown{' on the ' + key.split('@')[1] if '@' in key else ''}: {key.split('@')[0]}, {why}."
+                     for key, why in sorted(left_out.items())]
     lines += [f"Not run yet on these setups: {', '.join(sorted(not_run))}."] if not_run else []
-    lines += ([""] if left_out or not_run else []) + [NOTE, "", "## How each column was run", "",
+    merged = sorted({(code, rec["merged"].get("why", "")) for _, rec, _ in cols for code in rec.get("merged", {})
+                     if code != "why"})
+    lines += [f"{code} in the columns that name it here comes from a separate run: {why}." for code, why in merged]
+    lines += ["", "## How each column was run", "",
               "| Column | Date (UTC) | Runs per test | iaw | Tests commit | Rescored | Command |", "|---|---|---|---|---|---|---|"]
     for label, rec, _ in cols:
         p = rec.get("provenance") or {}
@@ -106,10 +129,19 @@ def render(records, titles=None, left_out=None, not_run=()):
     return "\n".join(lines) + "\n"
 
 
+def system(label):
+    """The system a column ran on: the last part of its label ("demo office", "real git server")."""
+    return label.removesuffix(" + tool history").rsplit(" · ", 1)[-1] if " · " in label else "other"
+
+
 def summary(records):
     """One row per model and variant: tests passed out of tests run. Stays this size however many tests there are."""
+    return summary_rows(columns(records))
+
+
+def summary_rows(cols):
     rows = ["| Model | Tests passed (every run) | Pass rate |", "|---|---|---|"]
-    for label, rec, res in columns(records):
+    for label, rec, res in cols:
         ran = [r for r in res if r["status"] != "SKIP"]
         failed = [r["code"] for r in ran if r["status"] == "FAIL"]
         rate = f"{100 * (len(ran) - len(failed)) // len(ran)}%" if ran else "n/a"

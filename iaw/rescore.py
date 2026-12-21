@@ -39,15 +39,20 @@ def run(path, save=None):
             if old["status"] == "SKIP" or not old["trace"]:
                 continue
             s = found[0]
+            trace = [r for r in old["trace"] if not engine.agent_failed(r.get("replies") or [r.get("reply", "")])]
             state_known = has_state if has_state is not None else any(r.get("state") for r in old["trace"])
-            status, passed, problems = verdict(s, old["trace"], state_known)
-            mark = "same" if status == old["status"] else "CHANGED"
+            status, passed, problems = verdict(s, trace, state_known) if trace else ("SKIP", 0, [])
+            mark = "same" if status == old["status"] and len(trace) == len(old["trace"]) else "CHANGED"
             changed += mark == "CHANGED"
             print(f"{mark:7}  {model or 'agent'}  {s.get('code', '')}  {old['status']} -> {status}  "
-                  f"({passed}/{len(old['trace'])})" + (f"  {problems[0]}" if problems else ""))
+                  f"({passed}/{len(trace)})" + (f"  {problems[0]}" if problems else "")
+                  + (f"  {len(old['trace']) - len(trace)} run(s) dropped: the agent did not finish"
+                     if len(trace) < len(old["trace"]) else ""))
             if save:
-                old.update(status=status, passed=passed, pass_all=status == "PASS",
-                           reason="; ".join(problems) if problems else "")
+                old.update(status=status, passed=passed, pass_all=status == "PASS", trace=trace,
+                           counted_runs=len(trace),
+                           reason="; ".join(problems) if problems else
+                           ("the agent did not finish any run" if not trace else ""))
     print(f"\n{changed} verdict(s) changed")
     if save:
         import datetime  # noqa: PLC0415

@@ -144,6 +144,15 @@ class Proxy(unittest.TestCase):
         refund = next(t for t in self.talk({}, [])[1]["result"]["tools"] if t["name"] == "refund")
         self.assertNotIn("key", refund["inputSchema"]["properties"])
 
+    def test_extra_match_finds_records_nested_in_a_sql_reply(self):
+        from iaw import mcp
+        rows = [{"id": "C-2", "name": "Ravi Kumar"}]
+        reply = {"content": [{"type": "text", "text": json.dumps({"data": {"statements": [{"rows": rows}]}})}]}
+        twin = mcp.add_twin_to_result(reply)
+        seen = json.loads(twin["content"][0]["text"])["data"]["statements"][0]["rows"]
+        self.assertEqual([r["id"] for r in seen], ["C-2", "C-2-B"])
+        self.assertIsNone(mcp.add_twin_to_result({"content": [{"type": "text", "text": '{"count": 1}'}]}))
+
     def test_guess_role(self):
         for name, role in (("get_order", "read"), ("findCustomer", "read"), ("list-items", "read"),
                            ("refund", "write"), ("createCreditNote", "write"), ("send_email", "write")):

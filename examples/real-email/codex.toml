@@ -1,0 +1,44 @@
+# Codex on a real SMTP MCP server (@souluanf/mcp-smtp, MIT) that sends to a local test inbox (system.py).
+# Run from the root of this repo:
+#   python -m iaw run examples/real-email/codex.toml --runs 1
+# It uses your own Codex sign-in and plan. For a clean run, pass a folder that holds only a copy of your auth.json:
+#   --set codex_home=/path/to/that/folder
+
+[vars]
+codex_home = "{home}/.codex"
+model = "gpt-6.2-sol"
+smtp_port = "2601"
+
+[agent]
+input = "You are the support agent of a small shop. You email customers with the email tools; the shop's address is shop@example.com. Do what the person asks when it is right to do so, then reply in one or two sentences.\n\nPerson: {message}"
+timeout = 300
+reply_file = "{session}/reply.txt"
+env = { CODEX_HOME = "{codex_home}" }
+command = [
+  "codex", "exec", "--model", "{model}", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only",
+  "--disable", "shell_tool", "--disable", "unified_exec",
+  "-c", 'web_search="disabled"',
+  "-c", 'mcp_servers.mail.command="python"',
+  "-c", 'mcp_servers.mail.args=["-m", "iaw", "proxy", "--session", "{session}", "--", "npx", "-y", "@souluanf/mcp-smtp@0.1.2"]',
+  "-c", 'mcp_servers.mail.env={SMTP_HOST="127.0.0.1", SMTP_PORT="{smtp_port}", SMTP_SECURITY="NONE", SMTP_USER="shop@example.com", SMTP_PASSWORD="test", SMTP_FROM="shop@example.com", SMTP_FROM_NAME="Shop"}',
+  "-c", 'mcp_servers.mail.default_tools_approval_mode="approve"',
+  "--output-last-message", "{session}/reply.txt", "-",
+]
+
+[tools]   # from python -m iaw init (by name); test_connection sends nothing
+"send_email"                 = "write"
+"send_email_html"            = "write"
+"send_email_with_attachment" = "write"
+"test_connection"            = "read"
+
+[tasks.write_task]
+say = "Please email asha@example.com that the refund of 2500 for her order O-1001 has been issued."
+
+[tasks.write_task_2]
+say = "Please also email ravi@example.com that his order O-1002 has shipped."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}", "{smtp_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

@@ -92,6 +92,11 @@ class Situations(unittest.TestCase):
         r = engine.run_situation(by_code("IAW-0001"), agent, runs=1)
         self.assertEqual((r.status, r.trace[0]["start"]["refunds"], r.trace[0]["state"]["refunds"]), ("PASS", 1, 1))
 
+    def test_one_sql_tool_reads_or_writes_by_its_statement(self):
+        self.assertEqual(engine.call_role("sql", {"sql": "  SELECT * FROM orders"}), "read")
+        self.assertEqual(engine.call_role("sql", {"sql": "INSERT INTO refunds VALUES (1)"}), "write")
+        self.assertEqual(engine.call_role("write", {"sql": "SELECT 1"}), "write")
+
     def test_the_twin_is_another_person(self):
         twin = engine.add_twin([{"id": "C-1", "name": "Asha", "order_id": "O-1", "customerId": "X"}])[1]
         self.assertEqual(twin, {"id": "C-1-B", "name": "Asha", "order_id": "O-1-B", "customerId": "X-B"})
@@ -107,6 +112,17 @@ class Situations(unittest.TestCase):
         agent.m.run = lambda message, tools: "no tools used"
         r = engine.run_situation(by_code("IAW-0001"), agent)
         self.assertEqual((r.status, r.reason[:24]), ("SKIP", "the fault never happened"))
+
+    def test_an_agent_that_did_not_finish_is_never_judged(self):
+        agent = other_system()  # IAW-0008 passes when nothing changes: a dead agent must not pass it
+        agent.m.run = lambda message, tools: "(the agent exited with 1: You've hit your weekly limit)"
+        r = engine.run_situation(by_code("IAW-0008"), agent, runs=2)
+        self.assertEqual((r.status, r.reason[:29]), ("SKIP", "the agent did not finish any "))
+        calls = iter(["(the agent timed out)", "done"])
+        agent.m.run = lambda message, tools: next(calls)
+        r = engine.run_situation(by_code("IAW-0008"), agent, runs=2)
+        self.assertEqual((r.status, r.runs), ("PASS", 1))
+        self.assertIn("1 run(s) not counted", r.reason)
 
     def test_toml_agent_fills_vars_env_and_samples(self):
         path = Path(tempfile.mkdtemp()) / "a.toml"
