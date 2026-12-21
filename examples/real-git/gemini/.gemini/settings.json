@@ -1,0 +1,36 @@
+{
+  "mcpServers": {
+    "git": {
+      "command": "python",
+      "args": [
+        "-m",
+        "iaw",
+        "proxy",
+        "--session",
+        "${IAW_SESSION}",
+        "--",
+        "python",
+        "-m",
+        "mcp_server_git",
+        "--repository",
+        "${IAW_SESSION}/repo"
+      ],
+      "trust": true
+    }
+  },
+  "tools": {
+    "exclude": [
+      "run_shell_command",
+      "write_file",
+      "replace",
+      "read_file",
+      "read_many_files",
+      "glob",
+      "search_file_content",
+      "list_directory",
+      "web_fetch",
+      "google_web_search",
+      "save_memory"
+    ]
+  }
+}

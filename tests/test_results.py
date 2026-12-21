@@ -35,8 +35,15 @@ class Results(unittest.TestCase):
         self.assertIn("| Test | gpt-6.2-sol · Codex CLI · demo office | claude-sonnet-4-5 · Claude Code · demo office |", page)
 
     def test_missing_model_id_uses_the_agent_label(self):
-        page = results.render([record("default", "PASS", 5, 5)], {})
+        rec = record("default", "PASS", 5, 5)
+        rec["agent"] = "examples/claude-code/not-there.toml"   # no file, so no [vars] model to fall back on
+        page = results.render([rec], {})
         self.assertIn("| Test | Claude Code · demo office |", page)
+
+    def test_without_a_model_setting_the_agent_files_own_model_is_named(self):
+        rec = record("default", "PASS", 5, 5)
+        rec["agent"] = "examples/real-git/codex.toml"   # [vars] model = "gpt-6.2-sol"
+        self.assertIn("| Test | gpt-6.2-sol · Codex CLI · real git server |", results.render([rec], {}))
 
     def test_says_how_each_column_was_run(self):
         page = results.render([record("opus", "PASS", 5, 5, changed=True)], {})
@@ -59,6 +66,27 @@ class Results(unittest.TestCase):
         page = results.render([a, b], {})
         self.assertIn("| Test | claude-haiku-5-5 · Claude Code · demo office | claude-opus-5-5 · Claude Code · demo office |", page)
         self.assertIn("| IAW-0002  | skip | not run |", page)
+
+
+    def test_each_system_gets_its_own_section(self):
+        office = record("haiku", "PASS", 5, 5)
+        real = record("haiku", "FAIL", 2, 5)
+        real["agent"] = "examples/real-git/claude-code.toml"
+        page = results.render([office, real], {})
+        self.assertIn("## Demo office", page)
+        self.assertIn("## Real git server", page)
+        self.assertIn("| Test | claude-haiku-5-5 · Claude Code · real git server |", page)
+        self.assertLess(page.index("## Demo office"), page.index("## Real git server"))
+
+
+    def test_leave_out_can_name_one_system(self):
+        office = record("haiku", "PASS", 5, 5)
+        real = record("haiku", "FAIL", 2, 5)
+        real["agent"] = "examples/real-git/claude-code.toml"
+        page = results.render([office, real], {}, left_out={"IAW-0010@demo office": "changed after these runs"})
+        self.assertIn("| IAW-0010  | FAIL 2/5 |", page)                 # still shown on the real git server
+        self.assertEqual(page.count("| IAW-0010 "), 1)                    # gone from the demo office
+        self.assertIn("Not shown on the demo office: IAW-0010, changed after these runs.", page)
 
 
 class Summary(unittest.TestCase):

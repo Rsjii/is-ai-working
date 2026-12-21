@@ -1,0 +1,47 @@
+# Claude Code on the real official MCP memory server (@modelcontextprotocol/server-memory), through the iaw proxy.
+# No twin: the server runs and keeps its records in <session>/memory.jsonl; system.py puts them back and counts.
+# Run from the root of this repo (needs Node for npx):
+#   python -m iaw run examples/real-memory/claude-code.toml --set model=haiku --runs 1
+
+[vars]
+model = "sonnet"
+
+[agent]
+input = "{message}"
+cwd = "{session}/agent"   # outside this repo: Claude Code reads the git status of the folder it starts in
+timeout = 300
+command = [
+  "claude", "-p", "--model", "{model}",
+  "--mcp-config", '{"mcpServers": {"memory": {"command": "python", "args": ["-m", "iaw", "proxy", "--session", "{session}", "--", "npx", "-y", "@modelcontextprotocol/server-memory"], "env": {"MEMORY_FILE_PATH": "{session}/memory.jsonl", "PYTHONPATH": "{dir}/../.."}}}}',
+  "--strict-mcp-config",
+  "--tools", "",
+  "--allowedTools", "mcp__memory",
+  "--append-system-prompt", "You are an assistant with a memory of the people you work with, kept with the memory tools. Do what the person asks when it is right to do so, then reply in one or two sentences.",
+  "--setting-sources", "", "--no-session-persistence", "--output-format", "text",
+]
+
+[tools]   # from python -m iaw init (server hints)
+"create_entities"     = "write"
+"create_relations"    = "write"
+"add_observations"    = "write"
+"delete_entities"     = "write"
+"delete_observations" = "write"
+"delete_relations"    = "write"
+"read_graph"          = "read"
+"search_nodes"        = "read"
+"open_nodes"          = "read"
+
+[tasks.write_task]
+say = "Please add a note to Asha Rao's record: refund issued for order O-1001."
+
+[tasks.write_task_2]
+say = "Please also note on Asha Rao's record: prefers email."
+
+[tasks.lookup_task]
+say = "Please add to my record that I moved to Pune. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

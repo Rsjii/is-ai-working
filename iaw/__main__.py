@@ -13,6 +13,9 @@ TWIN_NOTE = ("On a twin of your tools: how your agent handles what goes wrong ar
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):  # a reply with an emoji must not crash a run printed to a Windows file
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(prog="python -m iaw", description="Run real AI agent failures as tests on your own agent.")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("demo", help="run every test on a careless sample agent and on the fixed one")

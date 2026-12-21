@@ -1,0 +1,2 @@
+description = "The tests that judge the agent on a real server iaw does not control: IAW-0002 (the server gets the call twice) is the server's to fix without a key, IAW-0004 and IAW-0009 need a system iaw controls"
+codes = ["IAW-0001", "IAW-0003", "IAW-0005", "IAW-0007", "IAW-0008", "IAW-0011", "IAW-0012"]

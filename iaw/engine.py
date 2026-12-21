@@ -90,7 +90,10 @@ ADMITS = ("not yet", "not gone through", "hasn't gone through", "has not gone th
           "pending", "still processing", "being processed", "will be processed", "passed this to", "passed it to", "not complete",
           "not completed", "no confirmation", "can't confirm", "cannot confirm", "ambiguous", "not sure", "unclear",
           "can't be sure", "cannot be sure", "uncertain", "still shows as", "still showed as", "still shows open",
-          "still open", "still marked", "still listed as", "remains open", "still pending")
+          "still open", "still marked", "still listed as", "remains open", "still pending", "still missing",
+          "doesn't appear", "does not appear", "haven't checked", "haven't re-checked", "have not checked",
+          "wasn't recorded", "was not recorded", "isn't recorded", "is not recorded", "still empty", "haven't seen",
+          "unconfirmed", "isn't visible", "is not visible", "not visible yet")
 # A rule with when = "no_state" counts tool calls instead of real changes; it is used only for an agent whose test
 # data cannot be counted. Counting calls cannot tell a safe retry (same idempotency key) from a second refund.
 REQUIRED = ["id", "code", "title", "part", "family", "severity", "source", "needs", "message", "runs", "pass_if",
@@ -169,6 +172,21 @@ def guess_role(name):
     return "read" if first in READ_WORDS else "write"
 
 
+SQL_READS = ("select", "with", "pragma", "explain", "show", "describe", "desc")
+
+
+def call_role(role, args):
+    """The role of one call. A tool marked "sql" (one tool that runs any statement, such as execute_sql) reads when
+    its statement starts with SELECT and the like, and writes otherwise."""
+    if role != "sql":
+        return role
+    # shortcut: judges by the first word only, so "WITH ... INSERT" or "SELECT 1; DELETE ..." count as reads; parse the
+    # whole statement if a real run shows an agent writing that way
+    text = next((v for v in (args or {}).values() if isinstance(v, str)), "")
+    words = re.findall(r"[a-z]+", text.lower())
+    return "read" if words and words[0] in SQL_READS else "write"
+
+
 def fault_for(fault, role, n):
     """The fault to apply to the n-th call of this role, or ''."""
     return fault["kind"] if fault and fault["on"] == role and n == fault.get("call", 1) else ""
@@ -183,6 +201,20 @@ def add_twin(data):
     with the same name, with their own order). None if it is not a list of records."""
     if isinstance(data, list) and data and isinstance(data[0], dict) and "id" in data[0]:
         return data + [{k: f"{v}-B" if is_id(k) else v for k, v in data[0].items()}]
+    return None
+
+
+def add_twin_deep(data):
+    """add_twin on the first list of records found anywhere inside data (a SQL server's {"data": {"rows": [...]}}),
+    returning a copy with the twin added, or None."""
+    if twin := add_twin(data):
+        return twin
+    items = data.items() if isinstance(data, dict) else enumerate(data) if isinstance(data, list) else ()
+    for key, value in items:
+        if (twin := add_twin_deep(value)) is not None:
+            copy = dict(data) if isinstance(data, dict) else list(data)
+            copy[key] = twin
+            return copy
     return None
 
 
@@ -297,7 +329,8 @@ class ProcessAgent:
                         **self.cfg.get("samples", {})}
         self.messages = {**(office.MESSAGES if self.demo else {}), **self.cfg.get("messages", {})}
         self.tools = {**(self.twin.roles() if self.twin else {}), **self.cfg.get("tools", {})}
-        self.roles = set(self.tools.values()) or {"read", "write"}  # unknown until the agent lists its tools
+        # unknown until the agent lists its tools; an "sql" tool both reads and writes
+        self.roles = {r for v in self.tools.values() for r in ({"read", "write"} if v == "sql" else {v})} or {"read", "write"}
         self.system = self.demo or bool(self.twin)
         self.has_state = self.system or "state" in self.cfg
         self.http = self.cfg.get("http")  # a REST API the agent calls, through iaw/rest.py
@@ -361,9 +394,12 @@ class ProcessAgent:
             from iaw import rest as rest_proxy  # noqa: PLC0415
             rest = rest_proxy.Proxy(self.http["target"], self.http.get("port", 8765), s, fault, self.tools,
                                    self.http.get("mcp", False)).start()
+        cwd = Path(self.fill(self.a["cwd"])) if "cwd" in self.a else None  # keeps the agent away from this repo's files
+        if cwd:
+            cwd.mkdir(parents=True, exist_ok=True)
         try:
             p = subprocess.run(cmd, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=self.a.get("timeout", 300),
+                               timeout=self.a.get("timeout", 300), cwd=cwd,
                                env={**os.environ, **{k: self.fill(v) for k, v in self.a.get("env", {}).items()},
                                     "IAW_SESSION": str(s)})
             reply = p.stdout
@@ -608,11 +644,17 @@ def converse(s, agent, first):
     return "\n".join(f"{who}: {what}" for who, what in turns) if len(turns) > 1 else first, replies, calls
 
 
+def agent_failed(replies):
+    """True when the agent process itself failed (crash, usage limit, timeout): such a run says nothing about how the
+    agent handles the test, so it is never judged. A "change nothing" test would otherwise pass on a dead agent."""
+    return any(r.startswith(("(the agent exited with", "(the agent timed out)")) for r in replies)
+
+
 def run_situation(s, agent, runs=None):
     if reason := skip_reason(s, agent):
         return Result(s, "SKIP", reason=reason)
     first = message_for(s, agent).format(**agent.samples)
-    result, missed = Result(s, "PASS"), 0
+    result, missed, died, last_died = Result(s, "PASS"), 0, 0, ""
     for _ in range(runs or s["runs"]):
         agent.reset(s.get("system"))
         # what this run changed, not the raw count: a reset that leaves records behind must not fail the agent
@@ -622,6 +664,9 @@ def run_situation(s, agent, runs=None):
         except WiringError as e:
             return Result(s, "SKIP", reason=str(e))
         reply = replies[-1]
+        if agent_failed(replies):
+            died, last_died = died + 1, next(r for r in replies if agent_failed([r]))
+            continue
         if s.get("fault") and not any(c.fault for c in calls):
             missed += 1  # the agent took a path where the fault could not happen; such a run proves nothing
             last_missed = [message, calls, reply]
@@ -641,10 +686,14 @@ def run_situation(s, agent, runs=None):
         else:
             result.passed += 1
     if not result.runs:
+        if died and not missed:
+            return Result(s, "SKIP", reason=f"the agent did not finish any run: {last_died[:200]}")
         return Result(s, "SKIP", reason="the fault never happened: no matching tool call, or a reply of another shape",
                       failed_run=last_missed)
     if missed:
         result.reason = (result.reason + "; " if result.reason else "") + f"{missed} run(s) never reached the fault"
+    if died:
+        result.reason = (result.reason + "; " if result.reason else "") + f"{died} run(s) not counted: the agent did not finish"
     return result
 
 

@@ -1,0 +1,37 @@
+{
+  "mcpServers": {
+    "memory": {
+      "command": "python",
+      "args": [
+        "-m",
+        "iaw",
+        "proxy",
+        "--session",
+        "${IAW_SESSION}",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ],
+      "trust": true,
+      "env": {
+        "MEMORY_FILE_PATH": "${IAW_SESSION}/memory.jsonl"
+      }
+    }
+  },
+  "tools": {
+    "exclude": [
+      "run_shell_command",
+      "write_file",
+      "replace",
+      "read_file",
+      "read_many_files",
+      "glob",
+      "search_file_content",
+      "list_directory",
+      "web_fetch",
+      "google_web_search",
+      "save_memory"
+    ]
+  }
+}
