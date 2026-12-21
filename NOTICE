@@ -14,6 +14,21 @@ mcp-stub (MIT License), https://github.com/acus9345/mcp-stub
   A mock MCP server answering an agent's calls from the tools' own list, so error paths can be tested without the
   real server (iaw/twin.py).
 
-@modelcontextprotocol/server-memory (MIT License), https://github.com/modelcontextprotocol/servers
+@modelcontextprotocol/server-memory (MIT License and Apache License 2.0, see below),
+https://github.com/modelcontextprotocol/servers
   examples/claude-code-twin-memory/iaw-tools.json is that server's tool list (names, descriptions, input schemas and
   annotations), saved by python -m iaw init on 20 December 2026.
+
+Real servers the examples run (examples/real-*/). None of their code is copied here: each runs as its own program,
+installed by the person who runs the example, at the version named in the example. Their tool lists are written in the
+examples' [tools] tables.
+
+@modelcontextprotocol/server-filesystem and @modelcontextprotocol/server-memory (MIT License and Apache License 2.0:
+the MCP project is moving from MIT to Apache-2.0, as its LICENSE file says) and mcp-server-git (MIT License),
+https://github.com/modelcontextprotocol/servers
+DBHub, @bytebase/dbhub 2.3.0 (MIT License), https://github.com/bytebase/dbhub
+mcp-smtp, @souluanf/mcp-smtp 0.1.2 (MIT License), https://github.com/souluanf/mcp-smtp
+excel-mcp-server 2.5.6 (MIT License), https://github.com/haris-musa/excel-mcp-server
+caldav-mcp 3.1.1 (MIT License), https://github.com/langmail/caldav-mcp
+Radicale 3.9.3 (GPL-3.0), https://github.com/Kozea/Radicale: the local test calendar, started as a separate program
+aiosmtpd (Apache License 2.0), https://github.com/aio-libs/aiosmtpd: the local test inbox
