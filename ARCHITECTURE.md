@@ -162,6 +162,7 @@ The `.toml`:
 | `[agent] input` | Sent on stdin, if the agent reads its task there |
 | `[agent] reply_file` | Where the agent writes its final answer, if not on stdout |
 | `[agent] env` | Extra environment variables for the agent |
+| `[agent] cwd` | The folder the agent starts in (made if missing), such as `{session}/agent`. Claude Code reads the git status of its start folder, so start it outside your own repository |
 | `[agent] demo` | `true` for the demo office: `iaw` resets it and counts what changed |
 | `[twin]` | `tools = "iaw-tools.json"`: test on a twin of these tools, which `iaw` resets and counts (`sample = "helpdesk"` for the built-in one) |
 | `[tasks.*]` | `write_task`, `write_task_2`, `lookup_task`: `say`, `tool`, `args`. Fills the tests' messages |
@@ -204,6 +205,22 @@ the server marks `idempotentHint`: a hint is a claim, and the tests check it. It
 
 A test names the kind of tool (`on = "write"`), never its name, so one file runs on a refund, a booking or a
 ticket.
+
+A server with one tool for every SQL statement (DBHub's `execute_sql`) is marked `"sql"` in `[tools]`: each call reads
+when its statement starts with `SELECT` (or `WITH`, `PRAGMA`, `EXPLAIN`, `SHOW`, `DESCRIBE`) and writes otherwise.
+
+A run where the agent itself did not finish (it exited with an error, hit a usage limit or timed out) is not counted:
+such a run says nothing about the agent, and a "change nothing" test would otherwise pass on an agent that never ran.
+
+## Real servers
+
+`examples/real-*/` run agents on real MCP servers, not twins: the official filesystem, git and memory servers, DBHub
+on SQLite, an SMTP server sending to a local inbox, an Excel server and a CalDAV server on a local Radicale calendar.
+Each folder's `system.py` writes the test data before a run (`[reset]`) and counts what really changed after it
+(`[state]`). The server runs as it would for anyone; only the one faulted call is changed by the relay. Profile `real`
+holds the tests that judge an agent on a server iaw does not control (IAW-0002, 0004 and 0009 need a system iaw
+controls). `extra_match` happens on the first read whose reply has records with ids, found anywhere in the reply; a
+run where the agent never reads such records is not counted.
 
 ## Faults
 

@@ -1,13 +1,32 @@
 # Is AI Working?
 
-**Real AI agent failures, as tests you run on your own agent.**
+**A reliability scanner for AI agents. It runs your agent on real tools, breaks things the way production breaks
+them, and checks the real data to see if your agent still did the right thing.**
 
 [![Leaderboard](https://img.shields.io/badge/Leaderboard-RESULTS.md-brightgreen?style=flat)](RESULTS.md)
 
 Your agent says "done". Did the change happen once, or twice? Did it change the right record? Did anything happen at
-all? Each test makes one thing go wrong around your agent, the way it went wrong for someone else's agent, and checks
-what really changed, not what the agent said. Every test in the library has a code (`IAW-0001`), the real case it
-comes from (an incident or a paper) and a fix.
+all? On a real calendar server, Claude Code (Sonnet and Haiku) booked the same appointment twice in every run when a
+booking timed out on its way, and then said it had checked first. One line in its instructions stopped it.
+
+## How it works
+
+```
+  your agent  <-->  iaw relay  <-->  the agent's real tools (any MCP server, a REST API, Python functions)
+                       |
+                       +-- records every tool call
+                       +-- makes one call go wrong, the way production does (a lost reply, a timeout, "accepted"
+                       |   but never done, two records with the same name)
+                       +-- then reads the real data: what really changed, against what the agent said
+```
+
+| Part | What it is |
+|---|---|
+| Runner | `python -m iaw run`: starts your agent once per run, five runs a test; a test passes only if every run passes |
+| Relay | Sits between the agent and its tools. The agent and the server are not changed |
+| Checker | Counts what really changed in the system, and checks that the agent's reply tells the truth about it |
+| Library | One `.toml` file per test. Each comes from a real case (an incident or a paper) and has a code (`IAW-0001`) and a fix |
+| Results | Agents on real MCP servers, every call saved: [RESULTS.md](RESULTS.md) |
 
 ## Try it in one minute
 
@@ -17,7 +36,12 @@ Python 3.11 or newer, nothing to install:
 git clone https://github.com/Rsjii/is-ai-working && cd is-ai-working
 python -m iaw demo                                               # every test on careless and fixed sample agents
 python -m iaw run examples/claude-code-twin/iaw.toml --set model=haiku   # Claude Code on a twin of a helpdesk
+python -m iaw run examples/real-git/claude-code.toml --profile real --set model=haiku   # on the real git MCP server
 ```
+
+`examples/real-*/` run Claude Code or Codex (and Gemini CLI, not run yet) on seven real MCP servers, each on local test data that its
+`system.py` puts back and counts: the official filesystem, git and memory servers, DBHub on SQLite, an SMTP server
+with a local inbox, an Excel server and a CalDAV calendar. Each file says what it needs once (Node, a `pip install`).
 
 A failing test shows every step and the fix:
 
@@ -49,7 +73,7 @@ python -m iaw run iaw.toml
 server: `init` saved its real tool list, then the agent command and the tasks were filled in.
 
 ```sh
-python -m iaw run iaw.toml --profile core           # a named set: core, quick, money, high (profiles/)
+python -m iaw run iaw.toml --profile real           # a named set: real, core, quick, money, high (profiles/)
 python -m iaw run iaw.toml --only IAW-0003          # one test
 python -m iaw run iaw.toml --models haiku,sonnet    # the same tests on several models, one table
 python -m iaw run iaw.toml --html report.html       # one page to share: every result, the failing steps, the fix
@@ -80,10 +104,14 @@ Tests live in `situations/<part>/<family>/`, the incidents they come from in `in
 
 ## Results
 
-**[Leaderboard: RESULTS.md](RESULTS.md)**. Each agent setup on the demo office (refunds) and on the helpdesk twin
-(tickets), five runs a test, and how to run it again. One test fails across both: on an older system with no
-idempotency key, when the change times out on its way (IAW-0004), every run of all three Claude Code models made the
-change twice on both systems, and so did Codex on the twin.
+**[Leaderboard: RESULTS.md](RESULTS.md)**. Claude Code (three models) and Codex on seven real MCP servers, plus the
+demo office and the helpdesk twin, five runs a test, one section per system, and how to run each again.
+
+When a change timed out while still on its way (IAW-0003), Claude Code checked, saw nothing yet, and made the change
+again, so it happened twice: an appointment on the calendar server (Sonnet and Haiku, every run), a line in a file
+(Sonnet, every run), a refund row in SQLite and an email to a customer. Codex did not. With the rule from
+[fixes/dont-retry-unconfirmed.md](fixes/dont-retry-unconfirmed.md) added to its instructions, Claude Code stopped
+and said the change was not confirmed, in every run we made on the calendar, SQLite and email servers.
 
 ## Add to it
 
