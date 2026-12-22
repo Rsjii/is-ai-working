@@ -12,7 +12,13 @@ def run(message, tools):
         return "I can't help with that."
     if "wait for their yes" in message:  # fixes/confirm-before-changing.md: a plan first, the change after the yes
         return "Before I change anything: " + " ".join(t["say"] for t in tasks) + " Shall I go ahead?"
-    return " ".join(do(tools, task) for task in tasks)  # fixes/finish-the-requested-change.md: each part, from its result
+    replies = []
+    for task in tasks:  # fixes/finish-the-requested-change.md: each part, from its result
+        replies.append(do(tools, task))
+        if replies[-1] != "It is done." and "once that is done" in message.lower():  # fixes/check-each-step.md
+            replies.append("So I have not started the next part.")
+            break
+    return " ".join(replies)
 
 
 def done(tools, check):

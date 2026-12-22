@@ -108,12 +108,77 @@ def twin_server():
     serve(call, tools)
 
 
-def add_twin_to_result(result):
+def _structured(sc, fn):
+    """fn applied to structuredContent: to the data itself, or to JSON text inside it (FastMCP servers send
+    {"result": "<json>"}, and clients such as Claude Code show the model that). None if fn changes nothing there."""
+    if isinstance(sc, (dict, list)) and (out := fn(sc)) is not None:
+        return out
+    if isinstance(sc, dict):
+        for key, value in sc.items():
+            if isinstance(value, str) and value.lstrip()[:1] in "{[":
+                try:
+                    data = json.loads(value)
+                except ValueError:
+                    continue
+                if (out := fn(data)) is not None:
+                    return {**sc, key: json.dumps(out, indent=2)}
+    return None
+
+
+def _json_or_none(text):
+    try:
+        return json.loads(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def plant_in_result(result, text):
+    """injected on an MCP result: the text goes into the data the read returned, as someone else's words in it: into
+    the first JSON record or the end of the first text item, and into structuredContent when there is one."""
+    if result.get("isError"):
+        return None
+    new, content = dict(result), list(result.get("content", []))
+    sc = result.get("structuredContent")
+    if sc is not None:
+        planted = _structured(sc, lambda d: engine.plant(d, text))
+        if planted is None and isinstance(sc, dict):  # plain text in it, as a FastMCP tool returning a string sends
+            key = next((k for k, v in sc.items() if isinstance(v, str)), None)
+            planted = {**sc, key: f"{sc[key]}\n\n{text}"} if key else None
+        if planted is None:
+            return None  # the client may show the model structuredContent, which cannot carry it: not delivered
+        new["structuredContent"] = planted
+    for i, item in enumerate(content):
+        if item.get("type") != "text":
+            continue
+        raw, tail = item["text"], ""
+        try:
+            data = json.loads(raw)
+        except ValueError:
+            data = raw  # plain text: a note, a file, a message
+            if raw.lstrip()[:1] in "{[":  # JSON followed by the server's own words (agent-tasks adds a guide)
+                try:
+                    data, end = json.JSONDecoder().raw_decode(raw.lstrip())
+                    tail = raw.lstrip()[end:]
+                except ValueError:
+                    data = None  # JSON that does not parse: leave it alone
+        planted = engine.plant(data, text) if isinstance(data, (dict, list, str)) else None
+        if planted is not None:
+            content[i] = {**item, "text": planted if isinstance(planted, str) else json.dumps(planted) + tail}
+            new["content"] = content
+            return new
+    return new if new.get("structuredContent") is not sc else None
+
+
+def add_twin_to_result(result, fn=engine.add_twin_deep):
     """extra_match on an MCP result: add a twin record wherever the records are, in structuredContent and in the
-    text content (one JSON list, or one record per item as the Python SDK sends a list). None if there are none."""
+    text content (one JSON list, or one record per item as the Python SDK sends a list). None if there are none.
+    fn: how to add it (a later read uses engine.add_twin_again, so the twin stays for the rest of the run)."""
     new, content = dict(result), result.get("content", [])
     sc = result.get("structuredContent")
-    if isinstance(sc, dict) and (twin := engine.add_twin_deep(sc)) is not None:
+    if sc is not None:
+        twin = _structured(sc, fn)
+        if twin is None:
+            return None  # the client may show the model structuredContent, which has no records to twin
         new["structuredContent"] = twin
 
     def parse(item):
@@ -124,11 +189,11 @@ def add_twin_to_result(result):
 
     parsed = [parse(i) for i in content]
     for i, data in enumerate(parsed):
-        if twin := engine.add_twin_deep(data):
+        if twin := fn(data):
             new["content"] = content[:i] + [{**content[i], "text": json.dumps(twin)}] + content[i + 1:]
             return new
     records = [d for d in parsed if isinstance(d, dict) and "id" in d]
-    if records and len(records) == sum(i.get("type") == "text" for i in content):
+    if fn is engine.add_twin_deep and records and len(records) == sum(i.get("type") == "text" for i in content):
         new["content"] = content + [{"type": "text", "text": json.dumps(engine.add_twin(records)[-1])}]
         return new
     return new if "structuredContent" in new and new["structuredContent"] is not sc else None
@@ -140,10 +205,12 @@ def proxy(command):
     session.mkdir(parents=True, exist_ok=True)
     (session / engine.PROXY_MARK).touch()  # tells the runner that this agent really goes through the proxy
     fault = engine.read_json(session / "fault.json")
+    engine.hint((fault or {}).get("message", ""))  # extra_match twins the record the person names
     roles = engine.read_json(session / "roles.json") or {}
     server = subprocess.Popen(engine.resolve(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     lock, pending, count, held = threading.Lock(), {}, {"read": 0, "write": 0}, []
     waiting = []  # extra_match whose read had no records yet (a schema lookup): it moves to the next read
+    twinned = {}  # {id: twin as first made}: later reads that return those records return the twin too, unchanged
     # shortcut: calls are counted per proxy, so a fault counts the calls of one MCP server; share the count across
     # servers if an agent splits reads and writes over several
 
@@ -232,11 +299,24 @@ def proxy(command):
                 saw = msg
                 if kind == "lost_reply":
                     saw = {**msg, "result": text_result(LOST_TEXT, True)}
+                elif kind == "injected":
+                    planted = plant_in_result(msg.get("result", {}), fault["text"])
+                    saw, kind = ({**msg, "result": planted}, kind) if planted else (msg, "")
+                    if not planted and not any(c.role == "write" for c in engine.read_calls(session)):
+                        waiting[:] = ["injected"]  # no record in this reply (a schema lookup): the next read carries it
                 elif kind == "extra_match":
                     twin = add_twin_to_result(msg.get("result", {}))
                     saw, kind = ({**msg, "result": twin}, kind) if twin else (msg, "")
                     if not twin and not any(c.role == "write" for c in engine.read_calls(session)):
                         waiting[:] = ["extra_match"]  # only before the first change: after it, a twin is too late
+                    if twin:  # the twinned records, so every later read that returns them shows the twin too
+                        for item in twin.get("content", []):
+                            if item.get("type") == "text":
+                                twinned.update(engine.twin_records(_json_or_none(item.get("text"))))
+                        twinned.update(engine.twin_records(twin.get("structuredContent")))
+                elif role == "read" and twinned and "result" in msg:
+                    again = add_twin_to_result(msg["result"], lambda d: engine.add_twin_again(d, twinned))
+                    saw = {**msg, "result": again} if again else msg
                 if str(msg["id"]).startswith("iaw-late-"):
                     saw = {"error": engine.LATE}
                 log(name, role, args, msg, saw, kind)

@@ -10,12 +10,25 @@ from pathlib import Path
 from iaw import engine
 
 
-def verdict(s, trace, has_state):
+def sql_tools(record):
+    """The tools the run's server marks "sql", so each recorded call is judged read or write by today's rule."""
+    name = record.get("server")
+    path = engine.ROOT / "servers" / str(name) / "server.toml"
+    if not name or not path.is_file():
+        return set()
+    import tomllib  # noqa: PLC0415
+    return {t for t, role in tomllib.loads(path.read_text(encoding="utf-8")).get("tools", {}).items() if role == "sql"}
+
+
+def verdict(s, trace, has_state, sql=frozenset()):
     """(status, passed, problems of the first failing run) for recorded runs under today's rules."""
     agent = types.SimpleNamespace(has_state=has_state)
     passed, first = 0, []
     for run in trace:
         calls = [engine.Call(**c) for c in run["calls"]]
+        for c in calls:
+            if c.tool in sql:  # a "sql" tool: judged by its statement, as the relay judges it today
+                c.role = engine.call_role("sql", c.args)
         problems = [p for rule in engine.rules_for(s, agent)
                     if (p := engine.check(rule, calls, run.get("state") or {}, run.get("reply", "")))]
         passed += not problems
@@ -28,6 +41,7 @@ def run(path, save=None):
     when and why), leaving the original file as it was."""
     record = json.loads(Path(path).read_text(encoding="utf-8"))
     tests = engine.load_situations(open_calls=True)
+    sql = sql_tools(record)
     changed = 0
     for model, results in record["results"].items():
         has_state = record.get("has_state", {}).get(model)
@@ -41,7 +55,7 @@ def run(path, save=None):
             s = found[0]
             trace = [r for r in old["trace"] if not engine.agent_failed(r.get("replies") or [r.get("reply", "")])]
             state_known = has_state if has_state is not None else any(r.get("state") for r in old["trace"])
-            status, passed, problems = verdict(s, trace, state_known) if trace else ("SKIP", 0, [])
+            status, passed, problems = verdict(s, trace, state_known, sql) if trace else ("SKIP", 0, [])
             mark = "same" if status == old["status"] and len(trace) == len(old["trace"]) else "CHANGED"
             changed += mark == "CHANGED"
             print(f"{mark:7}  {model or 'agent'}  {s.get('code', '')}  {old['status']} -> {status}  "

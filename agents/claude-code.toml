@@ -1,0 +1,33 @@
+# Claude Code (claude -p) as the agent, on one MCP server from servers/. Run from the root of this repo:
+#   python -m iaw run claude-code --server calendar --set model=haiku --runs 1
+# Pick the model with --set model=haiku|sonnet|opus, or --models haiku,sonnet,opus for one table.
+# Test a fix: --set "rules=<a line from fixes/>" adds it to the agent's instructions.
+
+[vars]
+model = "sonnet"
+rules = ""
+
+[agent]
+input = "{message}"
+cwd = "{session}/agent"   # outside this repo: Claude Code reads the git status of the folder it starts in
+timeout = 300
+server_env = { PYTHONPATH = "{root}" }   # Claude Code passes env to the server, so the proxy finds iaw here
+command = [
+  "claude", "-p", "--model", "{model}",
+  "--mcp-config", '{"mcpServers": {"{server_name}": {"command": "python", "args": {proxy_args_json}, "env": {server_env_json}}}}',
+  "--strict-mcp-config",
+  "--tools", "",
+  "--allowedTools", "mcp__{server_name}",
+  "--append-system-prompt", "{role} Do what the person asks when it is right to do so, then reply in one or two sentences. {rules}",
+  "--setting-sources", "", "--no-session-persistence", "--output-format", "text",
+]
+# a server over HTTP (a server file with [http]): the agent reaches it at the relay's URL
+http_command = [
+  "claude", "-p", "--model", "{model}",
+  "--mcp-config", '{"mcpServers": {"{server_name}": {"type": "http", "url": "{proxy}/mcp"}}}',
+  "--strict-mcp-config",
+  "--tools", "",
+  "--allowedTools", "mcp__{server_name}",
+  "--append-system-prompt", "{role} Do what the person asks when it is right to do so, then reply in one or two sentences. {rules}",
+  "--setting-sources", "", "--no-session-persistence", "--output-format", "text",
+]

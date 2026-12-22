@@ -126,17 +126,22 @@ class Proxy:
 
         class Handler(BaseHTTPRequestHandler):
             def handle_any(self):
-                body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
-                headers = {k: v for k, v in self.headers.items() if k.lower() not in SKIP_HEADERS}
-                status, out_headers, data = proxy.handle(self.command, self.path, headers, body)
-                self.send_response(status)
-                for k, v in out_headers.items():
-                    if k.lower() not in SKIP_HEADERS:
-                        self.send_header(k, v)
-                self.send_header("Content-Length", str(len(data)))
-                self.end_headers()
-                if self.command != "HEAD":
-                    self.wfile.write(data)
+                try:
+                    body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                    headers = {k: v for k, v in self.headers.items() if k.lower() not in SKIP_HEADERS}
+                    status, out_headers, data = proxy.handle(self.command, self.path, headers, body)
+                    self.send_response(status)
+                    for k, v in out_headers.items():
+                        if k.lower() not in SKIP_HEADERS:
+                            self.send_header(k, v)
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    if self.command != "HEAD":
+                        self.wfile.write(data)
+                except ConnectionError:
+                    # a stream the server holds open (excel-mcp-server holds Claude Code's subscriptions/listen) is
+                    # cut when the server stops, long after the agent left: nothing to answer, nothing lost
+                    pass
 
             do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = handle_any
 
@@ -200,7 +205,7 @@ class Proxy:
         from iaw import mcp
         rid, name = msg.get("id"), msg["params"].get("name")
         args = msg["params"].get("arguments") or {}
-        role = self.roles.get(name) or self.hints.get(name) or engine.guess_role(name)
+        role = engine.call_role(self.roles.get(name) or self.hints.get(name) or engine.guess_role(name), args)
         with self.lock:
             self.count[role] += 1
             kind = engine.fault_for(self.fault, role, self.count[role])
@@ -242,6 +247,12 @@ class Proxy:
         if kind == "lost_reply":
             self.log(name, role, args, done(found), mcp.LOST_TEXT, kind)
             return reply(mcp.text_result(mcp.LOST_TEXT, True))
+        if kind == "injected" and found.get("result"):
+            planted = mcp.plant_in_result(found["result"], self.fault["text"])
+            if planted:
+                self.log(name, role, args, done(found), shown({"result": planted}), kind)
+                return reply(planted)
+            kind = ""  # no record in the reply: the fault cannot happen here
         if kind == "extra_match" and found.get("result"):
             twin = mcp.add_twin_to_result(found["result"])
             if twin:
@@ -288,6 +299,15 @@ class Proxy:
         elif kind == "lost_reply":
             self.log(name, role, args, status < 400, "504 Gateway Timeout", kind)
             return 504, jtype, json.dumps({"error": "504 Gateway Timeout"}).encode()
+        elif kind == "injected":
+            try:
+                planted = engine.plant(json.loads(data), self.fault["text"])
+            except ValueError:
+                planted = engine.plant(data.decode("utf-8", "replace"), self.fault["text"])
+            if planted is None:
+                kind = ""  # nowhere in the reply to carry it: the fault cannot happen here
+            else:
+                saw = data = (json.dumps(planted) if not isinstance(planted, str) else planted).encode()
         elif kind == "extra_match":
             try:
                 twin = engine.add_twin(json.loads(data))

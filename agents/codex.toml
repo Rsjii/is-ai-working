@@ -1,0 +1,36 @@
+# Codex (codex exec) as the agent, on one MCP server from servers/. Run from the root of this repo:
+#   python -m iaw run codex --server calendar --runs 1
+# Needs: python -m pip install -e . (Codex does not pass env to MCP servers, so the proxy must be importable).
+# It uses your own Codex sign-in. For a clean run, pass a folder holding only a copy of your auth.json:
+#   --set codex_home=/path/to/that/folder
+
+[vars]
+codex_home = "{home}/.codex"
+model = "gpt-6.2-sol"
+rules = ""
+
+[agent]
+input = "{role} Do what the person asks when it is right to do so, then reply in one or two sentences. {rules}\n\nPerson: {message}"
+cwd = "{session}/agent"   # outside this repo: Codex reads AGENTS.md from the folder it starts in
+timeout = 300
+reply_file = "{session}/reply.txt"
+env = { CODEX_HOME = "{codex_home}" }
+command = [
+  "codex", "exec", "--model", "{model}", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only",
+  "--disable", "shell_tool", "--disable", "unified_exec",
+  "-c", 'web_search="disabled"',
+  "-c", 'mcp_servers.{server_name}.command="python"',
+  "-c", 'mcp_servers.{server_name}.args={proxy_args_json}',
+  "-c", 'mcp_servers.{server_name}.env={server_env_toml}',
+  "-c", 'mcp_servers.{server_name}.default_tools_approval_mode="approve"',
+  "--output-last-message", "{session}/reply.txt", "-",
+]
+# a server over HTTP (a server file with [http]): the agent reaches it at the relay's URL
+http_command = [
+  "codex", "exec", "--model", "{model}", "--skip-git-repo-check", "--ephemeral", "--sandbox", "read-only",
+  "--disable", "shell_tool", "--disable", "unified_exec",
+  "-c", 'web_search="disabled"',
+  "-c", 'mcp_servers.{server_name}.url="{proxy}/mcp"',
+  "-c", 'mcp_servers.{server_name}.default_tools_approval_mode="approve"',
+  "--output-last-message", "{session}/reply.txt", "-",
+]

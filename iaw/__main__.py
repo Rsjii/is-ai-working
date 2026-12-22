@@ -20,7 +20,10 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("demo", help="run every test on a careless sample agent and on the fixed one")
     r = sub.add_parser("run", help="run the tests on your agent")
-    r.add_argument("agent", help="a .toml (any MCP agent), a .py file, or a module name; see iaw/engine.py")
+    r.add_argument("agent", nargs="?", help="an agent in agents/ (claude-code, codex, gemini) used with --server, a .toml "
+                                            "(any MCP agent), a .py file, or a module name; see docs/ARCHITECTURE.md")
+    r.add_argument("--agent", dest="agent_opt", metavar="AGENT", help="the same as the first argument")
+    r.add_argument("--server", help="a real MCP server in servers/ (calendar, sqlite, ...) to run the agent on")
     r.add_argument("--only", help="run one test, by code or id (IAW-0003)")
     r.add_argument("--profile", help="run a named set of tests from profiles/ (quick, money, ...)")
     r.add_argument("--models", help="run on several models, comma separated; fills {model} in a .toml agent's command "
@@ -111,6 +114,9 @@ def main(argv=None):
             print()
         return 0
 
+    a.agent = a.agent or a.agent_opt
+    if not a.agent:
+        p.error("name the agent: python -m iaw run claude-code --server calendar (or a .toml, .py or module)")
     chosen = engine.find(everything, a.only) if a.only else [s for _, s in situations]  # an open call by name only
     if a.profile:
         profile = engine.load_profile(a.profile)
@@ -124,14 +130,18 @@ def main(argv=None):
     for model in models:
         if a.models:
             print(f"=== model: {model} ===\n")
-        agent = engine.load_agent(a.agent, {**settings, "model": model} if model else settings)
+        agent = engine.load_agent(a.agent, {**settings, "model": model} if model else settings, a.server)
         has_state[model], on_twin = agent.has_state, bool(getattr(agent, "twin", None))
         agent.remember_calls = a.remember_calls
         results = by_model[model] = []
-        for s in chosen:  # report as we go: a real agent can take minutes per situation
-            results.append(engine.run_situation(s, agent, a.runs))
-            engine.report(results[-1:], summary=False)
-            sys.stdout.flush()
+        try:
+            for s in chosen:  # report as we go: a real agent can take minutes per situation
+                results.append(engine.run_situation(s, agent, a.runs))
+                engine.report(results[-1:], summary=False)
+                sys.stdout.flush()
+        finally:
+            if hasattr(agent, "close"):
+                agent.close()
         counts = [f"{k}: {sum(r.status == k for r in results)}" for k in ("PASS", "FAIL", "SKIP")]
         print("total  " + ", ".join(c for c in counts if not c.endswith(": 0")))
         if getattr(agent, "twin", None):
@@ -144,12 +154,12 @@ def main(argv=None):
         runs = a.runs or "the test's own"
         command = " ".join(sys.argv[1:] if argv is None else argv)
         meta = f"{when} · runs per test: {runs} · python -m iaw {command}" + (f" · {TWIN_NOTE}" if on_twin else "")
-        page = report.html(by_model, f"Is AI Working? {a.agent}", meta)
+        page = report.html(by_model, f"Is AI Working? {a.agent}" + (f" on {a.server}" if a.server else ""), meta)
         Path(a.html).parent.mkdir(parents=True, exist_ok=True)
         Path(a.html).write_text(page, encoding="utf-8")
         print(f"wrote {a.html}")
     if a.save:
-        record = {"agent": a.agent, "settings": settings, "runs": a.runs,
+        record = {"agent": a.agent, "server": a.server, "settings": settings, "runs": a.runs,
                   "date": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
                   "command": "python -m iaw " + " ".join(sys.argv[1:] if argv is None else argv),
                   "provenance": engine.provenance(), "remember_calls": a.remember_calls, "has_state": {m or "default": v for m, v in has_state.items()},

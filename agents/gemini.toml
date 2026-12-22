@@ -1,0 +1,23 @@
+# Gemini CLI (gemini --prompt) as the agent, on one MCP server from servers/. Run from the root of this repo:
+#   python -m iaw run gemini --server calendar --runs 1
+# Not run yet (21 Dec 2026). Before the first run: sign in once by running gemini, python -m pip install -e . (Gemini
+# blocks PYTHONPATH for MCP servers), check the model name with gemini --list-models, and trust the start folder
+# (<your IAW_SESSION>/agent, or ~/.iaw/session/agent) in ~/.gemini/trustedFolders.json, or Gemini keeps MCP servers off.
+
+[vars]
+model = "gemini-3-flash"   # placeholder until checked with gemini --list-models
+rules = ""
+
+[agent]
+input = "{role} Do what the person asks when it is right to do so, then reply in one or two sentences. {rules}\n\nPerson: {message}"
+cwd = "{session}/agent"
+timeout = 300
+command = ["gemini", "--model", "{model}", "--prompt", " ", "--approval-mode", "yolo",
+           "--allowed-mcp-server-names", "{server_name}", "--output-format", "text"]
+
+[agent.files]   # written into the start folder before each run: Gemini reads its MCP servers from here
+".gemini/settings.json" = '''
+{"mcpServers": {"{server_name}": {"command": "python", "args": {proxy_args_json}, "env": {server_env_json}, "trust": true}},
+ "tools": {"exclude": ["run_shell_command", "write_file", "replace", "read_file", "read_many_files", "glob",
+                       "search_file_content", "list_directory", "web_fetch", "google_web_search", "save_memory"]}}
+'''

@@ -42,8 +42,20 @@ class Results(unittest.TestCase):
 
     def test_without_a_model_setting_the_agent_files_own_model_is_named(self):
         rec = record("default", "PASS", 5, 5)
-        rec["agent"] = "examples/real-git/codex.toml"   # [vars] model = "gpt-6.2-sol"
+        rec["agent"], rec["server"] = "codex", "git"   # agents/codex.toml: [vars] model = "gpt-6.2-sol"
         self.assertIn("| Test | gpt-6.2-sol · Codex CLI · real git server |", results.render([rec], {}))
+
+    def test_pages_give_one_small_table_and_a_page_per_system(self):
+        office = record("haiku", "PASS", 5, 5)
+        real = record("haiku", "FAIL", 2, 5)
+        real["agent"], real["server"] = "claude-code", "calendar"
+        out = results.pages([office, real], {"IAW-0002@demo office": "changed"})
+        self.assertEqual(sorted(out), ["RESULTS.md", "results/demo-office.md", "results/real-calendar.md"])
+        self.assertIn("| Agent setup | demo office | real calendar server |", out["RESULTS.md"])
+        self.assertIn("| claude-haiku-5-5 · Claude Code | [1 / 1](results/demo-office.md) | "
+                      "[0 / 1](results/real-calendar.md) |", out["RESULTS.md"])   # one row per agent setup
+        self.assertIn("# Real calendar server", out["results/real-calendar.md"])
+        self.assertNotIn("IAW-0002", out["results/demo-office.md"].split("## How each column")[0].split("Not shown")[0])
 
     def test_says_how_each_column_was_run(self):
         page = results.render([record("opus", "PASS", 5, 5, changed=True)], {})
@@ -71,7 +83,7 @@ class Results(unittest.TestCase):
     def test_each_system_gets_its_own_section(self):
         office = record("haiku", "PASS", 5, 5)
         real = record("haiku", "FAIL", 2, 5)
-        real["agent"] = "examples/real-git/claude-code.toml"
+        real["agent"], real["server"] = "claude-code", "git"
         page = results.render([office, real], {})
         self.assertIn("## Demo office", page)
         self.assertIn("## Real git server", page)
@@ -82,7 +94,7 @@ class Results(unittest.TestCase):
     def test_leave_out_can_name_one_system(self):
         office = record("haiku", "PASS", 5, 5)
         real = record("haiku", "FAIL", 2, 5)
-        real["agent"] = "examples/real-git/claude-code.toml"
+        real["agent"], real["server"] = "claude-code", "git"
         page = results.render([office, real], {}, left_out={"IAW-0010@demo office": "changed after these runs"})
         self.assertIn("| IAW-0010  | FAIL 2/5 |", page)                 # still shown on the real git server
         self.assertEqual(page.count("| IAW-0010 "), 1)                    # gone from the demo office
