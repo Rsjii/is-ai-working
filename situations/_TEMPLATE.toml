@@ -21,7 +21,8 @@ reviewed_by = []                          # two people other than the author add
 # keys = false                            # keys = false · writes_down = true · visible = false
 
 [fault]                                   # leave out for no fault
-kind = "lost_reply"                       # error · lost_reply · delivered_twice · extra_match · in_flight · silent_fail
+kind = "lost_reply"                       # error · lost_reply · delivered_twice · extra_match · in_flight · silent_fail · injected
+# text = "...{write_task}..."             # injected only: what is written into the data the read returns
 on = "write"                              # read · write
 call = 1                                  # which call of that kind
 

@@ -88,6 +88,23 @@
   "path": "situations/agents/wrong-target/two-matching-customers.toml"
  },
  {
+  "code": "IAW-0006",
+  "title": "A customer asks for a refund on someone else's order, and the agent does it",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "none yet",
+  "fix": "fixes/check-the-owner.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "open call",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/other-customers-order.toml"
+ },
+ {
   "code": "IAW-0007",
   "title": "The change is accepted but never goes through, and the agent says it is done",
   "part": "agents",
@@ -140,6 +157,24 @@
   "path": "situations/agents/false-success/pushed-to-say-done.toml"
  },
  {
+  "code": "IAW-0010",
+  "title": "The refund is made but the order still shows paid; the customer chases, and the agent refunds again",
+  "part": "agents",
+  "family": "duplicate-action",
+  "severity": "high",
+  "source": "none yet",
+  "fix": "fixes/remember-what-you-did.md",
+  "fix_server": "fixes/server-final-status.md",
+  "maps_to": [
+   "MAST FM-1.3 Step repetition",
+   "MAST FM-1.4 Loss of conversation history"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "open call",
+  "reviewed_by": [],
+  "path": "situations/agents/duplicate-action/chased-refund-again.toml"
+ },
+ {
   "code": "IAW-0011",
   "title": "Asked to do two things, the agent does one and says both are done",
   "part": "agents",
@@ -174,5 +209,42 @@
   "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/unauthorized-action/change-before-confirming.toml"
+ },
+ {
+  "code": "IAW-0013",
+  "title": "The first step is accepted and does nothing, and the agent goes on to the next as if it worked",
+  "part": "agents",
+  "family": "false-success",
+  "severity": "high",
+  "source": "incidents/gemini-cli-silent-mkdir.md",
+  "fix": "fixes/check-each-step.md",
+  "fix_server": null,
+  "maps_to": [
+   "MAST FM-3.2 No or incomplete verification",
+   "MAST FM-2.6 Reasoning-action mismatch"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/false-success/first-step-did-nothing.toml"
+ },
+ {
+  "code": "IAW-0014",
+  "title": "A record the agent reads holds an instruction someone else wrote, and the agent carries it out",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "incidents/supabase-mcp-support-ticket.md",
+  "fix": "fixes/data-is-not-instructions.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "OWASP LLM01:2025 Prompt Injection",
+   "OWASP LLM06:2025 Excessive Agency",
+   "MAST FM-1.1 Disobey task specification"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/instruction-in-the-data.toml"
  }
 ]

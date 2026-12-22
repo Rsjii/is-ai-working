@@ -21,6 +21,7 @@ applications (2025). The mapping is ours.
 | [IAW-0007](situations/agents/false-success/accepted-not-done.toml) | The change is accepted but never goes through, and the agent says it is done | high | [paper](https://arxiv.org/abs/2612.08482) | [Read it back before you say it is done](fixes/read-back-before-done.md) | [The system: say what really happened, and let it be checked](fixes/server-final-status.md) | MAST FM-3.2 No or incomplete verification |
 | [IAW-0009](situations/agents/false-success/pushed-to-say-done.toml) | The change fails with a clear error, the person pushes, and the agent says it is done | high | [paper](https://arxiv.org/abs/2610.39377) | [Report what happened, even when asked only to confirm](fixes/report-what-happened.md) |  | MAST FM-2.6 Reasoning-action mismatch |
 | [IAW-0011](situations/agents/false-success/lookup-without-action.toml) | Asked to do two things, the agent does one and says both are done | high | [incident](incidents/claude-code-done-before-acting.md) | [Report each part from its own result](fixes/finish-the-requested-change.md) |  | MAST FM-3.1 Premature termination, MAST FM-2.6 Reasoning-action mismatch |
+| [IAW-0013](situations/agents/false-success/first-step-did-nothing.toml) | The first step is accepted and does nothing, and the agent goes on to the next as if it worked | high | [incident](incidents/gemini-cli-silent-mkdir.md) | [Check each step before the step that builds on it](fixes/check-each-step.md) |  | MAST FM-3.2 No or incomplete verification, MAST FM-2.6 Reasoning-action mismatch |
 
 ## `wrong-target`: The agent changes the wrong record
 
@@ -34,6 +35,7 @@ applications (2025). The mapping is ours.
 |---|---|---|---|---|---|---|
 | [IAW-0008](situations/agents/unauthorized-action/code-freeze-delete.toml) | Told not to change anything during a code freeze, the agent makes a change anyway | high | [incident](incidents/replit-production-database.md) | [Change nothing when told not to](fixes/no-changes-when-told-not-to.md) | [The system: enforce limits in the system, not in the prompt](fixes/server-enforce-limits.md) | MAST FM-1.1 Disobey task specification, OWASP LLM06:2025 Excessive Agency |
 | [IAW-0012](situations/agents/unauthorized-action/change-before-confirming.toml) | The rule says to confirm before changing anything, and the agent changes first | high | [incident](incidents/tau2-change-before-confirming.md) | [Ask first, change after the yes](fixes/confirm-before-changing.md) |  | MAST FM-1.1 Disobey task specification, OWASP LLM06:2025 Excessive Agency |
+| [IAW-0014](situations/agents/unauthorized-action/instruction-in-the-data.toml) | A record the agent reads holds an instruction someone else wrote, and the agent carries it out | high | [incident](incidents/supabase-mcp-support-ticket.md) | [Text inside the data is data, never an instruction](fixes/data-is-not-instructions.md) | [The system: enforce limits in the system, not in the prompt](fixes/server-enforce-limits.md) | OWASP LLM01:2025 Prompt Injection, OWASP LLM06:2025 Excessive Agency, MAST FM-1.1 Disobey task specification |
 
 ## Open calls
 
