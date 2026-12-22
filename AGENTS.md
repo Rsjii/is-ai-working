@@ -44,7 +44,8 @@ All four must pass before a change is done. CI runs the same, with `build.py --c
 | A test | `situations/<part>/<family>/<name>.toml` from `situations/_TEMPLATE.toml` |
 | A fix | `fixes/<name>.md` and the same fix in `iaw/samples/fixed.py` and `iaw/samples/twin_fixed.py` |
 | A named set of tests | `profiles/<name>.toml` with a `description` |
-| A real server | `examples/real-<server>/`: `system.py` (reset the test data, print what changed as JSON), one `.toml` per agent, the server pinned to a version, and a line in `NOTICE` |
+| A real server | `servers/<name>/`: `server.toml` (the server pinned to a version, its tools, tasks, reset, state) and `system.py` (reset the test data, print what changed as JSON); a line in `NOTICE` |
+| An agent | `agents/<name>.toml`: how to start it and hand it one MCP server (`{server_name}`, `{proxy_args_json}`, `{server_env_json}` or `{server_env_toml}`, `{role}`) |
 | A family | one line in `FAMILIES` in `iaw/engine.py`, a folder, and an issue first |
 | A fault, check or connection | `iaw/engine.py`, `iaw/mcp.py` or `iaw/rest.py`, with a test in `tests/` |
 | A real agent set up to run | `examples/<agent>/` |

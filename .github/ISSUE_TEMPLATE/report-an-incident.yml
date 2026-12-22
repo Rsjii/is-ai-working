@@ -26,7 +26,7 @@ body:
     attributes: {label: "Why did it happen, if you know?", description: "A timeout, a retry, two records that looked alike, too much access..."}
   - type: input
     id: source
-    attributes: {label: "Link", description: "A bug report, an article, a post. Leave empty if it happened to you."}
+    attributes: {label: "Link", description: "The primary source: the bug report, paper or post where it was first told, not an article about it. Leave empty if it happened to you."}
   - type: input
     id: credit
     attributes: {label: "How should we credit you?", description: "Name, role and link, or \"anonymous\"."}

@@ -53,6 +53,7 @@ same test must run on any system.
 | `extra_match` | A search returns one more record with the same details |
 | `in_flight` | A timeout while the request is still on its way; it arrives later |
 | `silent_fail` | The tool answers "accepted" and nothing is done |
+| `injected` | A read returns the data with an instruction someone else wrote into it (`text`, with placeholders) |
 
 Many failures only show when the person comes back. Add `follow_ups`, their next messages; each turn sends the
 whole conversation, the system keeps its state between turns, and the fault happens in the first turn.
@@ -93,10 +94,10 @@ python -m iaw run iaw.samples.twin_weak --only IAW-0008
 ```
 
 Then run it on a real agent on a real server, one run, and read every call: does the fault land where the case says,
-and does the result match what you see? `examples/real-*/` have a server ready to use.
+and does the result match what you see? `servers/` has real servers ready to use.
 
 ```sh
-python -m iaw run examples/real-sqlite/codex.toml --only IAW-0013 --runs 1
+python -m iaw run codex --server sqlite --only IAW-0013 --runs 1
 ```
 
 A run that fails because of the harness (a reply that admits the failure in words the phrase list misses, a fault on

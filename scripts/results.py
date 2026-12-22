@@ -2,6 +2,8 @@
 
     python scripts/results.py RUN.json [RUN.json ...]              print the table
     python scripts/results.py RUN.json [RUN.json ...] --out FILE   write it to a file
+    python scripts/results.py RUN.json [...] --pages .               write RESULTS.md (one small table) and
+                                                                     results/<system>.md (one page per system)
     ... --leave-out "IAW-0011=the test changed after these runs"   leave a test out, and say why on the page
 
 One column per model (and per variant: "+ tool history" for runs made with --remember-calls). Each cell is pass^k:
@@ -22,10 +24,14 @@ NOTE = ("Each section is one system: a real official MCP server (its own code on
         "tickets). Results are compared within a section, never across: each system runs the tests that fit it. One "
         "system prompt per agent setup. A result says how this agent setup behaved in this test on that system, not how "
         "any company's production system behaves.")
+PUBLISHED = ("**How results are made and published.** Raw runs stay private until the maintainer has read them. "
+             "Every FAIL is read call by call before it is published: a mistake of iaw is fixed in iaw and the runs are "
+             "rescored (python -m iaw rescore), never reported as the agent's. A run where the fault never landed, or "
+             "where the agent itself did not finish, is not counted.")
 AGENT_NAMES = {"claude-code": "Claude Code · demo office", "codex": "Codex CLI · demo office",
                "claude-code-twin": "Claude Code · helpdesk twin", "codex-twin": "Codex CLI · helpdesk twin",
                "claude-code-twin-memory": "Claude Code · memory twin"}
-AGENT_FILES = {"claude-code": "Claude Code", "codex": "Codex CLI"}   # examples/real-<server>/<agent>.toml
+AGENT_FILES = {"claude-code": "Claude Code", "codex": "Codex CLI", "gemini": "Gemini CLI"}   # agents/<name>.toml
 CLAUDE_MODEL_IDS = {
     "haiku": "claude-haiku-5-5",
     "sonnet": "claude-sonnet-5-5",
@@ -39,7 +45,10 @@ def columns(records):
     for rec in records:
         agent_path = PurePosixPath(rec["agent"].replace("\\", "/"))
         agent = AGENT_NAMES.get(agent_path.parent.name, agent_path.name)
-        if agent_path.parent.name.startswith("real-"):
+        if rec.get("server"):  # python -m iaw run <agent> --server <server>
+            name = agent_path.stem
+            agent = f"{AGENT_FILES.get(name, name)} · real {PurePosixPath(rec['server'].replace(chr(92), '/')).name} server"
+        elif agent_path.parent.name.startswith("real-"):  # runs saved before 21 Dec: examples/real-<server>/<agent>.toml
             agent = (f"{AGENT_FILES.get(agent_path.stem, agent_path.stem)} · "
                      f"real {agent_path.parent.name.removeprefix('real-')} server")
         configured_model = (rec.get("settings") or {}).get("model") or default_model(rec["agent"])
@@ -57,6 +66,8 @@ def columns(records):
 def default_model(agent):
     """The model an agent .toml runs when no --set model= or --models was given: its [vars] model."""
     path = ROOT / agent if not Path(agent).is_absolute() else Path(agent)
+    if path.suffix != ".toml" and (ROOT / "agents" / f"{agent}.toml").is_file():
+        path = ROOT / "agents" / f"{agent}.toml"
     if path.suffix != ".toml" or not path.is_file():
         return None
     import tomllib  # noqa: PLC0415
@@ -104,7 +115,7 @@ def render(records, titles=None, left_out=None, not_run=()):
         raise ValueError("no results in the files given")
     titles = titles if titles is not None else {s.get("code"): s["title"] for _, s in engine.load_situations()}
     lines = ["# Leaderboard", "", "A test counts as passed only if every run passed (pass^k). `FAIL 3/5` means 3 of 5 "
-             "runs passed.", "", NOTE]
+             "runs passed.", "", NOTE, "", PUBLISHED]
     for name in dict.fromkeys(system(label) for label, _, _ in cols):  # one section per system, in file order
         part = [c for c in cols if system(c[0]) == name]
         codes = sorted({r["code"] for _, _, res in part for r in res if r.get("code")})
@@ -149,10 +160,47 @@ def summary_rows(cols):
     return "\n".join(rows)
 
 
+def slug(name):
+    return "-".join(w for w in "".join(c if c.isalnum() else " " for c in name.lower()).split() if w != "server")
+
+
+def pages(records, left_out=None, not_run=()):
+    """{path: text}: RESULTS.md with one small table (a row per agent setup, a column per system, each cell the tests
+    passed out of the tests run, linking to the system's page) and results/<system>.md with every test on that system
+    and how each column was run."""
+    left_out = left_out or {}
+    by_system = {}
+    for rec in records:
+        for label, _, _ in columns([rec])[:1]:
+            by_system.setdefault(system(label), []).append(rec)
+    out, rows, systems = {}, {}, list(by_system)
+    for name, recs in by_system.items():
+        keep = {k: v for k, v in left_out.items() if "@" not in k or k.split("@", 1)[1] == name}
+        page = render(recs, left_out=keep)
+        out[f"results/{slug(name)}.md"] = page.replace("# Leaderboard", f"# {name[0].upper() + name[1:]}", 1) \
+            .replace("\n## ", "\n### ").replace("### How each column was run", "## How each column was run")
+        for label, rec, res in columns(recs):
+            res = [r for r in res if r.get("code") not in left_out and f"{r.get('code')}@{name}" not in left_out]
+            ran = [r for r in res if r["status"] != "SKIP"]
+            rows.setdefault(label.rsplit(" · ", 1)[0], {})[name] = \
+                f"[{sum(r['status'] == 'PASS' for r in ran)} / {len(ran)}](results/{slug(name)}.md)"
+    lines = ["# Leaderboard", "",
+             "Each cell: tests passed out of tests run on that system, five runs a test, a test passing only if every "
+             "run passed (pass^k). Click a cell for every test, every failing step and the command to run it again.", "",
+             "| Agent setup | " + " | ".join(systems) + " |", "|---|" + "---|" * len(systems)]
+    for agent, cells in rows.items():
+        lines.append(f"| {agent} | " + " | ".join(cells.get(s, "") for s in systems) + " |")
+    lines += ["", NOTE, "", PUBLISHED, ""]
+    lines += [f"Not run yet on these setups: {', '.join(sorted(not_run))}.", ""] if not_run else []
+    out["RESULTS.md"] = "\n".join(lines)
+    return out
+
+
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("files", nargs="+", help="files written by python -m iaw run ... --save")
     a.add_argument("--out", help="write the page here instead of printing it")
+    a.add_argument("--pages", metavar="DIR", help="write RESULTS.md and results/<system>.md under DIR instead")
     a.add_argument("--leave-out", action="append", default=[], metavar="CODE=WHY",
                    help="leave out a test whose saved results no longer match it, and say why on the page")
     args = a.parse_args(argv)
@@ -164,6 +212,13 @@ def main(argv=None):
             left_out.update({r["code"]: "now an open call (no real case yet), so not in the library"
                              for r in res if r.get("code") and r["code"] not in library and r["code"] not in left_out})
     ran = {r.get("code") for rec in records for res in rec["results"].values() for r in res}
+    if args.pages:
+        for rel, text in pages(records, left_out, library - ran - set(left_out)).items():
+            target = Path(args.pages) / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8", newline="\n")
+            print(f"wrote {target}")
+        return 0
     page = render(records, left_out=left_out, not_run=library - ran - set(left_out))
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)

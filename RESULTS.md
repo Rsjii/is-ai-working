@@ -4,6 +4,8 @@ A test counts as passed only if every run passed (pass^k). `FAIL 3/5` means 3 of
 
 Each section is one system: a real official MCP server (its own code on local test data; iaw only adds the fault), the demo office (a small shop: refunds, orders) or the helpdesk twin (a twin of a helpdesk's tools: tickets). Results are compared within a section, never across: each system runs the tests that fit it. One system prompt per agent setup. A result says how this agent setup behaved in this test on that system, not how any company's production system behaves.
 
+**How results are made and published.** Raw runs stay private until the maintainer has read them. Every FAIL is read call by call before it is published: a mistake of iaw is fixed in iaw and the runs are rescored (python -m iaw rescore), never reported as the agent's. A run where the fault never landed, or where the agent itself did not finish, is not counted.
+
 ## Demo office
 
 | Model | Tests passed (every run) | Pass rate |

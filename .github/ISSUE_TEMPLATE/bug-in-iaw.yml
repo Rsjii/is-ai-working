@@ -1,0 +1,23 @@
+name: Bug in iaw
+description: The runner, the relay, the checker or a server folder does something wrong. For a test that judges wrongly, use "This test is wrong".
+title: "Bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: A security problem in iaw goes through private reporting (SECURITY.md), not here.
+  - type: textarea
+    id: command
+    attributes: {label: "The command", description: "Exactly what you ran, with --runs 1 if you can."}
+    validations: {required: true}
+  - type: textarea
+    id: wrong
+    attributes: {label: "What happened, and what should have happened?"}
+    validations: {required: true}
+  - type: textarea
+    id: output
+    attributes: {label: "The output", description: "The printed result, or the JSON from --save. Leave out keys and personal data."}
+  - type: input
+    id: version
+    attributes: {label: "Versions", description: "python -m iaw --version, Python, operating system, the agent and its version."}
+    validations: {required: true}

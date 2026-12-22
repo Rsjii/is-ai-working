@@ -116,8 +116,8 @@ def made_files(root, tests, incidents, open_calls=()):
                                                               "two or more": reviewed[2]}),
                                          ["none", "one", "two or more"])
     stats += ["## Tests by author", ""] + table("Author", Counter(s["author"] for _, s in tests))
-    open_calls = [f for _, f in incidents if not f["named"]]
-    stats += ["## Incidents", "", f"{len(incidents)} incidents, {len(open_calls)} with no test yet.", ""]
+    untested = [f for _, f in incidents if not f["named"]]  # not open_calls: that name holds the open-call tests
+    stats += ["## Incidents", "", f"{len(incidents)} incidents, {len(untested)} with no test yet.", ""]
     evidence = table("Evidence", Counter(f["evidence"] for _, f in incidents))
     evidence[0] = "| Evidence | Incidents |"
     stats_md = "\n".join(stats + evidence).rstrip() + "\n"

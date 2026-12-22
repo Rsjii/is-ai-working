@@ -1,0 +1,28 @@
+name: Add a server
+description: A real MCP server the tests should run on. Say so first, so two people do not add the same one.
+title: "Server: "
+labels: [new-server]
+body:
+  - type: input
+    id: server
+    attributes: {label: "The server", description: "Its package or repository, and the version to pin."}
+    validations: {required: true}
+  - type: input
+    id: license
+    attributes: {label: "Its license"}
+    validations: {required: true}
+  - type: textarea
+    id: data
+    attributes:
+      label: "The test data"
+      description: "What it runs on, all local (a file, a folder, a local database), and how system.py can put it back and count what changed."
+    validations: {required: true}
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      options: [stdio, streamable HTTP]
+    validations: {required: true}
+  - type: textarea
+    id: tools
+    attributes: {label: "Which tools read and which change something", description: "The output of python -m iaw init -- <server command> is enough."}
