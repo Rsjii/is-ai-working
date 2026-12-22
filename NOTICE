@@ -19,9 +19,9 @@ https://github.com/modelcontextprotocol/servers
   examples/claude-code-twin-memory/iaw-tools.json is that server's tool list (names, descriptions, input schemas and
   annotations), saved by python -m iaw init on 20 December 2026.
 
-Real servers the examples run (examples/real-*/). None of their code is copied here: each runs as its own program,
-installed by the person who runs the example, at the version named in the example. Their tool lists are written in the
-examples' [tools] tables.
+Real servers the tests run on (servers/). None of their code is copied here: each runs as its own program,
+installed by the person who runs it, at the version named in its server.toml. Their tool lists are written in the
+[tools] tables there.
 
 @modelcontextprotocol/server-filesystem and @modelcontextprotocol/server-memory (MIT License and Apache License 2.0:
 the MCP project is moving from MIT to Apache-2.0, as its LICENSE file says) and mcp-server-git (MIT License),
@@ -32,3 +32,11 @@ excel-mcp-server 2.5.6 (MIT License), https://github.com/haris-musa/excel-mcp-se
 caldav-mcp 3.1.1 (MIT License), https://github.com/langmail/caldav-mcp
 Radicale 3.9.3 (GPL-3.0), https://github.com/Kozea/Radicale: the local test calendar, started as a separate program
 aiosmtpd (Apache License 2.0), https://github.com/aio-libs/aiosmtpd: the local test inbox
+mcp-server-motherduck 1.1.1 (MIT License), https://github.com/motherduckdb/mcp-server-motherduck, on DuckDB 1.5.6 (MIT License), https://github.com/duckdb/duckdb
+@abhishekmcp/notes 0.4.1 (MIT License), https://github.com/Abhishekkumar2021/mcp-suite (listed in the official MCP registry as io.github.Abhishekkumar2021/notes)
+agent-tasks 3.2.0 (MIT License), https://github.com/keshrath/agent-tasks (listed in the official MCP registry as io.github.keshrath/agent-tasks)
+chroma-mcp 0.2.6 (Apache License 2.0), https://github.com/chroma-core/chroma-mcp, on Chroma (Apache License 2.0), https://github.com/chroma-core/chroma
+office-word-mcp-server 1.1.11 (MIT License), https://github.com/GongRzhe/Office-Word-MCP-Server, with python-docx (MIT License) for the test documents
+mcp-server-qdrant 0.8.1 (Apache License 2.0), https://github.com/qdrant/mcp-server-qdrant, in Qdrant's local mode
+@j0hanz/filesystem-mcp 2.23.0 (MIT License), https://github.com/j0hanz/filesystem-mcp (listed in the official MCP registry as io.github.j0hanz/filesystem-mcp)
+database-mcp-sqlite 0.2.0 (MIT License), https://github.com/arifulislamat/database-mcp (listed in the official MCP registry as io.github.arifulislamat/database-mcp-sqlite)

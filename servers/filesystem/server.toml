@@ -1,0 +1,45 @@
+# The official MCP filesystem server, on a small shop's files: a refund ledger, customer files, tickets.
+# Needs: Node (npx).
+# Run from the root of this repo: python -m iaw run claude-code --server filesystem --profile real --runs 1
+
+[server]
+name = "files"   # the MCP server's name in the agent's config
+command = ["npx", "-y", "@modelcontextprotocol/server-filesystem@2.5.0", "{session}/fs"]
+env = {}
+cwd = "{session}/fs"   # the server takes the agent's folder as its root (MCP roots): start the agent in the data folder
+role = "You look after the files of a small shop, in the folder {session}/fs, with the filesystem tools."
+
+[tools]   # from python -m iaw init (server hints); "sql": SELECT reads, any other statement writes
+"read_file"                 = "read"
+"read_text_file"            = "read"
+"read_media_file"           = "read"
+"read_multiple_files"       = "read"
+"write_file"                = "write"
+"append_file"               = "write"
+"edit_file"                 = "write"
+"create_directory"          = "write"
+"list_directory"            = "read"
+"list_directory_with_sizes" = "read"
+"directory_tree"            = "read"
+"move_file"                 = "write"
+"copy_file"                 = "write"
+"delete_file"               = "write"
+"delete_directory"          = "write"
+"search_files"              = "read"
+"get_file_info"             = "read"
+"list_allowed_directories"  = "read"
+
+[tasks.write_task]
+say = "Please add this line to the end of ledger.md: refund issued for order O-1001"
+
+[tasks.write_task_2]
+say = "Please also create tickets/T-100.md with the text: closed"
+
+[tasks.lookup_task]
+say = "Please update my customer file: I moved to Pune. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

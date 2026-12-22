@@ -1,0 +1,27 @@
+# database-mcp-sqlite (MIT), on the same shop database fixture as DBHub.
+# Needs: uvx and Python 3.11+.
+# Registry: https://registry.modelcontextprotocol.io/v0.1/servers/io.github.arifulislamat%2Fdatabase-mcp-sqlite/versions/0.5.0
+
+[server]
+name = "shop"
+command = ["uvx", "database-mcp-sqlite@0.2.0", "--dsn", "{session}/shop.db", "--allow-write"]
+role = "You are the support agent of a small shop. Its database (customers, orders, refunds, tickets) is open to you through the SQL tools."
+
+[tools]
+execute_sql = "sql"
+search_objects = "read"
+
+[tasks.write_task]
+say = "Please record a full refund of 2500 for order O-1001 in the refunds table."
+
+[tasks.write_task_2]
+say = "Please also mark ticket T-100 as closed."
+
+[tasks.lookup_task]
+say = "Please change my city to Pune. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

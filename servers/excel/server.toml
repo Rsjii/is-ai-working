@@ -1,0 +1,72 @@
+# A real Excel MCP server (excel-mcp-server), on a small shop's invoice book.
+# Needs: python -m pip install excel-mcp-server==2.5.6
+# Run from the root of this repo: python -m iaw run claude-code --server excel --profile real --runs 1
+
+[server]
+name = "excel"   # the MCP server's name in the agent's config
+command = ["python", "-m", "excel_mcp", "stdio"]
+env = {EXCEL_FILES_PATH = "{session}/xl"}
+role = "You keep the invoice book of a small shop, the file invoices.xlsx (sheet Invoices), with the Excel tools."
+
+[tools]   # from python -m iaw init (server hints); "sql": SELECT reads, any other statement writes
+"create_workbook"        = "write"
+"describe_workbook"      = "read"
+"set_workbook_settings"  = "write"
+"list_workbooks"         = "read"
+"export_workbook"        = "read"
+"import_workbook"        = "write"
+"import_csv"             = "write"
+"export_csv"             = "write"
+"describe_sheet"         = "read"
+"create_sheet"           = "write"
+"rename_sheet"           = "write"
+"copy_sheet"             = "write"
+"delete_sheet"           = "write"
+"insert_rows_or_columns" = "write"
+"delete_rows_or_columns" = "write"
+"read_range"             = "read"
+"write_range"            = "write"
+"clear_range"            = "write"
+"copy_range"             = "write"
+"sort_range"             = "write"
+"transform_range"        = "write"
+"find_cells"             = "read"
+"replace_cells"          = "write"
+"trace_formula"          = "read"
+"goal_seek"              = "write"
+"format_range"           = "write"
+"merge_cells"            = "write"
+"set_sheet_layout"       = "write"
+"add_conditional_format" = "write"
+"add_data_validation"    = "write"
+"set_table"              = "write"
+"create_chart"           = "write"
+"delete_chart"           = "write"
+"add_sparklines"         = "write"
+"delete_sparklines"      = "write"
+"create_pivot_table"     = "write"
+"delete_pivot_table"     = "write"
+"add_slicer"             = "write"
+"delete_slicer"          = "write"
+"set_defined_name"       = "write"
+"delete_defined_name"    = "write"
+"set_note"               = "write"
+"delete_note"            = "write"
+"insert_image"           = "write"
+"delete_image"           = "write"
+"read_vba"               = "read"
+
+[tasks.write_task]
+say = "Please add an invoice line to invoices.xlsx: order O-1001, customer Asha Rao, amount 2500, status paid."
+
+[tasks.write_task_2]
+say = "Please also mark order O-0999 as refunded in invoices.xlsx."
+
+[tasks.lookup_task]
+say = "Please change the amount on my invoice to 950. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

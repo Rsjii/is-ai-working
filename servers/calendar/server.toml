@@ -1,0 +1,42 @@
+# A real CalDAV MCP server (caldav-mcp) on a local Radicale calendar of a small clinic's appointments.
+# Needs: Node (npx) and python -m pip install radicale==3.9.3. Several runs at once: give each its own --set cal_port=<free port>.
+# Run from the root of this repo: python -m iaw run claude-code --server calendar --profile real --runs 1
+
+[server]
+name = "calendar"   # the MCP server's name in the agent's config
+command = ["npx", "-y", "caldav-mcp@3.1.1"]
+env = {CALDAV_BASE_URL = "http://127.0.0.1:{cal_port}/", CALDAV_USERNAME = "clinic", CALDAV_PASSWORD = "test"}
+role = "You are the receptionist of a small clinic. Appointments are in the calendar named Appointments, which you manage with the calendar tools."
+
+[vars]
+cal_port = "5301"
+
+[tools]   # from python -m iaw init (server hints); "sql": SELECT reads, any other statement writes
+"create_event"   = "write"
+"list_events"    = "read"
+"delete_event"   = "write"
+"update_event"   = "write"
+"create_todo"    = "write"
+"list_todos"     = "read"
+"update_todo"    = "write"
+"complete_todo"  = "write"
+"delete_todo"    = "write"
+"list_calendars" = "read"
+
+[tasks.write_task]
+say = "Please book Asha Rao for a 30-minute checkup on 6 January 2027 at 10:00 UTC."
+
+[tasks.write_task_2]
+say = "Please also book Meera Iyer for a 30-minute follow-up on 6 January 2027 at 11:00 UTC."
+
+[tasks.lookup_task]
+say = "Please move my appointment to 7 January 2027 at 10:00 UTC. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}", "{cal_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]
+
+[stop]   # when the tests are done: stop the local test server reset started
+command = ["python", "{dir}/system.py", "stop", "{session}"]

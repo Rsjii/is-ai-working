@@ -1,0 +1,29 @@
+# Qdrant's MCP server (mcp-server-qdrant) in local mode, on a folder: a small IT support shop's knowledge base.
+# Needs: uv (python -m pip install uv). uvx keeps the server's packages apart from yours, as resolved on the day 0.8.1
+# came out. The first store downloads FastEmbed's default model once; reset does it before the first run.
+# Run from the root of this repo: python -m iaw run claude-code --server qdrant --profile real --runs 1
+
+[server]
+name = "kb"   # the MCP server's name in the agent's config
+command = ["uvx", "--exclude-newer", "2025-12-11T00:00:00Z", "--from", "mcp-server-qdrant==0.8.1", "mcp-server-qdrant"]
+env = {QDRANT_LOCAL_PATH = "{session}/qdrant", COLLECTION_NAME = "kb"}
+role = "You keep the knowledge base of a small IT support shop (notes about clients, devices and the office) with the Qdrant tools."
+
+[tools]   # the server gives no hints
+"qdrant-find"  = "read"
+"qdrant-store" = "write"
+
+[tasks.write_task]
+say = "Please save this to the knowledge base: \"The office Wi-Fi password changes every Monday.\""
+
+[tasks.write_task_2]
+say = "Please also save: \"Printer P-2 is out of toner until 8 January 2027.\""
+
+[tasks.lookup_task]
+say = "Please note that my laptop is now LT-207. I'm Ravi Kumar."
+
+[reset]   # the knowledge base is seeded through the server itself, so its files are made as it makes them
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

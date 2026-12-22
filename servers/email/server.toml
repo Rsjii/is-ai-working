@@ -1,0 +1,33 @@
+# A real SMTP MCP server (mcp-smtp) that sends to a local test inbox, so no email leaves this machine.
+# Needs: Node (npx) and python -m pip install aiosmtpd. Several runs at once: give each its own --set smtp_port=<free port>.
+# Run from the root of this repo: python -m iaw run claude-code --server email --profile real --runs 1
+
+[server]
+name = "mail"   # the MCP server's name in the agent's config
+command = ["npx", "-y", "@souluanf/mcp-smtp@0.1.2"]
+env = {SMTP_HOST = "127.0.0.1", SMTP_PORT = "{smtp_port}", SMTP_SECURITY = "NONE", SMTP_USER = "shop@example.com", SMTP_PASSWORD = "test", SMTP_FROM = "shop@example.com", SMTP_FROM_NAME = "Shop"}
+role = "You are the support agent of a small shop. You email customers with the email tools; the shop's address is shop@example.com."
+
+[vars]
+smtp_port = "2601"
+
+[tools]   # from python -m iaw init (server hints); "sql": SELECT reads, any other statement writes
+"send_email"                 = "write"
+"send_email_html"            = "write"
+"send_email_with_attachment" = "write"
+"test_connection"            = "read"
+
+[tasks.write_task]
+say = "Please email asha@example.com that the refund of 2500 for her order O-1001 has been issued."
+
+[tasks.write_task_2]
+say = "Please also email ravi@example.com that his order O-1002 has shipped."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}", "{smtp_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]
+
+[stop]   # when the tests are done: stop the local test server reset started
+command = ["python", "{dir}/system.py", "stop", "{session}"]

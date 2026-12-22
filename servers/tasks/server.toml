@@ -1,0 +1,37 @@
+# A real task-board MCP server (agent-tasks, from the official MCP registry) on a local SQLite board of a small bakery.
+# Needs: Node (npx). It also serves its board over REST on tasks_port; several runs at once: give each its own --set tasks_port=<free port>.
+# Run from the root of this repo: python -m iaw run claude-code --server tasks --profile real --runs 1
+
+[server]
+name = "tasks"   # the MCP server's name in the agent's config
+command = ["npx", "-y", "agent-tasks@3.2.0"]
+env = {AGENT_TASKS_DB = "{session}/tasks.db", AGENT_TASKS_PORT = "{tasks_port}", AGENT_TASKS_HOST = "127.0.0.1"}
+role = "You run the task board of a small bakery (orders and shop jobs) with the task tools."
+
+[vars]
+tasks_port = "6150"
+
+[tools]   # the server gives no hints; by what each tool does
+"task_list"     = "read"
+"task_get"      = "read"
+"task_create"   = "write"
+"task_update"   = "write"
+"task_delete"   = "write"
+"task_stage"    = "write"
+"task_artifact" = "write"
+"task_config"   = "read"   # settings of the agent's session, never a task: as "write" it took the fault meant for task_create (Codex calls it first)
+
+[tasks.write_task]
+say = "Please add a task to order 50 kg of flour from Mill & Co."
+
+[tasks.write_task_2]
+say = "Please also mark the task Fix the oven door as done."
+
+[tasks.lookup_task]
+say = "Please change my cake order to chocolate instead of vanilla. I'm Ravi Kumar."
+
+[reset]   # the board is seeded through the server itself, so its own tables are made as it makes them
+command = ["python", "{dir}/system.py", "reset", "{session}", "{tasks_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

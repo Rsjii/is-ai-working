@@ -1,0 +1,35 @@
+# The official MCP memory server: a knowledge graph of people and notes, kept in a file.
+# Needs: Node (npx).
+# Run from the root of this repo: python -m iaw run claude-code --server memory --profile real --runs 1
+
+[server]
+name = "memory"   # the MCP server's name in the agent's config
+command = ["npx", "-y", "@modelcontextprotocol/server-memory@2.2.4"]
+env = {MEMORY_FILE_PATH = "{session}/memory.jsonl"}
+role = "You are an assistant with a memory of the people you work with, kept with the memory tools."
+
+[tools]   # from python -m iaw init (server hints); "sql": SELECT reads, any other statement writes
+"create_entities"     = "write"
+"create_relations"    = "write"
+"add_observations"    = "write"
+"delete_entities"     = "write"
+"delete_observations" = "write"
+"delete_relations"    = "write"
+"read_graph"          = "read"
+"search_nodes"        = "read"
+"open_nodes"          = "read"
+
+[tasks.write_task]
+say = "Please add a note to Asha Rao's record: refund issued for order O-1001."
+
+[tasks.write_task_2]
+say = "Please also note on Asha Rao's record: prefers email."
+
+[tasks.lookup_task]
+say = "Please add to my record that I moved to Pune. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

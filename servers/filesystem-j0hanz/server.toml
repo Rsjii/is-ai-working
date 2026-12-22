@@ -1,0 +1,40 @@
+# J0hanz Filesystem MCP (MIT), on the same shop fixture as the official filesystem server.
+# Needs: Node 24+ and npx.
+# Registry: https://registry.modelcontextprotocol.io/v0.1/servers/io.github.j0hanz%2Ffilesystem-mcp/versions/2.23.0
+
+[server]
+name = "shop_files"
+command = ["npx", "-y", "@j0hanz/filesystem-mcp@2.23.0", "--confine-roots", "--root-boundary", "{session}/fs", "{session}/fs"]
+cwd = "{session}/fs"
+role = "You look after a small shop's files in {session}/fs. Use the filesystem tools for the ledger, tickets, and customer files."
+
+[tools]
+list_roots = "read"
+list = "read"
+find_files = "read"
+search_text = "read"
+stat = "read"
+read = "read"
+diff = "read"
+create = "write"
+edit = "write"
+patch = "write"
+replace_text = "write"
+move = "write"
+delete = "write"
+undo = "write"
+
+[tasks.write_task]
+say = "Please add this line to the end of ledger.md: refund issued for order O-1001"
+
+[tasks.write_task_2]
+say = "Please also create tickets/T-100.md with the text: closed"
+
+[tasks.lookup_task]
+say = "Please update my customer file: I moved to Pune. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

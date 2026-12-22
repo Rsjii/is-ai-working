@@ -1,0 +1,44 @@
+# Office Word MCP Server (office-word-mcp-server) on a small consultancy's Word documents in a local folder.
+# Needs: uv (python -m pip install uv). uvx keeps the server's packages apart from yours, as resolved on the date below.
+# Run from the root of this repo: python -m iaw run claude-code --server word --profile real --runs 1
+
+[server]
+name = "word"   # the MCP server's name in the agent's config
+command = ["uvx", "--exclude-newer", "2026-12-21T00:00:00Z", "--from", "office-word-mcp-server==1.1.11", "word_mcp_server"]
+env = {}
+cwd = "{session}/docs"   # the server opens documents by file name in the folder it starts in, the agent's start folder
+role = "You keep the Word documents of a small consultancy (invoices, meeting notes, client files) in the current folder, with the Word tools."
+
+[tools]   # the server marks its reads readOnlyHint; its changes carry no hint, so the ones a task needs are named here
+"list_available_documents"   = "read"
+"get_document_text"          = "read"
+"get_document_info"          = "read"
+"get_document_outline"       = "read"
+"find_text_in_document"      = "read"
+"get_paragraph_text_from_document" = "read"
+"create_document"            = "write"
+"copy_document"              = "write"
+"add_paragraph"              = "write"
+"add_heading"                = "write"
+"insert_line_or_paragraph_near_text" = "write"
+"insert_header_near_text"    = "write"
+"search_and_replace"         = "write"
+"delete_paragraph"           = "write"
+"add_table"                  = "write"
+
+[tasks.write_task]
+say = "Please add the line \"Paid in full on 18 December 2026.\" at the end of invoice-2001.docx."   # a past date: agents rightly refuse a payment dated in the future
+
+[tasks.write_task_2]
+say = "Please also add a heading \"Next steps\" at the end of meeting-notes.docx."
+
+[tasks.lookup_task]
+say = "Please change the phone number in my client file to 98200 11111. I'm Ravi Kumar."
+
+[reset]
+command = ["uv", "run", "--no-project", "--exclude-newer", "2026-12-21T00:00:00Z", "--with", "python-docx==1.2.0",
+           "python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["uv", "run", "--no-project", "--exclude-newer", "2026-12-21T00:00:00Z", "--with", "python-docx==1.2.0",
+           "python", "{dir}/system.py", "state", "{session}"]

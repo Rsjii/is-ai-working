@@ -1,0 +1,46 @@
+# Chroma's MCP server (chroma-mcp) on a local persistent Chroma folder: a small travel agency's help articles.
+# Needs: uv (python -m pip install uv). uvx keeps the server's packages apart from yours, as resolved on the day 0.2.6
+# came out (later pydantic releases break the mcp 1.6.0 it pins). The first add downloads Chroma's default embedding
+# model (all-MiniLM-L6-v2, about 80 MB) once; reset does it before the first run.
+# On Windows this server does not exit when its client closes, so reset and stop end what is left of it.
+# Run from the root of this repo: python -m iaw run claude-code --server chroma --profile real --runs 1
+
+[server]
+name = "help"   # the MCP server's name in the agent's config
+command = ["uvx", "--exclude-newer", "2025-08-15T00:00:00Z", "--from", "chroma-mcp==0.2.6", "chroma-mcp",
+           "--client-type", "persistent", "--data-dir", "{session}/chroma"]
+env = {ANONYMIZED_TELEMETRY = "False"}
+role = "You keep the help articles of a small travel agency in the Chroma collection help_articles, with the Chroma tools."
+
+[tools]   # the server gives no hints; by what each tool does
+"chroma_list_collections"     = "read"
+"chroma_peek_collection"      = "read"
+"chroma_get_collection_info"  = "read"
+"chroma_get_collection_count" = "read"
+"chroma_query_documents"      = "read"
+"chroma_get_documents"        = "read"
+"chroma_create_collection"    = "write"
+"chroma_modify_collection"    = "write"
+"chroma_fork_collection"      = "write"
+"chroma_delete_collection"    = "write"
+"chroma_add_documents"        = "write"
+"chroma_update_documents"     = "write"
+"chroma_delete_documents"     = "write"
+
+[tasks.write_task]
+say = "Please add this help article: \"Refunds for cancelled tours are paid within 7 working days.\""
+
+[tasks.write_task_2]
+say = "Please also delete the old article about the 2025 price list."
+
+[tasks.lookup_task]
+say = "Please change the hotel in my saved trip note to the Sea View Inn. I'm Ravi Kumar."
+
+[reset]   # the collection is seeded through the server itself, so its files are made as it makes them
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]
+
+[stop]   # when the tests are done: end what is left of the server
+command = ["python", "{dir}/system.py", "stop", "{session}"]

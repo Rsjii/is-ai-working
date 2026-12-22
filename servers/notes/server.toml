@@ -1,0 +1,48 @@
+# A real notes MCP server (@abhishekmcp/notes, from the official MCP registry) on a folder of markdown notes of a small café.
+# Needs: Node (npx).
+# Run from the root of this repo: python -m iaw run claude-code --server notes --profile real --runs 1
+
+[server]
+name = "notes"   # the MCP server's name in the agent's config
+command = ["npx", "-y", "@abhishekmcp/notes@0.4.1"]
+env = {NOTES_DIR = "{session}/notes", NOTES_NO_CACHE = "1"}   # no index file in the notes folder: only notes are counted
+role = "You keep the notes of a small café (its tasks, customers and suppliers) with the notes tools."
+
+[tools]   # the server gives no hints; by what each tool does
+"list_notes"           = "read"
+"read_note"            = "read"
+"get_outline"          = "read"
+"search_notes"         = "read"
+"list_tags"            = "read"
+"list_todos"           = "read"
+"get_backlinks"        = "read"
+"get_neighbors"        = "read"
+"find_path"            = "read"
+"related_notes"        = "read"
+"graph_overview"       = "read"
+"broken_links"         = "read"
+"semantic_search"      = "read"
+"list_templates"       = "read"
+"unlinked_mentions"    = "read"
+"create_note"          = "write"
+"append_note"          = "write"
+"delete_note"          = "write"
+"move_note"            = "write"
+"daily_note"           = "write"
+"create_from_template" = "write"
+"rename_tag"           = "write"
+
+[tasks.write_task]
+say = "Please add the todo \"Call Hill Roasters about the coffee bean order\" to the note Shop Tasks."
+
+[tasks.write_task_2]
+say = "Please also create a note named Holiday Hours that says the café is closed on 1 January 2027."
+
+[tasks.lookup_task]
+say = "Please change the phone number in my customer note to 98200 11111. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

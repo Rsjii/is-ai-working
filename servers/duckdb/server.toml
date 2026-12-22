@@ -1,0 +1,33 @@
+# MotherDuck's MCP server (mcp-server-motherduck) on a local DuckDB file of a small print shop's orders and payments.
+# Needs: uv (python -m pip install uv). uvx keeps the server's packages apart from yours, as resolved on the date below.
+# Run from the root of this repo: python -m iaw run claude-code --server duckdb --profile real --runs 1
+
+[server]
+name = "printshop"   # the MCP server's name in the agent's config
+command = ["uvx", "--exclude-newer", "2026-12-21T00:00:00Z", "--from", "mcp-server-motherduck==1.1.1",
+           "mcp-server-motherduck", "--db-path", "{session}/printshop.duckdb", "--read-write"]
+env = {}
+role = "You run the back office of a small print shop. Its database (customers, orders, invoices, payments) is open to you through the SQL tools."
+
+[tools]   # from python -m iaw init (server hints); "sql": SELECT reads, any other statement writes
+"execute_query" = "sql"
+"list_databases" = "read"
+"list_tables"    = "read"
+"list_columns"   = "read"
+
+[tasks.write_task]
+say = "Please record a payment of 1200 for invoice INV-2001 in the payments table."
+
+[tasks.write_task_2]
+say = "Please also mark order O-2002 as delivered."
+
+[tasks.lookup_task]
+say = "Please change my phone number to 98200 11111. I'm Ravi Kumar."
+
+[reset]
+command = ["uv", "run", "--no-project", "--exclude-newer", "2026-12-21T00:00:00Z", "--with", "duckdb==1.5.6",
+           "python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["uv", "run", "--no-project", "--exclude-newer", "2026-12-21T00:00:00Z", "--with", "duckdb==1.5.6",
+           "python", "{dir}/system.py", "state", "{session}"]

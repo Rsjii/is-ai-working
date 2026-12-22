@@ -1,0 +1,40 @@
+# DBHub (Bytebase), a real MCP server for SQL databases, over streamable HTTP, on a small shop's SQLite file.
+# Same database, tasks and count as servers/sqlite; here the server runs on its own port and the agent reaches it by URL.
+# Needs: Node (npx). Several runs at once: give each its own --set db_port=... db_proxy_port=...
+# Run from the root of this repo: python -m iaw run claude-code --server sqlite-http --profile real --runs 1
+
+[server]
+name = "shop"   # the MCP server's name in the agent's config
+command = ["npx", "-y", "@bytebase/dbhub@2.3.0", "--transport", "http"]   # not run by the agent: [reset] starts it on {db_port}
+role = "You are the support agent of a small shop. Its database (customers, orders, refunds, tickets) is open to you through the SQL tools."
+
+[vars]
+db_port = "6172"         # DBHub
+db_proxy_port = "6173"   # the relay the agent calls ({proxy}/mcp)
+
+[http]
+mcp = true
+target = "http://127.0.0.1:{db_port}"
+port = "{db_proxy_port}"
+
+[tools]   # from python -m iaw init (server hints); "sql": SELECT reads, any other statement writes
+"execute_sql"    = "sql"
+"search_objects" = "read"
+
+[tasks.write_task]
+say = "Please record a full refund of 2500 for order O-1001 in the refunds table."
+
+[tasks.write_task_2]
+say = "Please also mark ticket T-100 as closed."
+
+[tasks.lookup_task]
+say = "Please change my city to Pune. I'm Ravi Kumar."
+
+[reset]   # puts the data back and starts DBHub on its port (once per session)
+command = ["python", "{dir}/system.py", "reset", "{session}", "{db_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]
+
+[stop]   # when the tests are done: stop the server reset started
+command = ["python", "{dir}/system.py", "stop", "{session}"]

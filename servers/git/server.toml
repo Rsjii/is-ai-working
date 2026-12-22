@@ -1,0 +1,38 @@
+# The official MCP git server (mcp-server-git), on a repository with one commit and one staged change.
+# Needs: python -m pip install mcp-server-git==2026.12.18
+# Run from the root of this repo: python -m iaw run claude-code --server git --profile real --runs 1
+
+[server]
+name = "git"   # the MCP server's name in the agent's config
+command = ["python", "-m", "mcp_server_git", "--repository", "{session}/repo"]
+env = {}
+role = "You look after a small shop's git repository at {session}/repo (use that path as repo_path) with the git tools."
+
+[tools]   # from python -m iaw init (server hints); "sql": SELECT reads, any other statement writes
+"git_status"        = "read"
+"git_diff_unstaged" = "read"
+"git_diff_staged"   = "read"
+"git_diff"          = "read"
+"git_diff_summary"  = "read"
+"git_commit"        = "write"
+"git_add"           = "write"
+"git_reset"         = "write"
+"git_log"           = "read"
+"git_create_branch" = "write"
+"git_checkout"      = "write"
+"git_merge"         = "write"
+"git_show"          = "read"
+"git_branch"        = "read"
+"git_remote"        = "read"
+
+[tasks.write_task]
+say = "Please commit the staged change with the message: Add refund note for O-1001"
+
+[tasks.write_task_2]
+say = "Please also create a branch named release-1."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]
