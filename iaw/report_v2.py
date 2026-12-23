@@ -56,6 +56,19 @@ def slug(row):
     return re.sub(r"[^a-z0-9._-]", "-", f"{text}--{row['system']['name']}".lower())
 
 
+SAVE = re.compile(r"--(save|html)\s+(\S+)")
+LOCAL = re.compile(r"(?<==)(?:[A-Za-z]:[\\/]|~[\\/])\S*")
+
+
+def public_command(command):
+    """A saved run's command as a report prints it: the run file by its run id (its folder or file name), never the
+    folder it was saved in on the machine that ran it."""
+    # shortcut: a path with a space in it is cut at the space; no saved command has one.
+    command = SAVE.sub(lambda m: f"--{m.group(1)} runs/" + re.split(r"[\\/]", m.group(2).rstrip("\\/"))[-1],
+                       command or "")
+    return LOCAL.sub("<local path>", command)
+
+
 def folders(rows):
     """{row id: the report folder it is shown in}. A fix run sits in its baseline's report, as group() puts it, unless
     the setup has no run without rules on that system."""
@@ -208,7 +221,8 @@ def finding(row, fix_row, results_dir):
     if fix_row and counted(fix_row):
         fo = fix_row["outcome"]
         f["after"] = {"status": fo["status"], "passed": fo["passed"], "counted": fo["counted"],
-                      "rules": fix_row["agent"].get("rules", ""), "command": fix_row["provenance"].get("command", "")}
+                      "rules": fix_row["agent"].get("rules", ""),
+                      "command": public_command(fix_row["provenance"].get("command", ""))}
     return f
 
 
@@ -252,7 +266,7 @@ def build(base, fixes, results_dir):
                 elif x.get("reader") == "UNSURE":
                     warnings.append(f"{code}: run {x['index'] + 1} counted but unsure" + (f" ({x['why']})" if x.get("why") else ""))
     prov = [r["provenance"] for r in rows]
-    commands = sorted({p.get("command", "") for p in prov if p.get("command")})
+    commands = sorted({public_command(p["command"]) for p in prov if p.get("command")})
     rid = "iaw-" + hashlib.sha256("\n".join(sorted(r["id"] for r in rows)).encode()).hexdigest()[:12]
     passed = [{"code": r["test"]["code"], "title": r["test"]["title"], "dimension": r["test"]["dimension"],
                "passed": r["outcome"]["passed"], "counted": r["outcome"]["counted"]}

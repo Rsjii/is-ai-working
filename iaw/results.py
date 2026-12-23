@@ -282,9 +282,9 @@ def row_for(path, rec, key, r, agent, system, meta, s, has_state, sql, ctx):
     state_known = has_state if has_state is not None else any(t.get("state") for t in trace)  # as rescore.run
     runs, passed, counted, excluded, failed = [], 0, 0, 0, set()
     for i, t in enumerate(trace):
-        read = (ctx["verdicts"].get((base(path), meta["code"], i)) or [None])[-1]
-        if read and read.get("model") not in (None, "", key, agent["model"]):
-            read = None
+        # one file can hold several models: take the last line for this model, not the last line for the run
+        read = next((v for v in reversed(ctx["verdicts"].get((base(path), meta["code"], i)) or [])
+                     if v.get("model") in (None, "", key, agent["model"])), None)
         if read:
             ctx["matched"] += 1
         if engine.agent_failed(t.get("replies") or [t.get("reply", "")]):

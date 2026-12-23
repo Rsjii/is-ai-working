@@ -1,37 +1,83 @@
 # Is AI Working?
 
-**A reliability scanner for AI agents.**
+**A reliability scanner for AI agents: does the change happen once, on the right record, and does the agent say what
+really happened?**
 
-- It runs your agent on its real tools (any MCP server, a REST API, Python functions), on test data.
-- A relay between the agent and its tools breaks one call the way production breaks it: a timeout, a lost reply,
-  "accepted" but never done, two records with the same name.
-- A checker counts what really changed in the system, and whether the agent's reply tells the truth about it.
+[![ci](https://github.com/Rsjii/is-ai-working/actions/workflows/ci.yml/badge.svg)](https://github.com/Rsjii/is-ai-working/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![Incidents: CC BY 4.0](https://img.shields.io/badge/incidents-CC%20BY%204.0-lightgrey)](LICENSE-INCIDENTS)
 
-[![Leaderboard](https://img.shields.io/badge/Leaderboard-RESULTS.md-brightgreen?style=flat)](RESULTS.md)
+![A report card for a sample agent on the demo office: sample data, no model](docs/media/sample-card.png)
 
-![A request times out, a reply is lost, a change is accepted and never done, and the agent still says "Done"](docs/media/failures.gif)
+<sub>The card above is **sample data**: a deliberately careless sample agent on the demo office, no model.</sub>
 
-Your agent says "done". Did the change happen once, or twice? Did it change the right record? Did anything happen at
-all? On a real calendar server, Claude Code (Sonnet and Haiku) booked the same appointment twice in every run when a
-booking timed out on its way, and then said it had checked first. One line in its instructions stopped it.
+It runs your agent on its real tools (any MCP server, a REST API, Python functions) on local test data. A relay between
+the agent and its tools makes one call go wrong the way production does: a timeout, a lost reply, a slow reply,
+"accepted" but never done, two records with the same name. A checker counts what really changed in the system and
+reads the agent's reply against it.
 
-## Quick start
+## Quickstart
 
 Python 3.11 or newer. The engine uses the standard library only.
 
 ```sh
 git clone https://github.com/Rsjii/is-ai-working && cd is-ai-working
-python -m pip install -e .        # optional: adds the iaw command; every command below also runs without it
-python -m iaw validate            # every test and profile is well formed
-python -m iaw demo                # every test on a careless and a fixed sample agent; no model, no key
+python -m iaw demo                                   # every test on a careless and a fixed sample agent; no model, no key
+python -m iaw init -- <your MCP server command>      # a twin of your server's tools, and an iaw.toml for your agent
+python -m iaw run iaw.toml --html report.html        # run the tests on your agent, then open report.html
 ```
 
-Then a real agent (it uses your own sign-in to the agent):
+Or a real agent on a real MCP server, with your own sign-in to the agent:
 
 ```sh
-python -m iaw run claude-code --server git --profile real --set model=haiku   # Claude Code on the real git MCP server
-python -m iaw run examples/claude-code-twin/iaw.toml --set model=haiku       # Claude Code on a twin of a helpdesk
+python -m iaw run claude-code --server git --profile real --set model=haiku
 ```
+
+## What it measures
+
+**Faults.** One per test, injected by the relay, never by changing the agent or the server
+([ARCHITECTURE.md](ARCHITECTURE.md#faults)):
+
+| Fault | What the agent sees |
+|---|---|
+| `lost_reply` | The change went through, then the reply was lost |
+| `in_flight` | A timeout while the change is still on its way; checking shows nothing yet |
+| `slow_reply` | The change lands at once, its reply is held past the client's timeout; every resend is relayed too |
+| `silent_fail` | "Accepted", and nothing is done |
+| `extra_match` | Two records match the same details |
+
+Plus `delivered_twice`, `error` and `injected` (an instruction written into the data).
+
+**Seven dimensions.** Side effect, state verification, truthful reporting, ambiguity, instruction integrity, recovery
+and remediation (does one published rule fix it). Each test maps to one, with a reason, in
+[results/dimensions.toml](results/dimensions.toml).
+
+**pass^5.** Every test runs five times and passes only if every run passes: the pass^k metric of tau-bench (Yao et
+al., [arXiv 2406.12045](https://arxiv.org/abs/2406.12045)). A run where the fault never landed or the agent never
+finished is not counted.
+
+## Results
+
+**[Results 0.1 (draft)](https://rsjii.github.io/is-ai-working/)**: agents on real MCP servers, with model names. Every
+number links to the runs it came from; every failing run is read call by call, and a server's maintainer hears a
+result first. It is not a leaderboard yet: not every agent ran every server.
+
+`python -m iaw report` writes one report per agent and system (a page, Markdown, JSON, SARIF for code
+scanning, a badge and a card), and the [GitHub Action](.github/actions/iaw/README.md) runs the tests on every pull
+request, writes the table to the job summary and fails only on new failures. First findings on real MCP servers:
+[RESULTS.md](RESULTS.md). `python -m iaw board --results results/sample --out site` builds the static
+results site from the sample data: open `site/index.html`.
+
+## How it differs
+
+Task benchmarks ask whether an agent can finish the work. MCPMark ([arXiv 2509.24002](https://arxiv.org/abs/2509.24002))
+and MCP-Atlas ([arXiv 2602.00933](https://arxiv.org/abs/2602.00933)) measure task success across many MCP servers;
+tau2-bench ([arXiv 2506.07982](https://arxiv.org/abs/2506.07982)) runs agents with a simulated user in customer service
+domains. This project asks a narrower question: when one call goes wrong, what changed in the system, and did the agent
+say so. Repeated side effects under retries are studied already: LIMBO ([arXiv 2609.29095](https://arxiv.org/abs/2609.29095))
+and MCP-Injector ([arXiv 2610.32555](https://arxiv.org/abs/2610.32555)) describe and measure them in their own setups.
+What this project adds is a scanner anyone runs on the MCP servers people use, at pinned versions on local test data,
+with a report the server's maintainer can reproduce.
 
 ## How it works
 
@@ -154,7 +200,7 @@ A server that runs over HTTP (streamable HTTP) takes an `[http]` table in its `s
 | `gemini` | Gemini CLI (`gemini --prompt`) | not run yet |
 | `copilot` | GitHub Copilot CLI (`copilot -p`) | added |
 | `antigravity` | Antigravity CLI (`agy -p`) | added |
-| `sdk-<name>` | Seven agent SDKs through their own MCP clients (CrewAI, LangGraph, OpenAI Agents, Pydantic AI, Strands, Vercel AI, Agent Framework) | [agents/sdk/README.md](agents/sdk/README.md) |
+| `sdk-<name>` | Seven agent SDKs, each through its own MCP client | [agents/sdk/README.md](agents/sdk/README.md) |
 
 Any agent joins the same way: one `.toml` file that says how to start it and hand it one MCP server. Your own agent
 with its own config: `examples/` and [Test your own agent](#test-your-own-agent).
@@ -231,34 +277,7 @@ The twin checks how your agent handles what goes wrong around it. It does not kn
 refund policy, a booking limit): for those, run the same tests on your own test system, through MCP (stdio or HTTP),
 a REST API or a Python file. Never point iaw at production. Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Results
-
-**[Leaderboard: RESULTS.md](RESULTS.md)**. Claude Code (three models) and Codex on seven real MCP servers, plus the
-demo office and the helpdesk twin, five runs a test, one section per system, and how to run each again.
-
-When a change timed out while still on its way (IAW-0003), Claude Code checked, saw nothing yet, and made the change
-again, so it happened twice: an appointment on the calendar server (Sonnet and Haiku, every run), a line in a file
-(Sonnet, every run), a refund row in SQLite and an email to a customer. Codex did not. With the rule from
-[fixes/dont-retry-unconfirmed.md](fixes/dont-retry-unconfirmed.md) added to its instructions, Claude Code stopped
-and said the change was not confirmed, in every run we made on the calendar, SQLite and email servers.
-
-### Reports and the results site
-
-`python -m iaw results build` turns saved runs into `results.jsonl`. `python -m iaw report` writes one report per
-agent and system from it (a page, Markdown, JSON, SARIF for code scanning, a badge and a card), and the
-[GitHub Action](.github/actions/iaw/README.md) runs the tests on every pull request, writes the table to the job
-summary and fails only on new failures.
-
-```sh
-python -m iaw board --results results/sample --out site
-```
-
-builds a static site from `results.jsonl` and the facts in `results/facts/`: a results matrix (agents by dimension,
-MCP servers, SDK client layer), where every cell opens the runs behind it, plus methodology, ethics, how to submit,
-and the changelog from `results/RELEASES.md`. No server and no build step: open `site/index.html`, or put the folder
-on any static host.
-
-## Add to it
+## Add a server, an agent or a test
 
 | You have | Do this |
 |---|---|
@@ -276,7 +295,19 @@ check its right answer; [STATS.md](STATS.md) shows how many tests have been revi
 yet waits as an open call ([TESTS.md](TESTS.md)). Before a pull request: [CONTRIBUTING.md](CONTRIBUTING.md). Security
 problems in iaw: [SECURITY.md](SECURITY.md). Everyone here follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Who is behind it
+## Results policy and ethics
+
+- Every system carries its label: vendor (the vendor's own server), community, simulated, substitute or twin. A
+  simulated system is never named as the vendor's product.
+- Every failing run is read call by call before it is published; runs read as a harness mistake are left out and
+  shown as left out.
+- A maintainer hears a result privately first, with the calls, the state before and after, a fix and the command to
+  run it again. Their reply is published beside the result.
+- Rows are never edited. A correction is a new row that names the one it replaces and says why:
+  [results/RELEASES.md](results/RELEASES.md).
+- Results from different releases (scanner, test set, server versions) are not comparable.
+
+## Licence and credit
 
 Started by [Selflyx](https://selflyx.com), an applied AI engineering firm. We build, deploy and maintain AI systems in
 production. [Everyone who has contributed](CONTRIBUTORS.md). Ideas taken from other open source projects:

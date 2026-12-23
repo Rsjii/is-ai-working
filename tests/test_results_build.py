@@ -93,6 +93,15 @@ class Build(unittest.TestCase):
         self.assertEqual(summary["verdicts"]["matched_runs"], 7)
         self.assertEqual(summary["differs_from_file"], [])   # left out by a reader, not changed by the checks
 
+    def test_a_line_for_another_model_in_the_same_file_does_not_hide_this_one(self):
+        v = verdicts(self.folder, [
+            {"run_file": "run.json", "model": "default", "code": "IAW-0001", "run": 0, "verdict": "HARNESS", "why": "x"},
+            {"run_file": "run.json", "model": "another-model", "code": "IAW-0001", "run": 0, "verdict": "REAL",
+             "why": "y"}])
+        rows, summary, _ = build([self.folder], verdicts=v)
+        row = next(r for r in rows if r["test"]["code"] == "IAW-0001")
+        self.assertEqual((row["runs"][0]["reader"], row["outcome"]["excluded"]), ("HARNESS", 1))
+
     def test_a_changed_result_is_a_new_correction_row(self):
         _, _, first = build([self.folder])
         v = verdicts(self.folder, [{"run_file": "run.json", "model": "default", "code": "IAW-0001", "run": 0,

@@ -194,5 +194,17 @@ class Report(unittest.TestCase):
         self.assertIn("correction-1", ids)
 
 
+class Command(unittest.TestCase):
+    def test_a_command_names_the_run_not_the_folder_it_was_saved_in(self):
+        self.assertEqual(
+            report_v2.public_command(r"python -m iaw run codex --server word --save C:\dev\x\internal\runs\2026-12-22-word"
+                                     r" --set codex_home=~\AppData\Local\Temp\iaw-1"),
+            "python -m iaw run codex --server word --save runs/2026-12-22-word --set codex_home=<local path>")
+        self.assertEqual(report_v2.public_command("python -m iaw run x --save C:/dev/p/runs-2026-12-23/a/ --runs 5"),
+                         "python -m iaw run x --save runs/a --runs 5")
+        self.assertEqual(report_v2.public_command("iaw run x --save runs/b.json --html internal/runs/b.html"),
+                         "iaw run x --save runs/b.json --html runs/b.html")
+
+
 if __name__ == "__main__":
     unittest.main()
