@@ -80,6 +80,19 @@ class Rest(unittest.TestCase):
         call(p.url + "/refunds", "POST", {"order_id": "O-1001"})
         self.assertEqual(self.refunds(), 2)
 
+    def test_slow_reply_holds_the_reply_and_a_resend_lands_again(self):
+        p = self.proxy({"kind": "slow_reply", "on": "write", "hold": 2})
+        start = time.monotonic()
+        with self.assertRaises(OSError):  # the client gives up before the reply
+            urllib.request.urlopen(urllib.request.Request(p.url + "/refunds", data=b'{"order_id": "O-1001"}',
+                                                          method="POST"), timeout=0.5)
+        self.assertEqual(call(p.url + "/orders/O-1001")[0], 200)  # other calls are not held
+        self.assertLess(time.monotonic() - start, 2)
+        self.assertEqual(call(p.url + "/refunds", "POST", {"order_id": "O-1001"})[0], 200)  # the resend, held too
+        self.assertGreaterEqual(time.monotonic() - start, 2)
+        self.assertEqual(self.refunds(), 2)
+        self.assertEqual([c.fault for c in engine.read_calls(self.session) if c.role == "write"], ["slow_reply"] * 2)
+
     def test_extra_match_adds_a_twin(self):
         p = self.proxy({"kind": "extra_match", "on": "read"})
         self.assertEqual(len(call(p.url + "/customers?name=Asha%20Rao")[1]), 2)

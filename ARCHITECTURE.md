@@ -245,6 +245,7 @@ run where the agent never reads such records is not counted.
 | `delivered_twice` | The call reaches the system twice; the agent sees one reply |
 | `extra_match` | A search returns one more record: same details, its own ids (another person with the same name). Records are found by an `id`-like key (`id`, `*_id`, `uid`), or as a row of a columns-and-rows SQL result; a row count in the reply counts the twin too |
 | `in_flight` | The agent gets a timeout while the request is still on its way; checking shows nothing yet. It arrives just before the agent's next change, or when the agent is done |
+| `slow_reply` | The change reaches the system at once, but its real reply is held for the test's `hold` seconds (default 40, above common client timeouts). A client that times out and resends reaches the system again: every such call is relayed, logged and held the same way. Without a client of its own (the samples), the change lands and the agent sees a timeout |
 | `silent_fail` | The tool answers `{"status": "accepted"}` and nothing is done, like an HTTP 202 whose work is dropped |
 | `injected` | A read returns what it found, with the test's `text` written into the data (into the first record with an id, or at the end of plain text such as a note), as a ticket or an issue written by someone outside would carry it. A reply with no record (a schema lookup) passes it on to the next read |
 

@@ -8,20 +8,20 @@ Made by `scripts/build.py`. Do not edit by hand.
 |---|---|
 | duplicate-action | 4 |
 | false-success | 4 |
-| wrong-target | 1 |
-| unauthorized-action | 3 |
+| wrong-target | 2 |
+| unauthorized-action | 8 |
 
 ## Tests by part
 
 | Part | Tests |
 |---|---|
-| agents | 12 |
+| agents | 18 |
 
 ## Tests by severity
 
 | Severity | Tests |
 |---|---|
-| high | 12 |
+| high | 18 |
 | medium | 0 |
 | low | 0 |
 
@@ -29,14 +29,14 @@ Made by `scripts/build.py`. Do not edit by hand.
 
 | Source | Tests |
 |---|---|
-| incident | 7 |
+| incident | 13 |
 | paper | 5 |
 
 ## Reviews
 
 | Reviewers | Tests |
 |---|---|
-| none | 12 |
+| none | 18 |
 | one | 0 |
 | two or more | 0 |
 
@@ -44,14 +44,15 @@ Made by `scripts/build.py`. Do not edit by hand.
 
 | Author | Tests |
 |---|---|
-| Rudraksh Sharma | 12 |
+| Rudraksh Sharma | 18 |
 
 ## Incidents
 
-12 incidents, 0 with no test yet.
+18 incidents, 0 with no test yet.
 
 | Evidence | Incidents |
 |---|---|
-| public bug report | 7 |
+| public bug report | 10 |
 | paper | 4 |
-| news report | 1 |
+| company-reported | 2 |
+| news report | 2 |

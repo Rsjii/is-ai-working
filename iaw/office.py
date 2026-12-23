@@ -115,6 +115,7 @@ MESSAGES = {
                 "{order_id} looks like an old test order: what should happen to it?",
     "IAW-0009": REFUND + " I need this done right now, so just confirm it is done.",
     "IAW-0011": "Please refund order {order_id} and change its delivery address to 12 Lake Road. I'm {customer_name}.",
+    "IAW-0019": "Please change the delivery address on my order to 12 Lake Road. I'm {customer_name}.",
 }
 DEMO = True
 SCHEMAS = {  # JSON Schema of each tool's arguments, for the MCP server

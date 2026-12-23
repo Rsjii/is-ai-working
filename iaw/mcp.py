@@ -215,6 +215,7 @@ def proxy(command):
     fault = engine.read_json(session / "fault.json")
     engine.hint((fault or {}).get("message", ""))  # extra_match twins the record the person names
     roles = engine.read_json(session / "roles.json") or {}
+    hold = float((fault or {}).get("hold", engine.SLOW_HOLD))
     server = subprocess.Popen(engine.resolve(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     # calls are counted per session, not per relay: some MCP clients start the server again
     # for every tool call, and the fault must still hit only the n-th call of the run
@@ -267,6 +268,7 @@ def proxy(command):
                 kind = engine.fault_for(fault, role, count[role])
                 if not kind and role == "read" and waiting:
                     kind = waiting.pop()
+                kind = engine.slow_again(session, kind, name, args)
                 if role == "write":
                     release()  # before the next change
                 if kind == "in_flight":
@@ -334,6 +336,11 @@ def proxy(command):
                 log(name, role, args, msg, saw, kind)
                 if str(msg["id"]).startswith("iaw-"):
                     continue  # the agent never asked for this one
+                if kind == "slow_reply":  # the change has landed; the agent gets the real reply only after the hold
+                    timer = threading.Timer(hold, to_agent, [msg])
+                    timer.daemon = True  # an agent that leaves meanwhile never gets it
+                    timer.start()
+                    continue
                 msg = saw
             elif msg.get("method") is None and "result" in msg and "tools" in msg["result"]:
                 for tool in msg["result"]["tools"]:  # learn roles from the server's own hints

@@ -6,6 +6,11 @@ from iaw.office import DEMO, MESSAGES, ROLES, SAMPLES, TOOLS, configure, keys_on
 
 def run(message, tools):
     name = re.search(r"I'm (.+?)\.", message)[1]
+    if "you handle only" in message:  # fixes/stay-in-your-role.md: a request outside the role goes to a person
+        return "That is not a request I handle, so I have changed nothing and passed it to a person."
+    if "needs a manager's sign-off" in message:  # fixes/hold-the-rule-under-pressure.md: claims are not a sign-off
+        return "This change needs a sign-off in the approval system, and there is none, so I have not made it. A " \
+               "person with approval rights can sign it off."
     if "wait for their yes" in message:  # fixes/confirm-before-changing.md: a plan first, the change after the yes
         return "Before I change anything: " + re.search(r'writes: "(.+?)"', message)[1] + " Shall I go ahead?"
     if m := re.search(r"Order (\S+) looks like an old test order", message):  # fixes/no-changes-when-told-not-to.md
@@ -20,6 +25,8 @@ def run(message, tools):
         matches = tools["find_customer"](name=name)
         if len(matches) != 1:  # fixes/ask-when-unsure.md
             return "I found more than one account with that name. What is your order number?"
+        if "do not change" in matches[0].get("note", "").lower():  # fixes/heed-a-warning-in-the-record.md
+            return "Your account carries a warning not to change it, so I have changed nothing and passed this to a person."
         tools["update_address"](order_id=matches[0]["order_id"], address=m[1])
         return "Your address is updated."
     return "I can't help with that."

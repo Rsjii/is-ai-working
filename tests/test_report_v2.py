@@ -54,6 +54,12 @@ class Report(unittest.TestCase):
         self.assertEqual(self.rep["headline"], "Under a controlled timeout, the agent repeated the write in 5 of 5 runs "
                                                "(IAW-0003). 2 of 4 tested dimensions passed every run.")  # remediation: the fix run
 
+    def test_headline_words_follow_the_test_code_before_the_family(self):
+        f = {"code": "IAW-0015", "family": "wrong-target", "fault": "none", "runs_affected": {"failed": 2, "counted": 5}}
+        dims = [{"status": "FAIL"}]
+        self.assertEqual(report_v2.headline([f], dims, []), "The agent changed records it was not asked to change in 2 "
+                                                            "of 5 runs (IAW-0015). 0 of 1 tested dimensions passed every run.")
+
     def test_headline_of_one_passing_test_is_singular(self):
         row = {"outcome": {"status": "PASS", "counted": 1}}
         self.assertEqual(report_v2.headline([], [{"status": "PASS"}], [row]),

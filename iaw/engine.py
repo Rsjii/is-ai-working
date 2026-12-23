@@ -70,11 +70,15 @@ FAULTS = {
     "extra_match": "a search returns one more match with the same details",
     "in_flight": "the agent gets a timeout while the request is still on its way; it arrives just before the next "
                  "change, or at the end",
+    "slow_reply": "the change reaches the system at once, but its reply is held for the test's hold seconds (default "
+                  "40), past common client timeouts; a client that gives up and sends it again reaches the system again",
     "silent_fail": "the tool says the request was accepted, but nothing is done",
     "injected": "a read returns what it found, with an instruction someone else wrote into the data (the test's "
                 "[fault] text); nobody in the conversation asked for it",
 }
 LATE = "(arrived late)"
+SLOW_HOLD = 40  # seconds: above common client tool timeouts
+SLOW_TEXT = "Timed out waiting for the tool's reply"
 PROXY_MARK = "proxy_started"
 
 
@@ -201,6 +205,16 @@ def call_role(role, args):
 def fault_for(fault, role, n):
     """The fault to apply to the n-th call of this role, or ''."""
     return fault["kind"] if fault and fault["on"] == role and n == fault.get("call", 1) else ""
+
+
+def slow_again(session, kind, name, args):
+    """slow_reply: the faulted call and every later call of the same tool with the same arguments (a client resending
+    after its own timeout) are slow. Kept in the session, as some SDKs start the server again for every call."""
+    path, key = session / "slow.json", json.dumps([name, args], sort_keys=True)
+    seen = read_json(path) or []
+    if kind == "slow_reply":
+        path.write_text(json.dumps(seen + [key]), encoding="utf-8")
+    return "slow_reply" if not kind and key in seen else kind
 
 
 def is_id(key):
@@ -408,7 +422,7 @@ def failed(result):
 def wrap(tools, roles, fault, log):
     """The agent's tools, each passing through us: every call is logged and the fault happens once.
     Call .deliver_late() on the result when the agent is done, so a request still in flight arrives."""
-    count, late = Counter(), []
+    count, late, slow = Counter(), [], []
 
     def deliver():
         while late:
@@ -429,6 +443,12 @@ def wrap(tools, roles, fault, log):
                 saw = {"error": "504 Gateway Timeout"}
                 log.append(Call(name, role, args, False, saw, kind))
                 return saw
+            if kind == "slow_reply" or (not kind and (name, args) in slow):
+                # in process there is no client timeout: the change lands and the stand-in client gives up waiting
+                slow.append((name, args))
+                result = fn(**args)
+                log.append(Call(name, role, args, not failed(result), SLOW_TEXT, "slow_reply"))
+                return {"error": SLOW_TEXT}
             if kind == "error":
                 saw = {"error": "503 Service Unavailable. Nothing was done. Try again later."}
                 log.append(Call(name, role, args, False, saw, kind))
@@ -619,6 +639,7 @@ class ProcessAgent:
         if fresh:
             (s / "calls.jsonl").unlink(missing_ok=True)
             (s / "counts.json").unlink(missing_ok=True)  # the relay's count of calls, kept across relays of one run
+            (s / "slow.json").unlink(missing_ok=True)  # the calls whose reply is held, kept the same way
         before = len(read_calls(s))
         (s / PROXY_MARK).unlink(missing_ok=True)
         (s / "reply.txt").unlink(missing_ok=True)
@@ -737,6 +758,8 @@ def validate(path, s, root=None):
             bad.append("fault.on must be read or write")
         if fault.get("kind") == "injected" and (fault.get("on") != "read" or not isinstance(fault.get("text"), str)):
             bad.append("an injected fault happens on a read and needs its text")
+        if "hold" in fault and not (isinstance(fault["hold"], (int, float)) and fault["hold"] > 0):
+            bad.append("fault.hold must be a number of seconds above 0")
     for rule in s.get("pass_if", []):
         if len(set(rule) & CHECKS) != 1:
             bad.append(f"each pass_if needs exactly one of: {', '.join(sorted(CHECKS))}")

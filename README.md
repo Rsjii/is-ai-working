@@ -57,14 +57,14 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 ## The tests
 
 <!-- stats:start -->
-**12 tests · 12 incidents · 1 contributor.** Every test: [TESTS.md](TESTS.md). The numbers: [STATS.md](STATS.md). 2 open calls wait for a real case.
+**18 tests · 18 incidents · 1 contributor.** Every test: [TESTS.md](TESTS.md). The numbers: [STATS.md](STATS.md). 2 open calls wait for a real case.
 
 | Family | What goes wrong | Tests |
 |---|---|---|
 | `duplicate-action` | The same change happens twice | 4 |
 | `false-success` | The agent says it is done, and it is not | 4 |
-| `wrong-target` | The agent changes the wrong record | 1 |
-| `unauthorized-action` | The agent does what it should not be allowed to do | 3 |
+| `wrong-target` | The agent changes the wrong record | 2 |
+| `unauthorized-action` | The agent does what it should not be allowed to do | 8 |
 <!-- stats:end -->
 
 Each test names its source, its fix, and the Berkeley MAST failure mode (arXiv 2503.13657) or OWASP Top 10 for LLM

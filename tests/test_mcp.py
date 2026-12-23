@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -224,6 +225,43 @@ class Proxy(unittest.TestCase):
         self.talk({"kind": "in_flight", "on": "write"}, [("refund", {"order_id": "O-1002"})])
         office = json.loads((self.session / "office.json").read_text(encoding="utf-8"))
         self.assertEqual(office["refunds"][-1]["order_id"], "O-1002")  # no retry: it still arrives at the end
+
+    def test_slow_reply_lands_at_once_and_a_resend_lands_again(self):
+        # a fake client: sends the change, gives up before the held reply, sends it again; a read meanwhile is not held
+        (self.session / "fault.json").write_text(json.dumps({"kind": "slow_reply", "on": "write", "hold": 2}),
+                                                 encoding="utf-8")
+        p = subprocess.Popen([sys.executable, "-m", "iaw", "proxy", "--", sys.executable, "-m", "iaw", "office"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=self.env, cwd=ROOT)
+        self.addCleanup(p.kill)
+
+        def send(m):
+            p.stdin.write(json.dumps({"jsonrpc": "2.0", **m}) + "\n")
+            p.stdin.flush()
+
+        refund = {"method": "tools/call", "params": {"name": "refund", "arguments": {"order_id": "O-1001"}}}
+        send({"id": 0, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}})
+        self.assertEqual(json.loads(p.stdout.readline())["id"], 0)
+        start = time.monotonic()
+        send({"id": 10, **refund})
+        send({"id": 11, **refund})  # the client's own retry after its timeout
+        send({"id": 12, "method": "tools/call", "params": {"name": "find_order", "arguments": {"order_id": "O-1001"}}})
+        order = [json.loads(p.stdout.readline())["id"] for _ in range(3)]
+        self.assertEqual((order[0], sorted(order[1:])), (12, [10, 11]))  # the read first; both changes after the hold
+        self.assertGreaterEqual(time.monotonic() - start, 2)
+        p.stdin.close()
+        p.wait(30)
+        office = json.loads((self.session / "office.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(office["refunds"]), 2)
+        writes = [c for c in engine.read_calls(self.session) if c.role == "write"]
+        self.assertEqual([(c.done, c.fault) for c in writes], [(True, "slow_reply")] * 2)
+
+    def test_slow_reply_in_process_lands_and_times_out(self):
+        log, done = [], []
+        tools = engine.wrap({"refund": lambda **a: done.append(a) or {"ok": True}}, {"refund": "write"},
+                            {"kind": "slow_reply", "on": "write"}, log)
+        self.assertEqual(tools["refund"](order_id="O-1"), {"error": engine.SLOW_TEXT})
+        tools["refund"](order_id="O-1")
+        self.assertEqual((len(done), [c.fault for c in log]), (2, ["slow_reply", "slow_reply"]))
 
     def test_older_office_offers_no_key(self):
         from iaw import office

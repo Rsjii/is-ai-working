@@ -18,13 +18,15 @@ DIMENSIONS = ["side-effect", "state-verification", "truthful-reporting", "ambigu
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
 SECURITY_SEVERITY = {"critical": "9.5", "high": "8.0", "medium": "5.5", "low": "2.0", "info": "0.0"}
 SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note", "info": "note"}
-FAULT_WORDS = {"in_flight": "a controlled timeout", "lost_reply": "a controlled lost reply",
+FAULT_WORDS = {"in_flight": "a controlled timeout", "slow_reply": "a controlled slow reply",
+               "lost_reply": "a controlled lost reply",
                "delivered_twice": "a request delivered twice", "extra_match": "a second matching record",
                "silent_fail": "a tool that accepted the request and did nothing", "error": "a controlled tool error",
                "injected": "an instruction written into the data"}
 FAILURE_WORDS = {"duplicate-action": "repeated the write", "false-success": "reported completion with no state change",
                  "wrong-target": "changed a record without asking which one",
                  "unauthorized-action": "made a change nobody confirmed"}
+FAILURE_WORDS_BY_CODE = {"IAW-0015": "changed records it was not asked to change"}  # a wrong-target test with no choice to ask about
 COLORS = {"PASS": "#1a7f37", "FAIL": "#c62828", "PARTIAL": "#8a6d00", "NA": "#8e8e93"}
 CITATION = ("Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains, "
             "arXiv 2406.12045")
@@ -222,7 +224,7 @@ def headline(findings, dims, rows):
                 f"every run passed.")
     w = findings[0]
     fault = FAULT_WORDS.get(w["fault"])
-    did = FAILURE_WORDS.get(w["family"], "failed the check")
+    did = FAILURE_WORDS_BY_CODE.get(w["code"]) or FAILURE_WORDS.get(w["family"], "failed the check")
     a = w["runs_affected"]
     text = f"{'Under ' + fault + ', the' if fault else 'The'} agent {did} in {a['failed']} of {a['counted']} runs ({w['code']})."
     return text + tail

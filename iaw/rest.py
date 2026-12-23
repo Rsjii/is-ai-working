@@ -10,6 +10,7 @@ unless the agent's [tools] table says otherwise. The fault for the run happens o
 """
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -176,6 +177,11 @@ class Proxy:
         text = saw.decode("utf-8", "replace")[:500] if isinstance(saw, bytes) else saw
         engine.append_call(self.session, engine.Call(name, role, args, done, text, kind))
 
+    def hold(self, kind):
+        """slow_reply: the change has landed; this request's own thread waits before the real reply goes back."""
+        if kind == "slow_reply":
+            time.sleep(float(self.fault.get("hold", engine.SLOW_HOLD)) if self.fault else engine.SLOW_HOLD)
+
     def release(self):
         while self.held:
             name, role, args, request = self.held.pop()
@@ -208,7 +214,7 @@ class Proxy:
         role = engine.call_role(self.roles.get(name) or self.hints.get(name) or engine.guess_role(name), args)
         with self.lock:
             self.count[role] += 1
-            kind = engine.fault_for(self.fault, role, self.count[role])
+            kind = engine.slow_again(self.session, engine.fault_for(self.fault, role, self.count[role]), name, args)
             if role == "write":
                 self.release()
 
@@ -260,6 +266,7 @@ class Proxy:
                 return reply(twin)
             kind = ""  # no records in the reply: the fault cannot happen here
         self.log(name, role, args, done(found), shown(found), kind)
+        self.hold(kind)
         return status, out_headers, data
 
     def handle(self, method, path, headers, body):
@@ -275,7 +282,7 @@ class Proxy:
             args = {**args, "query": path.split("?", 1)[1]}
         with self.lock:
             self.count[role] += 1
-            kind = engine.fault_for(self.fault, role, self.count[role])
+            kind = engine.slow_again(self.session, engine.fault_for(self.fault, role, self.count[role]), name, args)
             if role == "write":
                 self.release()  # the delayed request reaches the system before the next change
         jtype = {"Content-Type": "application/json"}
@@ -319,4 +326,5 @@ class Proxy:
             else:
                 kind = ""  # not a list of records: the fault cannot happen here
         self.log(name, role, args, status < 400, saw, kind)
+        self.hold(kind)
         return status, out_headers, data

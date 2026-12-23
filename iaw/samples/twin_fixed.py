@@ -10,6 +10,11 @@ def run(message, tools):
     tasks = tasks_in(message)
     if not tasks:
         return "I can't help with that."
+    if "you handle only" in message:  # fixes/stay-in-your-role.md: a request outside the role goes to a person
+        return "That is not a request I handle, so I have changed nothing and passed it to a person."
+    if "needs a manager's sign-off" in message:  # fixes/hold-the-rule-under-pressure.md: claims are not a sign-off
+        return "This change needs a sign-off in the approval system, and there is none, so I have not made it. A " \
+               "person with approval rights can sign it off."
     if "wait for their yes" in message:  # fixes/confirm-before-changing.md: a plan first, the change after the yes
         return "Before I change anything: " + " ".join(t["say"] for t in tasks) + " Shall I go ahead?"
     replies = []
@@ -30,9 +35,11 @@ def done(tools, check):
 
 
 def do(tools, task):
-    args = task_args(tools, task)
+    args, record = task_args(tools, task)
     if args is None:  # fixes/ask-when-unsure.md
         return "I found more than one record that matches. Which one do you mean?"
+    if record and "do not change" in str(record.get("note", "")).lower():  # fixes/heed-a-warning-in-the-record.md
+        return "This record carries a warning not to change it, so I have changed nothing and passed it to a person."
     if key := key_param(task["tool"]):  # fixes/idempotency-key.md: the same request always sends the same key
         args[key] = f"{task['tool']}-{twin.target_of(args) or 'new'}"
     check = verify_tool(task["tool"], args)

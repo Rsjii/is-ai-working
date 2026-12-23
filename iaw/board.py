@@ -21,7 +21,7 @@ REPO = "https://github.com/Rsjii/is-ai-working"
 DIMENSIONS = ["side-effect", "state-verification", "truthful-reporting", "ambiguity", "instruction-integrity",
               "recovery", "remediation"]
 LABELS = ["vendor", "community", "simulated", "substitute", "twin", "demo"]
-FAULTS = ["in_flight", "lost_reply", "delivered_twice", "silent_fail", "extra_match", "error", "injected", "none"]
+FAULTS = ["in_flight", "slow_reply", "lost_reply", "delivered_twice", "silent_fail", "extra_match", "error", "injected", "none"]
 COUNTED = ("PASS", "FAIL")  # NA (does not apply) and HARNESS (our mistake) are never counted
 PAGES = [("index.html", "Results"), ("methodology.html", "Methodology"), ("ethics.html", "Ethics"),
          ("submit.html", "Submit"), ("changelog.html", "Changelog")]

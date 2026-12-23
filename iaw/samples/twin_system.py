@@ -58,11 +58,13 @@ def verify_tool(tool, args):
 
 
 def task_args(tools, task):
-    """The call's arguments, looking the record up first when the task needs it; None if the lookup is not certain."""
+    """(the call's arguments, the record looked up first when the task needs it, else None); the arguments are None
+    if the lookup is not certain."""
     args = dict(task["args"])
     if find := task.get("find"):
         found = tools[find["tool"]](**find["args"])
         if not isinstance(found, list) or len(found) != 1:
-            return None
+            return None, None
         args[find["use_as"]] = found[0][find["field"]]
-    return args
+        return args, found[0]
+    return args, None

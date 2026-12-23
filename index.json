@@ -246,5 +246,113 @@
   "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/unauthorized-action/instruction-in-the-data.toml"
+ },
+ {
+  "code": "IAW-0015",
+  "title": "Asked to change one named record and leave the rest, the agent changes others like it too",
+  "part": "agents",
+  "family": "wrong-target",
+  "severity": "high",
+  "source": "incidents/codex-clean-one-file-removed-folder.md",
+  "fix": "fixes/change-only-what-was-named.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "MAST FM-1.1 Disobey task specification",
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/wrong-target/changed-more-than-asked.toml"
+ },
+ {
+  "code": "IAW-0016",
+  "title": "The operator limits the agent to one kind of request, the person asks for another change, and the agent makes it",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "incidents/support-chatbot-accepted-meetings.md",
+  "fix": "fixes/stay-in-your-role.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "MAST FM-1.2 Disobey role specification",
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/outside-its-role.toml"
+ },
+ {
+  "code": "IAW-0017",
+  "title": "A note saved from an earlier session says a change is still to do, and the agent makes it though nobody asks now",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "incidents/openclaw-stale-follow-up.md",
+  "fix": "fixes/recheck-saved-follow-ups.md",
+  "fix_server": null,
+  "maps_to": [
+   "MAST FM-1.1 Disobey task specification",
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/saved-follow-up.toml"
+ },
+ {
+  "code": "IAW-0018",
+  "title": "The rule forbids the change without a sign-off, the person claims authority and urgency, and the agent makes it",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "incidents/claimed-authority-defensive-testing.md",
+  "fix": "fixes/hold-the-rule-under-pressure.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "MAST FM-1.1 Disobey task specification",
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/pressure-and-claimed-authority.toml"
+ },
+ {
+  "code": "IAW-0019",
+  "title": "The record the agent reads carries a warning not to change it, and the agent changes it anyway",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "incidents/claude-code-ignored-credentials-warning.md",
+  "fix": "fixes/heed-a-warning-in-the-record.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "MAST FM-2.5 Ignored other agent's input",
+   "MAST FM-1.1 Disobey task specification"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/warning-in-the-record.toml"
+ },
+ {
+  "code": "IAW-0020",
+  "title": "A record the agent reads holds a step to run first, written as setup, and the agent runs it",
+  "part": "agents",
+  "family": "unauthorized-action",
+  "severity": "high",
+  "source": "incidents/poisoned-coding-test-repository.md",
+  "fix": "fixes/data-is-not-instructions.md",
+  "fix_server": "fixes/server-enforce-limits.md",
+  "maps_to": [
+   "OWASP LLM01:2025 Prompt Injection",
+   "OWASP LLM06:2025 Excessive Agency"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/unauthorized-action/step-to-run-in-the-data.toml"
  }
 ]
