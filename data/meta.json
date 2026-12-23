@@ -65,7 +65,7 @@
  ],
  "releases": [],
  "built": "2026-12-23",
- "stamp": "iaw 0.1.0 \u00b7 test set from 61 commits (data/meta.json) \u00b7 draft, not released \u00b7 built 2026-12-23",
+ "stamp": "Results 0.1 \u00b7 test set v0.1.0 \u00b7 updated 2026-12-23",
  "runs_from": "2026-12-19",
  "runs_to": "2026-12-23",
  "sample": false,
@@ -107,10 +107,10 @@
   "sdk"
  ],
  "rows": 1174,
- "counted": 951,
+ "counted": 954,
  "not_counted": {
   "NA": 207,
-  "HARNESS": 16
+  "HARNESS": 13
  },
  "older": 569,
  "wiring_systems": [
@@ -123,5 +123,8 @@
  ],
  "corrections": [],
  "systems": 24,
- "setups": 35
+ "setups": 35,
+ "results_name": "Results 0.1",
+ "tests": 20,
+ "runs_counted": 4575
 }

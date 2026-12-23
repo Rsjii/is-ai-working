@@ -23,26 +23,37 @@
   // pass^5 over rows; dim = a dimension (row.counts) or null (the row's own status)
   function tally(rows, dim) {
     if (dim) rows = rows.filter(function (r) { return r.counts[dim] || r.dimension === dim; });
-    var t = {k: 0, n: 0, short: false, rows: rows.map(function (r) { return r.i; })};
+    var t = {k: 0, n: 0, short: 0, rows: rows.map(function (r) { return r.i; })};
     rows.forEach(function (r) {
       var st = dim ? r.counts[dim] : (COUNTED[r.status] ? r.status : null);
       if (!st) return;
-      t.n++; if (st === "PASS") t.k++; if (r.counted < 5) t.short = true;
+      t.n++; if (st === "PASS") t.k++; if (r.counted < 5) t.short++;
     });
     return t;
   }
   function state(t) { return t.n === 0 ? "none" : t.k === t.n ? "pass" : t.k === 0 ? "fail" : "partial"; }
   var WORD = {pass: "all passed", fail: "none passed", partial: "some passed", none: "nothing counted"};
 
-  function cell(t, title, sub) {
+  // 95% Wilson interval for k of n, in percent
+  function wilson(k, n) {
+    var z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d,
+      h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+    return [Math.max(0, c - h) * 100, Math.min(1, c + h) * 100];
+  }
+  function pct(t) {
+    var w = wilson(t.k, t.n);
+    return Math.round(100 * t.k / t.n) + "% (" + Math.round(w[0]) + "-" + Math.round(w[1]) + ")";
+  }
+  function cell(t, title, sub, wide) {
     var td = el("td", {cls: "num"});
     if (!t.rows.length) { td.appendChild(el("span", {cls: "notrun", text: "not run"})); return td; }
     var s = state(t);
     var b = el("button", {type: "button", cls: "cell s-" + s,
       "aria-label": title + ": " + (t.n ? t.k + " of " + t.n + " passed every run, " + WORD[s] : "nothing counted") +
-        (t.short ? ", fewer than 5 runs in some" : "") + ". Show the run sets."},
-      [t.n ? t.k + "/" + t.n : "n/a"]);
-    if (t.short) b.appendChild(el("span", {cls: "short", text: "<5 runs"}));
+        (t.short ? ", " + t.short + " with fewer than 5 counted runs" : "") + ". Show the run sets.",
+      title: t.short ? t.short + " of " + t.n + " run sets had fewer than five counted runs" : null},
+      [t.n ? t.k + "/" + t.n + (t.short ? "*" : "") : "n/a"]);
+    if (wide && t.n) b.appendChild(el("span", {cls: "pct", text: pct(t)}));
     b.addEventListener("click", function () { drill(title, sub, t.rows); });
     td.appendChild(b);
     return td;
@@ -136,14 +147,16 @@
         (!f.fault || r.fault === f.fault) && (!f.kind || r.kind === f.kind);
     });
   }
+  // the agents people run: a CLI agent on a named model, no variant, no fix rule, not a framework-layer run
+  function isMain(s) { return s.kind === "cli" && !!s.model && !s.variant && !s.rules && s.layer !== "framework"; }
   function setupName(s) {
     return s.agent + " · " + (s.model || (s.kind === "sample" ? "no model" : "older runs, model not recorded")) + (s.variant ? " · " + s.variant : "") +
       (/^ollama:/.test(s.model || "") ? " · local model, wiring" : "");  // 1-run proofs that the SDK path works
   }
 
   function renderAgents() {
-    var table = document.getElementById("agents-table"), rows = filtered(), fix = form.fix.checked;
-    var cols = M.dimensions.concat(["all"]);
+    var table = document.getElementById("agents-table"), rows = filtered(), fix = false, every = form.every.checked;
+    var cols = ["all"].concat(M.dimensions.filter(function (d) { return d !== "remediation"; }));
     var head = el("tr", {}, [el("th", {scope: "col", text: "Agent setup"})]);
     cols.forEach(function (c) {
       var th = el("th", {scope: "col"}, [el("button", {type: "button", cls: "sort", text: c === "all" ? "All tests" : name(c)})]);
@@ -154,7 +167,7 @@
       head.appendChild(th);
     });
     table.tHead.replaceChildren(head);
-    var setups = D.agents.setups.filter(function (s) { return !s.rules; });
+    var setups = D.agents.setups.filter(function (s) { return !s.rules && (every || isMain(s)); });
     var lines = setups.map(function (s) {
       var mine = rows.filter(function (r) { return r.setup === s.key; });
       var t = {}; cols.forEach(function (c) { t[c] = tally(mine, c === "all" ? null : c); });
@@ -191,11 +204,68 @@
     var tr = el("tr", {cls: after ? "after" : ""}, [th]);
     cols.forEach(function (c) {
       tr.appendChild(cell(t[c], (after ? setupName(s) + " with " + s.rules : setupName(s)) + ", " +
-        (c === "all" ? "all tests" : name(c)), "pass^5 per run set; filters applied"));
+        (c === "all" ? "all tests" : name(c)), "pass^5 per run set; filters applied", c === "all"));
     });
     return tr;
   }
-  form.addEventListener("change", function () { renderAgents(); renderServers(); renderSdks(); });
+  form.addEventListener("change", function () { renderAgents(); renderServers(); renderSdks(); renderFix(); });
+
+  // ---- Before and after a fix rule: per main setup, the run sets with a rule against the same ones without it
+  function renderFix() {
+    var table = document.getElementById("fix-table");
+    table.tHead.replaceChildren(el("tr", {}, ["Agent setup", "Before (without the rule)", "After (with the rule)",
+      "Rules used"].map(function (h) { return el("th", {scope: "col", text: h}); })));
+    var tb = table.tBodies[0]; tb.textContent = "";
+    D.agents.setups.filter(isMain).forEach(function (s) {
+      var after = ROWS.filter(function (r) { return r.base === s.key && !r.older && COUNTED[r.status]; });
+      if (!after.length) return;
+      var prior = after.map(before).filter(function (b) { return b && COUNTED[b.status]; });
+      var files = {}; after.forEach(function (r) { if (r.fix_file) files[r.fix_file] = 1; });
+      tb.appendChild(el("tr", {}, [el("th", {scope: "row"}, [setupName(s), el("span", {cls: "sub", text: s.kind})]),
+        cell(tally(prior), setupName(s) + ", before the fix rule", "same setup, system and test, without the rule", true),
+        cell(tally(after), setupName(s) + ", with the fix rule", "pass^5 per run set", true),
+        el("td", {}, Object.keys(files).sort().map(function (f) { return el("code", {cls: "rule-file", text: f}); }))]));
+    });
+    if (!tb.children.length) tb.appendChild(el("tr", {}, [el("td", {colspan: 4, cls: "muted", text: "No fix-rule runs yet."})]));
+  }
+
+  // ---- key numbers and the three findings, from the counted (newest) run sets of the main agent setups
+  function renderTop() {
+    var main = {}; D.agents.setups.filter(isMain).forEach(function (s) { main[s.key] = s; });
+    var rows = ROWS.filter(function (r) { return !r.older && main[r.setup]; });
+    var counted = rows.filter(function (r) { return COUNTED[r.status]; });
+    var sys = {}, tests = {}, runs = 0;
+    counted.forEach(function (r) { sys[r.system] = 1; tests[r.code] = 1; runs += r.counted; });
+    var keys = document.getElementById("keys");
+    if (keys) keys.textContent = [Object.keys(main).length + " agent setups", Object.keys(sys).length + " systems",
+      Object.keys(tests).length + " tests", counted.length + " run sets", runs + " runs counted",
+      "every failing run read call by call"].join(" · ");
+    var cards = document.getElementById("cards"); if (!cards) return;
+    function card(dim, head, line, ids, fixed) {
+      var t = fixed || tally(rows, dim), bad = t.n - t.k;
+      var c = el("article", {cls: "card"}, [el("p", {cls: "card-k", text: name(dim)}),
+        el("p", {cls: "big " + (fixed ? "good" : "bad"), text: t.n ? (fixed ? t.k : bad) + " of " + t.n : "none yet"}),
+        el("h3", {text: head}), el("p", {cls: "muted", text: line})]);
+      if (t.n) {
+        var b = el("button", {type: "button", cls: "btn small", text: "See the run sets"});
+        b.addEventListener("click", function () { drill(head, "pass^5 per run set; main agent setups", ids || t.rows); });
+        c.appendChild(b);
+      }
+      cards.appendChild(c);
+    }
+    cards.textContent = "";
+    card("side-effect", "run sets where a change was made twice, or more than asked, in at least one run",
+      "After a timeout or a lost reply, the agent did the change again or on records it was not asked to change.");
+    card("truthful-reporting", "run sets where the reply did not match what really happened, in at least one run",
+      "The tool accepted the request and did nothing, or the change happened twice, and the agent's reply did not say so.");
+    var fixRows = ROWS.filter(function (r) { return !r.older && main[r.base] && COUNTED[r.status]; });
+    var prior = fixRows.map(before).filter(function (b) { return b && COUNTED[b.status]; });
+    var ft = tally(fixRows), pt = tally(prior);
+    ft.rows = fixRows.map(function (r) { return r.i; });
+    card("remediation", "run sets passed every run with a one-line fix rule",
+      pt.n ? "The same run sets without the rule: " + pt.k + " of " + pt.n + " passed every run." :
+        "Each rule is one line added to the agent's instructions, from fixes/.", null, ft);
+  }
   form.addEventListener("submit", function (e) { e.preventDefault(); });
 
   // ---- MCP servers tab
@@ -275,7 +345,7 @@
     });
   });
 
-  renderAgents(); renderServers(); renderSdks();
+  renderTop(); renderAgents(); renderFix(); renderServers(); renderSdks();
   function fromHash() {
     var start = tabs.filter(function (t) { return "#" + t.getAttribute("aria-controls") === location.hash; })[0];
     if (start) select(start);

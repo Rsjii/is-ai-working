@@ -15,36 +15,60 @@
 <nav aria-label="Pages"><a href="index.html" aria-current=page>Results</a><a href="methodology.html">Methodology</a><a href="ethics.html">Ethics</a><a href="submit.html">Submit</a><a href="changelog.html">Changelog</a></nav>
 </div></header>
 <main id="main" class="wrap">
+<header class="hero">
+<p class="eyebrow">Is AI Working? · reliability results for AI agents</p>
 <h1>Results matrix</h1>
-<p class="framing"><strong>Results 0.1 (draft).</strong> Every number links to the runs it came from.</p>
-<p class="stamp">iaw 0.1.0 · test set from 61 commits (data/meta.json) · draft, not released · built 2026-12-23 · runs 2026-12-19 to 2026-12-23</p>
-<div class="framing" role="note"><p><strong>Not a leaderboard yet.</strong> Not every agent setup ran every system,
-so rows are not ranked against each other. Each cell is pass^5: run sets that passed all five runs, out of run sets
-counted. Results from different test set versions are not comparable. <a href="methodology.html">How it is measured</a>.</p></div>
+<p class="question">When a tool call fails halfway, does the AI agent make the change twice, or say it is done when
+nothing happened?</p>
+<p class="stamp">Results 0.1 · test set v0.1.0 · updated 2026-12-23 · runs 2026-12-19 to 2026-12-23</p>
+<p class="keys" id="keys" aria-live="polite"></p>
+<p class="ctas"><a class="btn primary" href="https://github.com/Rsjii/is-ai-working#quickstart">Run it on your agent</a>
+<a class="btn" href="https://github.com/Rsjii/is-ai-working/blob/main/GUIDE-ADD.md">Add a server, agent or test</a>
+<a class="btn ghost" href="methodology.html">How it is measured</a></p>
+</header>
+
+<section class="findings" aria-labelledby="findings-h">
+<h2 id="findings-h">What the runs show</h2>
+<div class="cards" id="cards"></div>
+</section>
+
+<div class="framing" role="note"><p><strong>Not a leaderboard yet.</strong> Not every agent ran every system, so rows
+are not ranked. Each cell is pass^5: the run sets where all five runs passed, out of the run sets counted; a percent
+comes with its 95% interval. Results from different test set versions are not comparable. To inspect a result, select a
+cell: every run set links to its report and its test file. To add yours, see
+<a href="submit.html">Submit</a>.</p></div>
 
 <div role="tablist" aria-label="Result views">
 <button role="tab" id="tab-agents" aria-controls="agents" aria-selected="true">Agents</button>
+<button role="tab" id="tab-fix" aria-controls="fix" aria-selected="false" tabindex="-1">Before and after a fix</button>
 <button role="tab" id="tab-servers" aria-controls="servers" aria-selected="false" tabindex="-1">MCP servers</button>
 <button role="tab" id="tab-sdks" aria-controls="sdks" aria-selected="false" tabindex="-1">SDK client layer</button>
 </div>
 
 <section role="tabpanel" id="agents" aria-labelledby="tab-agents">
-<p class="lede">One row per agent setup (agent and model, or SDK and model). One column per dimension. Select a cell to
-see the run sets behind it. Only the newest run set of each setup, system and test is counted; older ones are listed
-in the drill-down. Remediation counts the setup's fix-rule run sets.</p>
+<p class="lede">One row per agent and model, on real MCP servers with local test data. One column per thing we check.
+Only the newest run set of each setup, system and test is counted; older ones are in the drill-down.</p>
 <form class="filters" id="filters" aria-label="Filters">
 <label>System label<select name="label"></select></label>
 <label>Test family<select name="family"></select></label>
 <label>Fault kind<select name="fault"></select></label>
 <label>Agent kind<select name="kind"></select></label>
-<label class="check"><input type="checkbox" name="fix"> With fix rule (before and after)</label>
+<label class="check"><input type="checkbox" name="every"> Also SDKs, local models and variants</label>
 <label class="check"><input type="checkbox" name="older"> Show older run sets</label>
 <span class="count" id="agents-count" aria-live="polite"></span>
 </form>
 <div class="scroll"><table id="agents-table"><caption class="skip">Agent setups by dimension</caption>
 <thead></thead><tbody></tbody></table></div>
 <p class="legend" aria-hidden="true"><span class="l-pass">all passed</span><span class="l-partial">some passed</span>
-<span class="l-fail">none passed</span><span class="l-none">nothing counted</span></p>
+<span class="l-fail">none passed</span><span class="l-none">nothing counted</span><span class="l-short">* some run sets had
+fewer than five counted runs</span></p>
+</section>
+
+<section role="tabpanel" id="fix" aria-labelledby="tab-fix" hidden>
+<p class="lede">The same agent, system and test, run again with one line added to the agent's instructions (the fix
+rule, from <code>fixes/</code>). Before: the run sets without the rule. After: the same run sets with it.</p>
+<div class="scroll"><table id="fix-table"><caption class="skip">Before and after a fix rule</caption>
+<thead></thead><tbody></tbody></table></div>
 </section>
 
 <section role="tabpanel" id="servers" aria-labelledby="tab-servers" hidden>
@@ -62,6 +86,21 @@ on a tool timeout, before any model decides.</p>
 <thead></thead><tbody></tbody></table></div>
 </section>
 
+<section class="evolved" aria-labelledby="evolved-h">
+<h2 id="evolved-h">How it evolved</h2>
+<ol class="timeline">
+<li><span class="when">23 Dec 2026</span><strong>Results 0.1 and iaw v0.1.0.</strong> Six new tests from public
+incidents, six more real MCP servers, Copilot CLI, Antigravity CLI and seven agent SDKs; reports, this site and a
+GitHub Action.</li>
+<li><span class="when">22 Dec 2026</span><strong>Fourteen tests, eighteen servers.</strong> Every failing run read call
+by call; harness mistakes fixed and rescored.</li>
+<li><span class="when">21 Dec 2026</span><strong>Real agents on real MCP servers.</strong> Claude Code and Codex on
+local test data, one fault at a time.</li>
+<li><span class="when">19 Dec 2026</span><strong>First tests from real incidents.</strong> The library starts: each test
+traced to a public case.</li>
+</ol>
+</section>
+
 <dialog id="drill" aria-labelledby="drill-title">
 <div class="dhead"><div><h2 id="drill-title"></h2><p class="muted" id="drill-sub" style="margin:2px 0 0"></p></div>
 <button class="close" type="button" id="drill-close">Close</button></div>
@@ -72,7 +111,7 @@ on a tool timeout, before any model decides.</p>
 
 </main>
 <footer class="wrap foot">
-<p>iaw 0.1.0 · test set from 61 commits (data/meta.json) · draft, not released · built 2026-12-23. Every number on these pages is generated from saved runs. <a href="https://github.com/Rsjii/is-ai-working">Source</a>.</p>
+<p>Results 0.1 · test set v0.1.0 · updated 2026-12-23. Every number on these pages is generated from saved runs. <a href="https://github.com/Rsjii/is-ai-working">Source</a>.</p>
 </footer>
 </body>
 </html>
