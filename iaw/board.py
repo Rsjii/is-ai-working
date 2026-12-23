@@ -296,10 +296,9 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/"):
     dates = sorted(d[:10] for d in (f["date"] for f in shown) if d)
     releases = sorted({str(r["release"]) for r in rows if r.get("release")})
     built = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
-    tests = (', '.join(c[:7] for c in commits) if len(commits) <= 3
-             else f"from {len(commits)} commits (data/meta.json)")
-    stamp = (f"iaw {__version__} · test set {tests} · "
-             f"{'release ' + ', '.join(releases) if releases else 'draft, not released'} · built {built}")
+    # one version on the page (the test set ships with iaw); the commits the runs used stay in data/meta.json
+    results_name = "Results " + ".".join(__version__.split(".")[:2])
+    stamp = f"{results_name} · test set v{__version__} · updated {built}"
     meta = {
         "iaw": __version__, "tests_commits": commits, "releases": releases, "built": built, "stamp": stamp,
         "runs_from": dates[0] if dates else "", "runs_to": dates[-1] if dates else "",
@@ -313,6 +312,8 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/"):
         "older": len(flat) - len(shown), "wiring_systems": sorted(wired),
         "corrections": [{"id": f["id"], "corrects": f["corrects"], "why": f["why"]} for f in flat if f["corrects"]],
         "systems": len({f["system"] for f in shown}), "setups": len({f["setup"] for f in shown}),
+        "results_name": results_name, "tests": len({f["code"] for f in shown if f["status"] in COUNTED}),
+        "runs_counted": sum(f["counted"] for f in shown if f["status"] in COUNTED),
     }
     data = {"meta": meta, "agents": {"setups": setups_table(flat), "rows": flat, "remediation": remediation(flat)},
             "servers": servers_table(flat, server_facts, wired), "sdks": sdks_table(flat, sdk_facts)}

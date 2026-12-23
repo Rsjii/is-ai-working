@@ -36,14 +36,14 @@ class Board(unittest.TestCase):
 
     def test_stamp_sample_label_and_framing(self):
         index = (self.out / "index.html").read_text(encoding="utf-8")
-        self.assertIn("iaw 0.1.0", self.meta["stamp"])
-        self.assertIn("test set a106d66", self.meta["stamp"])
-        self.assertIn("draft, not released", self.meta["stamp"])
+        self.assertIn("test set v0.1.0", self.meta["stamp"])
+        self.assertIn("test set v0.1.0", self.meta["stamp"])
+        self.assertIn("Results 0.1", self.meta["stamp"])
         self.assertIn("Sample data.", index)
         self.assertIn("Results matrix", index)
         self.assertIn("Not a leaderboard yet.", index)
 
-    def test_many_test_set_commits_are_counted_in_the_stamp(self):
+    def test_the_stamp_names_one_version_and_meta_keeps_every_commit(self):
         rows = [json.loads(x) for x in (FIXTURE / "results.jsonl").read_text(encoding="utf-8").splitlines()]
         for n, r in enumerate(rows):
             r["provenance"]["tests_commit"] = f"{n:07d}"
@@ -51,7 +51,8 @@ class Board(unittest.TestCase):
             (Path(tmp) / "results.jsonl").write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
             meta = board.build(tmp, Path(tmp) / "site", FIXTURE / "facts")
         self.assertGreater(len(meta["tests_commits"]), 3)  # one fixture row is replaced by its correction
-        self.assertIn(f"test set from {len(meta['tests_commits'])} commits (data/meta.json)", meta["stamp"])
+        self.assertNotIn("commits", meta["stamp"])  # one version on the page; the commits stay in data/meta.json
+        self.assertIn("test set v", meta["stamp"])
 
     def test_na_and_harness_rows_are_never_counted(self):
         rows = self.data["agents"]["rows"]
@@ -218,7 +219,7 @@ class Board(unittest.TestCase):
         self.assertIn("<h3>0.1 (draft)</h3>", html)
         self.assertIn('<li>a <code>x</code> <a href="https://e.x">l</a> more</li>', html)
         self.assertIn("<p>para &lt;b&gt;</p>", html)
-        self.assertIn("draft, not released", (self.out / "changelog.html").read_text(encoding="utf-8"))
+        self.assertIn("Results 0.1 (23 Dec 2026)", (self.out / "changelog.html").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

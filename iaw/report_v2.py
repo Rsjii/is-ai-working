@@ -420,7 +420,7 @@ def html(rep):
     meta = [("Agent", a["name"] + (f" · {a['kind']}" if a.get("kind") else "")), ("Model", model_name(a)),
             ("System", system_name(rep)), ("Label", s.get("label", "")), ("Transport", s.get("transport", "")),
             ("Runs per test", runs_text(rep)), ("iaw", rep["iaw"]),
-            ("Tests commit", ", ".join(c[:12] for c in rep["tests_commit"]) or "unknown"),
+            ("Test set", f"v{rep['iaw']}"),
             ("Date", rep["date"]), ("Report id", rep["id"])]
     if a.get("layer") == "framework":
         meta.insert(2, ("Layer", "framework: a scripted model, measures the SDK's client"))
