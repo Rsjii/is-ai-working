@@ -1,0 +1,10 @@
+{
+  "name": "iaw-sdk-vercel-ai",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ai": "7.1.18",
+    "@ai-sdk/mcp": "2.0.121",
+    "@ai-sdk/openai-compatible": "3.0.111"
+  }
+}

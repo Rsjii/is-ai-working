@@ -101,7 +101,7 @@ class Board(unittest.TestCase):
 
     def test_sdk_facts_with_the_sdk_lane_keys(self):
         f = {"mcp_client": "C", "default_tool_timeout_s": 30, "auto_retry_on_timeout": "yes", "source": ["a.py:1", "b.py:2"]}
-        (s,) = board.sdks_table([], {"example-sdk": f})
+        (s,) = board.sdks_table([], {"crewai": f})
         self.assertEqual((s["client_class"], s["timeout"], s["auto_retry_source"]), ("C", "30", "a.py:1; b.py:2"))
 
     def test_servers_and_sdks_come_from_facts_and_rows(self):

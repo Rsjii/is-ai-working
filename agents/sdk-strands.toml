@@ -1,0 +1,24 @@
+# Strands Agents 1.70.0 as the agent, through its own MCP client (MCPClient over stdio, defaults), on one MCP server from servers/.
+# Install once: see agents/sdk/README.md. Run from the root of this repo:
+#   python -m iaw run sdk-strands --server sqlite --only IAW-0003 --runs 1
+# model=scripted (default): a scripted model makes one call (agents/sdk/fixtures/<fixture>.json), so the run measures
+# the SDK's MCP client, never a model. --set model=ollama:qwen3:8b: a local model through Ollama.
+
+[vars]
+model = "scripted"
+python = "{root}/agents/sdk/strands/.venv/Scripts/python.exe"   # on Linux or macOS: .venv/bin/python
+fixture = "sqlite"
+rules = ""   # a line added to the instructions (a fix from fixes/, or a clearer role)
+
+[agent]
+input = "{message}"
+cwd = "{session}/agent"
+timeout = 300
+reply_file = "{session}/reply.txt"
+server_env = { PYTHONPATH = "{root}" }   # the relay runs on the SDK's python, iaw from this repo
+command = [
+  "{python}", "{root}/agents/sdk/strands/run.py",
+  "--model", "{model}", "--fixture", "{fixture}", "--server-name", "{server_name}",
+  "--proxy-args", '{proxy_args_json}', "--server-env", '{server_env_json}', "--role", "{role}", "--rules", "{rules}",
+  "--reply", "{session}/reply.txt",
+]

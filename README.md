@@ -152,6 +152,9 @@ A server that runs over HTTP (streamable HTTP) takes an `[http]` table in its `s
 | `claude-code` | Claude Code (`claude -p`); `--set model=haiku`, `sonnet` or `opus` | run, in [RESULTS.md](RESULTS.md) |
 | `codex` | Codex (`codex exec`) | run, in [RESULTS.md](RESULTS.md) |
 | `gemini` | Gemini CLI (`gemini --prompt`) | not run yet |
+| `copilot` | GitHub Copilot CLI (`copilot -p`) | added |
+| `antigravity` | Antigravity CLI (`agy -p`) | added |
+| `sdk-<name>` | Seven agent SDKs through their own MCP clients (CrewAI, LangGraph, OpenAI Agents, Pydantic AI, Strands, Vercel AI, Agent Framework) | [agents/sdk/README.md](agents/sdk/README.md) |
 
 Any agent joins the same way: one `.toml` file that says how to start it and hand it one MCP server. Your own agent
 with its own config: `examples/` and [Test your own agent](#test-your-own-agent).
@@ -262,7 +265,7 @@ on any static host.
 | An AI failure you saw, or read about | **Report an incident** (Issues → New issue). No code |
 | Time to turn an incident into a test | Follow [GUIDE-ADD.md](GUIDE-ADD.md): one `.toml` file, about an hour |
 | A real MCP server to add | **Add a server** (Issues → New issue), then a folder in `servers/` ([AGENTS.md](AGENTS.md#where-things-go)) |
-| An agent to add | One file in `agents/` ([AGENTS.md](AGENTS.md#where-things-go)) |
+| An agent to add | One file in `agents/` ([AGENTS.md](AGENTS.md#where-things-go)); an agent SDK: [agents/sdk/README.md](agents/sdk/README.md) |
 | A test that looks wrong | **This test is wrong** (Issues → New issue) |
 | A bug in iaw itself | **Bug in iaw** (Issues → New issue) |
 | An eye for detail | Review open tests: [GUIDE-REVIEW.md](GUIDE-REVIEW.md) |

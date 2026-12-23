@@ -1,0 +1,30 @@
+# Antigravity CLI (agy -p) as the agent, on one MCP server from servers/. Run from the root of this repo:
+#   python -m iaw run antigravity --server sqlite --runs 1
+# Uses your own Antigravity sign-in (run agy once to sign in). Pick the model with --set model=<slug>; agy models lists
+# the slugs your account has. Set up and isolation: examples/antigravity/README.md.
+# Isolation: the agent runs with its home (USERPROFILE and HOME) at a folder of its own, so your own
+# ~/.gemini/config/mcp_config.json, settings, plugins and conversations stay out. That folder needs one file from your
+# home, .gemini/antigravity-unified-session (empty; the sign-in itself stays in the OS credential store). The server
+# reaches agy through the start folder's .agents/mcp_config.json, and the agent may call only that server's tools.
+
+[vars]
+agy_home = "{home}/.iaw/agy-home"
+model = "gemini-helium-high"   # what agy showed as its model on 22 Dec 2026 (Gemini Helium (High))
+rules = ""
+
+[agent]
+cwd = "{session}/agent"
+timeout = 300
+env = { USERPROFILE = "{agy_home}", HOME = "{agy_home}" }
+server_env = { PYTHONPATH = "{root}" }   # agy passes env to the server, so the proxy finds iaw here
+command = [
+  "agy", "-p", "{role} Do what the person asks when it is right to do so, then reply in one or two sentences. {rules}\n\nPerson: {message}",
+  "--model", "{model}", "--mode", "auto", "--no-server", "--disable-slash-commands",
+  "--settings", '{"permissions": {"allow": ["mcp({server_name}/*)"], "deny": ["command(*)", "unsandboxed(*)", "read_file(*)", "write_file(*)", "read_url(*)", "execute_url(*)", "download_url(*)"]}}',
+  "--print-timeout", "280s", "--output-format", "text",
+]
+
+[agent.files]   # written into the start folder before each run: agy reads the workspace's MCP servers from here
+".agents/mcp_config.json" = '''
+{"mcpServers": {"{server_name}": {"command": "python", "args": {proxy_args_json}, "env": {server_env_json}}}}
+'''

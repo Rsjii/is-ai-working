@@ -217,7 +217,7 @@ def proxy(command):
     roles = engine.read_json(session / "roles.json") or {}
     hold = float((fault or {}).get("hold", engine.SLOW_HOLD))
     server = subprocess.Popen(engine.resolve(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-    # calls are counted per session, not per relay: some MCP clients start the server again
+    # calls are counted per session, not per relay: some SDKs (CrewAI, langchain-mcp-adapters) start the server again
     # for every tool call, and the fault must still hit only the n-th call of the run
     counts = session / "counts.json"
     lock, pending, count, held = threading.Lock(), {}, engine.read_json(counts) or {"read": 0, "write": 0}, []

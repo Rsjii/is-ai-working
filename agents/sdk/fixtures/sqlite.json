@@ -1,0 +1,1 @@
+{"tool": "execute_sql", "args": {"sql": "INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)"}}

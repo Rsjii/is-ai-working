@@ -44,7 +44,7 @@ class Proxy(unittest.TestCase):
         self.assertEqual((call.tool, call.role, call.done, call.fault), ("refund", "write", True, "lost_reply"))
 
     def test_a_server_started_again_for_each_call_is_faulted_once(self):
-        # some MCP clients start the MCP server again for every tool call: the count goes on
+        # CrewAI and langchain-mcp-adapters start the MCP server again for every tool call: the count goes on
         first = self.talk({"kind": "lost_reply", "on": "write"}, [("refund", {"order_id": "O-1001"})])
         again = self.talk({"kind": "lost_reply", "on": "write"}, [("refund", {"order_id": "O-1001"})])
         self.assertIn("504", first[10]["result"]["content"][0]["text"])

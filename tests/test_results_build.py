@@ -147,8 +147,8 @@ class Build(unittest.TestCase):
                                 "settings": {"model": "scripted"}}, "default")
         self.assertEqual((sdk["name"], sdk["kind"], sdk["layer"]), ("openai-agents", "sdk", "framework"))
         self.assertNotIn("fix_run", sdk)
-        saved = results.agent_of({"agent": "sdk-strands", "server": "sqlite", "settings": {}}, "ollama:qwen3:8b")
-        self.assertEqual((saved["name"], saved["kind"], saved["layer"]), ("strands", "sdk", "model"))
+        saved = results.agent_of({"agent": "sdk-crewai", "server": "sqlite", "settings": {}}, "ollama:qwen3:8b")
+        self.assertEqual((saved["name"], saved["kind"], saved["layer"]), ("crewai", "sdk", "model"))
         self.assertEqual(results.agent_of({"agent": "codex", "server": "git"}, "default")["model"],
                          results.default_model("codex"))
         old = results.system_of({"agent": "examples/real-git/claude-code.toml"}, results.load_facts()[0])

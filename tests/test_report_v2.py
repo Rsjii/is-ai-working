@@ -154,8 +154,8 @@ class Report(unittest.TestCase):
         rows = report_v2.load_rows(FIXTURE)
         self.assertEqual(report_v2.slug(rows[0]), "sample-agent-sample-model--sample-calendar")
         self.assertEqual(report_v2.slug(rows[-1]), "sample-agent-sample-model-fix--sample-calendar")
-        row = {"agent": {"name": "SDK Example", "model": "", "rules": ""}, "system": {"name": "SQLite"}}
-        self.assertEqual(report_v2.slug(row), "sdk-example--sqlite")
+        row = {"agent": {"name": "SDK CrewAI", "model": "", "rules": ""}, "system": {"name": "SQLite"}}
+        self.assertEqual(report_v2.slug(row), "sdk-crewai--sqlite")
 
     def test_remediation_tile_is_built_from_the_fix_runs(self):
         rem = next(d for d in self.rep["dimensions"] if d["name"] == "remediation")

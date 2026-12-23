@@ -1,0 +1,24 @@
+# Make a private copy outside the repository. Install each agent and server first.
+[[jobs]]
+lane = "A"
+agent = "sdk-langgraph"
+sets = ["model=ollama:qwen3:8b"]
+servers = ["sqlite"]
+profile = "real"
+runs = 5
+
+[[jobs]]
+lane = "B"
+agent = "codex"
+servers = "new"
+only = ["IAW-0001", "IAW-0003"]
+runs = 5
+env = { codex_home = "C:/private/codex-home", IAW_SESSION = "C:/private/sessions/B" }
+
+[[jobs]]
+lane = "C"
+agent = "claude-code"
+sets = ["model=sonnet"]
+servers = "all"
+profile = "real"
+runs = 5

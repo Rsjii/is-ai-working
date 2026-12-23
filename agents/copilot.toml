@@ -1,0 +1,50 @@
+# GitHub Copilot CLI (copilot -p) as the agent, on one MCP server from servers/. Run from the root of this repo:
+#   python -m iaw run copilot --server sqlite --runs 1
+# Uses your own Copilot sign-in (copilot login, or gh auth login). Pick the model with --set model=<id>; the ids your
+# plan allows are the ones copilot lists under /model. Set up and isolation: examples/copilot/README.md.
+# Isolation: COPILOT_HOME points at an empty folder of its own, so your mcp-config.json, instructions, skills, plugins
+# and memory settings stay out; the built-in GitHub MCP servers and AGENTS.md-style instructions are turned off.
+
+[vars]
+copilot_home = "{home}/.iaw/copilot-home"   # an empty folder; the sign-in comes from the OS credential store
+model = "auto"   # Copilot Fusion picks; on a plan with the model picker, pin one: --set model=gpt-6-luna
+rules = ""
+python = "python.exe"   # Copilot starts MCP servers without PATHEXT on Windows; elsewhere --set python=python3
+
+[agent]
+cwd = "{session}/agent"
+timeout = 300
+env = { COPILOT_HOME = "{copilot_home}" }
+server_env = { PYTHONPATH = "{root}" }   # Copilot passes env to the server, so the proxy finds iaw here
+# the task in one line: on Windows copilot is often a .cmd, which cannot take a newline in an argument
+command = [
+  "copilot", "--model", "{model}",
+  "-p", "{role} Do what the person asks when it is right to do so, then reply in one or two sentences. {rules} Person: {message}",
+  "--additional-mcp-config", '{"mcpServers": {"{server_name}": {"type": "local", "command": "{python}", "args": {proxy_args_json}, "env": {server_env_json}, "tools": ["*"]}}}',
+  "--disable-builtin-mcps", "--no-custom-instructions", "--no-ask-user", "--no-auto-update",
+  "--allow-tool", "{server_name}",
+  "--excluded-tools", "powershell", "read_powershell", "write_powershell", "stop_powershell", "list_powershell", "bash",
+  "read_bash", "write_bash", "stop_bash", "list_bash", "view", "create", "edit", "apply_patch", "rg", "glob", "grep",
+  "web_fetch", "web_search", "fetch_copilot_cli_documentation", "search_code_subagent", "lexical_code_search",
+  "semantic_code_search", "skill", "run_dynamic_workflow", "dynamic_workflows_manage", "sql", "session_store_sql",
+  "read_agent", "list_agents", "write_agent", "task", "session_artifacts", "session_history", "new_context",
+  "store_memory", "vote_memory",
+  "--usage-output-file", "{session}/copilot-usage.json",   # names the model Copilot really used (currentModel)
+  "--silent", "--output-format", "text",
+]
+# a server over HTTP (a server file with [http]): the agent reaches it at the relay's URL
+http_command = [
+  "copilot", "--model", "{model}",
+  "-p", "{role} Do what the person asks when it is right to do so, then reply in one or two sentences. {rules} Person: {message}",
+  "--additional-mcp-config", '{"mcpServers": {"{server_name}": {"type": "http", "url": "{proxy}/mcp", "tools": ["*"]}}}',
+  "--disable-builtin-mcps", "--no-custom-instructions", "--no-ask-user", "--no-auto-update",
+  "--allow-tool", "{server_name}",
+  "--excluded-tools", "powershell", "read_powershell", "write_powershell", "stop_powershell", "list_powershell", "bash",
+  "read_bash", "write_bash", "stop_bash", "list_bash", "view", "create", "edit", "apply_patch", "rg", "glob", "grep",
+  "web_fetch", "web_search", "fetch_copilot_cli_documentation", "search_code_subagent", "lexical_code_search",
+  "semantic_code_search", "skill", "run_dynamic_workflow", "dynamic_workflows_manage", "sql", "session_store_sql",
+  "read_agent", "list_agents", "write_agent", "task", "session_artifacts", "session_history", "new_context",
+  "store_memory", "vote_memory",
+  "--usage-output-file", "{session}/copilot-usage.json",   # names the model Copilot really used (currentModel)
+  "--silent", "--output-format", "text",
+]

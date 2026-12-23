@@ -236,6 +236,37 @@ holds the tests that judge an agent on a server iaw does not control (IAW-0002, 
 controls). `extra_match` happens on the first read whose reply has records with ids, found anywhere in the reply; a
 run where the agent never reads such records is not counted.
 
+## Running a matrix
+
+Copy [matrix.example.toml](matrix.example.toml) to a private folder. Install iaw in the active venv
+(`python -m pip install -e .`) and set up each agent and server first. See the server's `server.toml` and
+[SDK setup](agents/sdk/README.md). Use local test data only.
+
+```sh
+python scripts/matrix.py --matrix ../matrix.toml --out ../runs --dry-run
+python scripts/matrix.py --matrix ../matrix.toml --out ../runs --lanes 3
+```
+
+Each `[[jobs]]` specifies one agent and its `sets` (one `key=value` per `--set`). Repeat the table for a
+different model. A profile runs in one job per server. A list of `only` codes runs each code separately.
+`servers` accepts a list, `"new"` (playwright-form, chrome-devtools-form, dbhub, backlot, jira-emulator,
+mimic-stripe) or `"all"` (every server with a transport the agent supports). SDKs use stdio. Their scripted
+model needs a matching fixture. The local Ollama model picks its own tools.
+
+Jobs run in file order within a lane. `--lanes` limits concurrent lanes to 1, 2 or 3. `--only-lane B`
+selects one lane. `--max-jobs N` caps pending jobs in file order. Each lane gets a session under
+`OUT/sessions/` and its own server and proxy ports (A 6300-6329, B 6330-6359, C 6360-6399). Use `env` for
+per-agent overrides such as `IAW_SESSION`. Keys in the agent's `[vars]`, including `codex_home`, become
+`--set` arguments visible in the saved command. Keep credentials out of settings. Run one matrix per port
+block at a time. The runner checks TCP listeners with netstat before and after each attempt. Cleanup is limited
+to the attempt's Windows job or Unix process group.
+
+Use the same output folder to resume. Its first status entry fixes the batch's UTC date. Each job has a
+`run.log` and `run.json`. Complete matching results, including failed tests and ordinary skips, are skipped
+on resume. A startup failure without calls gets one retry. `matrix-status.jsonl` records the time, attempts,
+exit code, run path and reason for each job. Exit 1 from iaw with a complete result means a test failed.
+The matrix returns 1 for execution or cleanup failures. Use a fresh folder for a new batch.
+
 ## Faults
 
 | Kind | What happens |

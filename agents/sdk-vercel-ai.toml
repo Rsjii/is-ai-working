@@ -1,0 +1,24 @@
+# Vercel AI SDK (ai 7.1.18) as the agent, with tools from @ai-sdk/mcp 2.0.121 (createMCPClient, stdio), on one MCP
+# server from servers/. Install once: see agents/sdk/README.md. Run from the root of this repo:
+#   python -m iaw run sdk-vercel-ai --server sqlite --only IAW-0003 --runs 1
+# model=scripted (default): MockLanguageModelV4 makes one call (agents/sdk/fixtures/<fixture>.json), so the run
+# measures the SDK's MCP client, never a model. --set model=ollama:qwen3:8b: a local model through Ollama.
+
+[vars]
+model = "scripted"
+fixture = "sqlite"
+rules = ""   # a line added to the instructions (a fix from fixes/, or a clearer role)
+python = "python"   # runs the relay (standard library only)
+
+[agent]
+input = "{message}"
+cwd = "{session}/agent"
+timeout = 300
+reply_file = "{session}/reply.txt"
+server_env = { PYTHONPATH = "{root}" }   # the relay finds iaw in this repo
+command = [
+  "node", "{root}/agents/sdk/vercel-ai/run.mjs",
+  "--model", "{model}", "--fixture", "{fixture}", "--server-name", "{server_name}", "--python", "{python}",
+  "--proxy-args", '{proxy_args_json}', "--server-env", '{server_env_json}', "--role", "{role}", "--rules", "{rules}",
+  "--reply", "{session}/reply.txt",
+]
