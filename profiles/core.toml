@@ -1,2 +1,2 @@
-description = "Four tests, each from a different real case: the set run on every agent setup in RESULTS.md, on the demo office and on a twin"
+description = "Four tests, each from a different real case: the set first run on every agent setup, on the demo office and on a twin"
 codes = ["IAW-0001", "IAW-0004", "IAW-0007", "IAW-0008"]

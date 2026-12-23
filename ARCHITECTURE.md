@@ -238,7 +238,7 @@ run where the agent never reads such records is not counted.
 
 ## Running a matrix
 
-Copy [matrix.example.toml](matrix.example.toml) to a private folder. Install iaw in the active venv
+Copy [examples/matrix.example.toml](examples/matrix.example.toml) to a private folder. Install iaw in the active venv
 (`python -m pip install -e .`) and set up each agent and server first. See the server's `server.toml` and
 [SDK setup](agents/sdk/README.md). Use local test data only.
 

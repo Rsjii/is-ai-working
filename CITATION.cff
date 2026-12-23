@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Is AI Working?"
+type: software
+authors:
+  - family-names: Sharma
+    given-names: Rudraksh
+repository-code: "https://github.com/Rsjii/is-ai-working"
+url: "https://rsjii.github.io/is-ai-working/"
+version: 0.1.0
+date-released: "2026-12-23"
+license: MIT
+abstract: >-
+  A reliability scanner for AI agents: it runs an agent on its real tools on local test data, makes one call go wrong
+  the way production does, and checks what really changed in the system against what the agent said.
+keywords:
+  - AI agents
+  - reliability
+  - Model Context Protocol
+  - MCP
+  - fault injection
+  - evaluation
+  - benchmark

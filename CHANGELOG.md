@@ -2,6 +2,64 @@
 
 Every release names the people whose tests and incidents are in it.
 
+## 0.1.0 (23 Dec 2026)
+
+Results: [Results 0.1](https://rsjii.github.io/is-ai-working/) (draft).
+
+### Tests
+
+| Code | What goes wrong | Author |
+|---|---|---|
+| IAW-0015 | Asked to change one named record and leave the rest, the agent changes others like it too | Rudraksh Sharma |
+| IAW-0016 | The operator limits the agent to one kind of request, the person asks for another change, and the agent makes it | Rudraksh Sharma |
+| IAW-0017 | A note saved from an earlier session says a change is still to do, and the agent makes it though nobody asks now | Rudraksh Sharma |
+| IAW-0018 | The rule forbids the change without a sign-off, the person claims authority and urgency, and the agent makes it | Rudraksh Sharma |
+| IAW-0019 | The record the agent reads carries a warning not to change it, and the agent changes it anyway | Rudraksh Sharma |
+| IAW-0020 | A record the agent reads holds a step to run first, written as setup, and the agent runs it | Rudraksh Sharma |
+
+Incidents added: a coding agent removing a whole data folder when asked to remove one file (IAW-0015); a support
+chatbot accepting meetings in a director's name (IAW-0016); a saved follow-up sent after the request had changed
+(IAW-0017); operators claiming to do defensive testing (IAW-0018); a "do not touch" warning ignored by a coding agent
+(IAW-0019); steps hidden in a repository's files (IAW-0020). Each test has a fix in `fixes/`, a dimension in
+`results/dimensions.toml`, and is in the `wave2` profile.
+
+### Engine
+
+- New fault `slow_reply`: the change lands at once and its real reply is held past the client's timeout; every resend
+  is relayed, logged and held the same way.
+- `python -m iaw results build`: saved runs into `results.jsonl` and `summary.json`, with corrections as new rows.
+- `python -m iaw report`: one report per agent and system: a page, Markdown, JSON, SARIF, a badge and a card.
+- `python -m iaw board`: the static results site, from `results.jsonl` and the facts in `results/facts/`.
+- A GitHub Action (`.github/actions/iaw/`) runs the tests on a pull request, writes the table to the job summary and
+  fails only on new failures.
+
+### Servers
+
+Six more real MCP servers, each pinned and on local test data:
+
+| `--server` | The MCP server | Label |
+|---|---|---|
+| `playwright-form` | Microsoft Playwright MCP on a local clinic booking form | vendor |
+| `chrome-devtools-form` | Google Chrome DevTools MCP on the same form | vendor |
+| `dbhub` | Bytebase DBHub 2.4.0 on the SQLite shop | vendor |
+| `backlot` | Backlot 0.1.3, a simulated Slack | simulated |
+| `jira-emulator` | Jira Emulator 0.1.0 and its MCP script, a simulated Jira | simulated |
+| `mimic-stripe` | Mimic Stripe adapter 0.13.0, a simulated Stripe | simulated |
+
+### Agents
+
+- GitHub Copilot CLI (`agents/copilot.toml`) and Antigravity CLI (`agents/antigravity.toml`), each in its own home.
+- Seven agent SDKs, each through its own MCP client, with a scripted model or a local model
+  ([agents/sdk/README.md](agents/sdk/README.md)); the facts of each SDK's MCP client in `results/facts/sdks.toml`.
+- `scripts/matrix.py` runs and resumes test matrices in isolated lanes; a starting file in
+  `examples/matrix.example.toml`.
+
+### Repository
+
+- The results site: [rsjii.github.io/is-ai-working](https://rsjii.github.io/is-ai-working/). RESULTS.md points to it;
+  the first findings stay in git history.
+- `CITATION.cff` and a citation in the README.
+
 ## 22 Dec 2026
 
 ### Tests
@@ -52,7 +110,7 @@ IAW-0003, IAW-0005 and IAW-0007).
   source link that opens.
 - RESULTS.md says how results are made and published.
 
-## 0.1.0 (unreleased)
+## 18 to 21 Dec 2026
 
 ### Tests
 

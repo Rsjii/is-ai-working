@@ -200,7 +200,7 @@ class MatrixTests(unittest.TestCase):
     def test_cli_dry_run_does_not_write(self):
         output = io.StringIO()
         with redirect_stdout(output):
-            result = matrix.main(["--matrix", str(matrix.ROOT / "matrix.example.toml"), "--out", str(self.out),
+            result = matrix.main(["--matrix", str(matrix.ROOT / "examples" / "matrix.example.toml"), "--out", str(self.out),
                                   "--only-lane", "B", "--max-jobs", "2", "--dry-run"])
         self.assertEqual(result, 0)
         self.assertEqual(len(output.getvalue().splitlines()), 2)

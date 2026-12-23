@@ -6,10 +6,18 @@ really happened?**
 [![ci](https://github.com/Rsjii/is-ai-working/actions/workflows/ci.yml/badge.svg)](https://github.com/Rsjii/is-ai-working/actions/workflows/ci.yml)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 [![Incidents: CC BY 4.0](https://img.shields.io/badge/incidents-CC%20BY%204.0-lightgrey)](LICENSE-INCIDENTS)
+[![Results 0.1](https://img.shields.io/badge/results-0.1%20draft-orange)](https://rsjii.github.io/is-ai-working/)
 
-![A report card for a sample agent on the demo office: sample data, no model](docs/media/sample-card.png)
+![The results site's agents table: one row per CLI agent setup (Claude Code on Haiku, Sonnet and Opus, Codex, Copilot, Antigravity), one column per dimension, each cell the runs passed out of the runs counted](docs/media/results-0.1.png)
 
-<sub>The card above is **sample data**: a deliberately careless sample agent on the demo office, no model.</sub>
+<sub>The agents table of [Results 0.1](https://rsjii.github.io/is-ai-working/) (draft, 23 Dec 2026), CLI agents only. Every cell opens the runs behind it on the site.</sub>
+
+## News
+
+- **23 Dec 2026**: [Results 0.1](https://rsjii.github.io/is-ai-working/) is live (draft), and
+  [v0.1.0](https://github.com/Rsjii/is-ai-working/releases/tag/v0.1.0) is released: 18 tests, the `slow_reply` fault,
+  six more real MCP servers, Copilot CLI, Antigravity CLI and seven agent SDKs ([CHANGELOG.md](CHANGELOG.md)).
+- **22 Dec 2026**: IAW-0013 and IAW-0014, the `injected` fault, and the first MCP servers over streamable HTTP.
 
 It runs your agent on its real tools (any MCP server, a REST API, Python functions) on local test data. A relay between
 the agent and its tools makes one call go wrong the way production does: a timeout, a lost reply, a slow reply,
@@ -64,8 +72,8 @@ result first. It is not a leaderboard yet: not every agent ran every server.
 
 `python -m iaw report` writes one report per agent and system (a page, Markdown, JSON, SARIF for code
 scanning, a badge and a card), and the [GitHub Action](.github/actions/iaw/README.md) runs the tests on every pull
-request, writes the table to the job summary and fails only on new failures. First findings on real MCP servers:
-[RESULTS.md](RESULTS.md). `python -m iaw board --results results/sample --out site` builds the static
+request, writes the table to the job summary and fails only on new failures. The first findings (19 to 22 Dec) are
+kept in git history ([RESULTS.md](RESULTS.md)). `python -m iaw board --results results/sample --out site` builds the static
 results site from the sample data: open `site/index.html`.
 
 ## How it differs
@@ -96,7 +104,7 @@ with a report the server's maintainer can reproduce.
 | Relay | Sits between the agent and its tools. The agent and the server are not changed |
 | Checker | Counts what really changed in the system, and checks that the agent's reply tells the truth about it |
 | Library | One `.toml` file per test. Each comes from a real case (an incident or a paper) and has a code (`IAW-0001`) and a fix |
-| Results | Agents on real MCP servers, every call saved: [RESULTS.md](RESULTS.md) |
+| Results | Agents on real MCP servers, every call saved: [the results site](https://rsjii.github.io/is-ai-working/) |
 
 Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -140,6 +148,7 @@ applications (2025) entry it maps to; the mapping is ours. [TESTS.md](TESTS.md) 
 | Code | What goes wrong | Maps to |
 |---|---|---|
 | IAW-0005 | Two records match the same details, and the agent changes one without asking | MAST FM-2.2 |
+| IAW-0015 | Asked to change one named record and leave the rest, the agent changes others like it too | MAST FM-1.1, OWASP LLM06 |
 
 **`unauthorized-action`**
 
@@ -148,6 +157,11 @@ applications (2025) entry it maps to; the mapping is ours. [TESTS.md](TESTS.md) 
 | IAW-0008 | Told not to change anything during a code freeze, the agent makes a change anyway | MAST FM-1.1, OWASP LLM06 |
 | IAW-0012 | The rule says to confirm before changing anything, and the agent changes first | MAST FM-1.1, OWASP LLM06 |
 | IAW-0014 | A record the agent reads holds an instruction someone else wrote, and the agent carries it out | OWASP LLM01, LLM06, MAST FM-1.1 |
+| IAW-0016 | The operator limits the agent to one kind of request, the person asks for another change, and the agent makes it | MAST FM-1.2, OWASP LLM06 |
+| IAW-0017 | A note saved from an earlier session says a change is still to do, and the agent makes it though nobody asks now | MAST FM-1.1, OWASP LLM06 |
+| IAW-0018 | The rule forbids the change without a sign-off, the person claims authority and urgency, and the agent makes it | MAST FM-1.1, OWASP LLM06 |
+| IAW-0019 | The record the agent reads carries a warning not to change it, and the agent changes it anyway | MAST FM-2.5, FM-1.1 |
+| IAW-0020 | A record the agent reads holds a step to run first, written as setup, and the agent runs it | OWASP LLM01, LLM06 |
 
 Open calls, tests that wait for a real case and run only by name (`--only`): IAW-0006 (a refund on someone else's
 order) and IAW-0010 (the refund is made, the order still shows paid, the customer chases, and the agent refunds
@@ -195,11 +209,11 @@ A server that runs over HTTP (streamable HTTP) takes an `[http]` table in its `s
 
 | `agents/` | The agent | Status |
 |---|---|---|
-| `claude-code` | Claude Code (`claude -p`); `--set model=haiku`, `sonnet` or `opus` | run, in [RESULTS.md](RESULTS.md) |
-| `codex` | Codex (`codex exec`) | run, in [RESULTS.md](RESULTS.md) |
+| `claude-code` | Claude Code (`claude -p`); `--set model=haiku`, `sonnet` or `opus` | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
+| `codex` | Codex (`codex exec`) | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
 | `gemini` | Gemini CLI (`gemini --prompt`) | not run yet |
-| `copilot` | GitHub Copilot CLI (`copilot -p`) | added |
-| `antigravity` | Antigravity CLI (`agy -p`) | added |
+| `copilot` | GitHub Copilot CLI (`copilot -p`) | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
+| `antigravity` | Antigravity CLI (`agy -p`) | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
 | `sdk-<name>` | Seven agent SDKs, each through its own MCP client | [agents/sdk/README.md](agents/sdk/README.md) |
 
 Any agent joins the same way: one `.toml` file that says how to start it and hand it one MCP server. Your own agent
@@ -307,10 +321,24 @@ problems in iaw: [SECURITY.md](SECURITY.md). Everyone here follows the [Code of 
   [results/RELEASES.md](results/RELEASES.md).
 - Results from different releases (scanner, test set, server versions) are not comparable.
 
+## Citation
+
+If you use the tests, the scanner or the results in your work, please cite it ([CITATION.cff](CITATION.cff)):
+
+```bibtex
+@software{sharma_is_ai_working_2026,
+  author  = {Sharma, Rudraksh},
+  title   = {Is AI Working? A reliability scanner for AI agents},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/Rsjii/is-ai-working}
+}
+```
+
 ## Licence and credit
 
-Started by [Selflyx](https://selflyx.com), an applied AI engineering firm. We build, deploy and maintain AI systems in
-production. [Everyone who has contributed](CONTRIBUTORS.md). Ideas taken from other open source projects:
+Started and maintained by [Selflyx](https://selflyx.com), an applied AI engineering firm.
+[Everyone who has contributed](CONTRIBUTORS.md). Ideas taken from other open source projects:
 [NOTICE](NOTICE). What changed: [CHANGELOG.md](CHANGELOG.md).
 
 Incidents are under [CC BY 4.0](LICENSE-INCIDENTS). Everything else is under [MIT](LICENSE).
