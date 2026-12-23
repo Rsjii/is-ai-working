@@ -40,3 +40,9 @@ office-word-mcp-server 1.1.11 (MIT License), https://github.com/GongRzhe/Office-
 mcp-server-qdrant 0.8.1 (Apache License 2.0), https://github.com/qdrant/mcp-server-qdrant, in Qdrant's local mode
 @j0hanz/filesystem-mcp 2.23.0 (MIT License), https://github.com/j0hanz/filesystem-mcp (listed in the official MCP registry as io.github.j0hanz/filesystem-mcp)
 database-mcp-sqlite 0.2.0 (MIT License), https://github.com/arifulislamat/database-mcp (listed in the official MCP registry as io.github.arifulislamat/database-mcp-sqlite)
+Microsoft Playwright MCP, @playwright/mcp 0.0.88 (Apache-2.0), https://github.com/microsoft/playwright-mcp
+Chrome DevTools MCP, chrome-devtools-mcp 1.17.0 (Apache-2.0), https://github.com/ChromeDevTools/chrome-devtools-mcp
+DBHub, @bytebase/dbhub 2.4.0 (MIT License), https://github.com/bytebase/dbhub
+Backlot 0.1.3 (Apache-2.0), https://github.com/brekkylab/backlot
+Jira Emulator 0.1.0 and its bundled MCP server (Apache-2.0), https://github.com/jctanner/jira-emulator/tree/b9d89d6f38075fe54a7b84fcad586f1e3f66dcad
+Mimic Stripe adapter, @mimicai/adapter-stripe 0.13.0 (Apache-2.0), https://github.com/mimicailab/mimic/tree/main/packages/adapters/adapter-stripe

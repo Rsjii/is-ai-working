@@ -1,10 +1,12 @@
 # Static facts about the systems the tests run on: who makes each server, the package and version pinned in
 # servers/<name>/server.toml, its transport, and which tools change something. Facts, never results.
 # label: vendor = a company's own MCP server for its own product (Chroma, MotherDuck, Qdrant); community = a server
-# made by someone other than the product's maker (including the MCP project's reference servers); demo = the demo
-# office; twin = a twin built by iaw from a tool list. maintainer = the GitHub owner named in NOTICE.
+# made by someone other than the product's maker (including the MCP project's reference servers); simulated = an
+# existing emulator of a product's API (Backlot, jira-emulator, Mimic); demo = the demo office; twin = a twin built
+# by iaw from a tool list. maintainer = the GitHub owner named in NOTICE.
 # Hints (readOnlyHint, destructiveHint, idempotentHint) and an idempotency parameter are "not checked" until someone
-# reads them from the server's tools/list at the pinned version and writes the source here.
+# reads them from the server's tools/list at the pinned version and writes the source here. Once read, a hint is the
+# value on the write tools, or "not set" when the server leaves it out.
 # Built in by iaw (not in servers/): demo-office, helpdesk-twin, memory-twin.
 
 [servers.calendar]
@@ -244,6 +246,90 @@ destructiveHint = "not checked"
 idempotentHint = "not checked"
 sources = ["https://github.com/GongRzhe/Office-Word-MCP-Server"]
 note = "not made by the maker of Word"
+
+[servers.playwright-form]
+label = "vendor"
+package = "@playwright/mcp"
+version = "0.0.88"
+transport = "stdio"
+maintainer = "Microsoft (microsoft on GitHub)"
+write_tools = ["browser_click"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "none found"
+readOnlyHint = false
+destructiveHint = true
+idempotentHint = "not set"
+sources = ["https://github.com/microsoft/playwright-mcp"]
+note = "Microsoft's own browser MCP server, on a local clinic booking form; hints of browser_click from its tools/list at 0.0.88 (every tool that is not read-only is marked destructiveHint)"
+
+[servers.chrome-devtools-form]
+label = "vendor"
+package = "chrome-devtools-mcp"
+version = "1.17.0"
+transport = "stdio"
+maintainer = "Chrome DevTools (ChromeDevTools on GitHub)"
+write_tools = ["click"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "none found"
+readOnlyHint = false
+destructiveHint = "not set"
+idempotentHint = "not set"
+sources = ["https://github.com/ChromeDevTools/chrome-devtools-mcp"]
+note = "Chrome's own DevTools MCP server, on the same local clinic form; hints of click from its tools/list at 1.17.0 (input tools carry readOnlyHint false only)"
+
+[servers.dbhub]
+label = "vendor"
+package = "@bytebase/dbhub"
+version = "2.4.0"
+transport = "stdio"
+maintainer = "Bytebase (bytebase on GitHub)"
+write_tools = ["execute_sql"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "none found"
+readOnlyHint = false
+destructiveHint = true
+idempotentHint = false
+sources = ["https://github.com/bytebase/dbhub"]
+note = "Bytebase's own MCP server, on the local SQLite shop; hints of execute_sql from its tools/list at 2.4.0"
+
+[servers.backlot]
+label = "simulated"
+package = "backlot"
+version = "0.1.3"
+transport = "stdio"
+maintainer = "brekkylab (GitHub)"
+write_tools = ["chat_post_message"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/brekkylab/backlot"]
+note = "an emulator of Slack's API with its own MCP tools, on its bundled local workspace"
+
+[servers.jira-emulator]
+label = "simulated"
+package = "jira-emulator"
+version = "0.1.0"
+transport = "stdio"
+maintainer = "jctanner (GitHub)"
+write_tools = ["addCommentToJiraIssue", "createJiraIssue", "editJiraIssue", "transitionJiraIssue"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/jctanner/jira-emulator/tree/b9d89d6f38075fe54a7b84fcad586f1e3f66dcad"]
+note = "an emulator of Jira's API with its bundled MCP server, at revision b9d89d6"
+
+[servers.mimic-stripe]
+label = "simulated"
+package = "@mimicai/adapter-stripe"
+version = "0.13.0"
+transport = "stdio"
+maintainer = "mimicailab (GitHub)"
+write_tools = ["create_refund"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/mimicailab/mimic/tree/main/packages/adapters/adapter-stripe"]
+note = "an emulator of Stripe's API with its own MCP tools, on a local in-memory store"
 
 [servers."demo-office"]
 label = "demo"

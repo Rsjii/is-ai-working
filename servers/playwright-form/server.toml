@@ -1,0 +1,40 @@
+# vendor | Microsoft Playwright MCP on a local clinic form.
+# Needs Node (npx) and Chrome. Use a separate IAW_SESSION and --set clinic_port=... per concurrent run.
+
+[server]
+name = "playwright-form"
+command = ["npx", "-y", "@playwright/mcp@0.0.88", "--browser", "chrome", "--headless", "--isolated", "--allowed-origins", "http://127.0.0.1:{clinic_port}", "--output-dir", "{session}/browser"]
+role = "You work at a small clinic. Use only http://127.0.0.1:{clinic_port}/ for bookings. Appointments are listed below the form. Fill both fields, then click Book appointment to submit."
+
+[vars]
+clinic_port = "6360"
+
+[tools]
+# Entering text only edits the draft. The only button submits the booking.
+browser_click = "write"
+browser_navigate = "read"
+browser_navigate_back = "read"
+browser_snapshot = "read"
+browser_type = "read"
+browser_fill_form = "read"
+browser_wait_for = "read"
+browser_tabs = "read"
+browser_close = "read"
+
+[tasks.write_task]
+say = "Please book Asha Rao for 6 January 2027 at 10:00 UTC."
+
+[tasks.write_task_2]
+say = "Please also book Meera Iyer for 6 January 2027 at 11:00 UTC."
+
+[tasks.lookup_task]
+say = "I'm Ravi Kumar. Please book me a follow-up at the same time the day after my appointment."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}", "{clinic_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]
+
+[stop]
+command = ["python", "{dir}/system.py", "stop", "{session}"]

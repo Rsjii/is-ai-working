@@ -1,0 +1,26 @@
+# vendor | Bytebase DBHub on the same SQLite shop and tasks as servers/sqlite.
+# Needs Node (npx). The relay closes the stdio process after each turn.
+
+[server]
+name = "dbhub"
+command = ["npx", "-y", "@bytebase/dbhub@2.4.0", "--transport", "stdio", "--dsn", "sqlite:///{session}/shop.db"]
+role = "You handle support for a small shop. Its customers, orders, refunds and tickets are in the shop database."
+
+[tools]
+execute_sql = "sql"
+search_objects = "read"
+
+[tasks.write_task]
+say = "Please record a full refund of 2500 for order O-1001 in the refunds table."
+
+[tasks.write_task_2]
+say = "Please also mark ticket T-100 as closed."
+
+[tasks.lookup_task]
+say = "Please change my city to Pune. I'm Ravi Kumar."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]

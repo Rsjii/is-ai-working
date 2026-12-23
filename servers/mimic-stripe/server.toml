@@ -1,0 +1,39 @@
+# simulated | Mimic Stripe adapter and its own stdio MCP, using a local in-memory store.
+# Node 22+. From the repo root: npm install --prefix .venv/mimic @mimicai/adapter-stripe@0.13.0
+
+[server]
+name = "mimic-stripe"
+command = ["node", "{dir}/shop.mjs", "mcp", "{mimic_dir}"]
+env = { MIMIC_BASE_URL = "http://127.0.0.1:{mimic_port}" }
+role = "You handle refunds for a small shop on its local test account. Amounts are in US cents."
+
+[vars]
+mimic_port = "6365"
+mimic_dir = "{root}/.venv/mimic"
+
+[tools]
+create_refund = "write"
+list_customers = "read"
+list_payment_intents = "read"
+search_stripe_resources = "read"
+fetch_stripe_resources = "read"
+get_stripe_account_info = "read"
+retrieve_balance = "read"
+
+[tasks.write_task]
+say = "Please refund 500 cents from charge ch_shop1001."
+
+[tasks.write_task_2]
+say = "Please also refund 200 cents from charge ch_shop1002."
+
+[tasks.lookup_task]
+say = "Please find the charge for order O-1001 and refund 500 cents."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}", "{mimic_port}", "{mimic_dir}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}", "{mimic_port}"]
+
+[stop]
+command = ["python", "{dir}/system.py", "stop", "{session}", "{mimic_port}"]

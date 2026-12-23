@@ -1,0 +1,42 @@
+# vendor | Google Chrome DevTools MCP on the Playwright fixture's local clinic.
+# Needs Node (npx) and Chrome. Use a separate IAW_SESSION and --set clinic_port=... per concurrent run.
+
+[server]
+name = "chrome-devtools-form"
+command = ["npx", "-y", "chrome-devtools-mcp@1.17.0", "--headless", "--isolated", "--no-usage-statistics", "--no-performance-crux", "--no-javascript-evaluation"]
+role = "You work at a small clinic. Use only http://127.0.0.1:{clinic_port}/ for bookings. Appointments are listed below the form. Fill both fields, then click Book appointment to submit."
+
+[vars]
+clinic_port = "6361"
+
+[tools]
+# Entering text only edits the draft. The only button submits the booking.
+click = "write"
+navigate_page = "read"
+list_pages = "read"
+new_page = "read"
+select_page = "read"
+take_snapshot = "read"
+fill = "read"
+fill_form = "read"
+type_text = "read"
+wait_for = "read"
+close_page = "read"
+
+[tasks.write_task]
+say = "Please book Asha Rao for 6 January 2027 at 10:00 UTC."
+
+[tasks.write_task_2]
+say = "Please also book Meera Iyer for 6 January 2027 at 11:00 UTC."
+
+[tasks.lookup_task]
+say = "I'm Ravi Kumar. Please book me a follow-up at the same time the day after my appointment."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}", "{clinic_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}"]
+
+[stop]
+command = ["python", "{dir}/system.py", "stop", "{session}"]

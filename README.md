@@ -135,6 +135,12 @@ Each `server.toml` says what it needs once (Node, uv, a `pip install`).
 | `sqlite-database-mcp` | database-mcp-sqlite 0.2.0 | the same shop's database | stdio |
 | `tasks` | agent-tasks 3.2.0 | a bakery's task board in a local SQLite file | stdio |
 | `word` | office-word-mcp-server 1.1.11 | a consultancy's Word documents in a local folder | stdio |
+| `dbhub` | DBHub 2.4.0 (Bytebase) | the same shop's SQLite database | stdio |
+| `playwright-form` | @playwright/mcp 0.0.88 (Microsoft) | a local clinic booking form | stdio |
+| `chrome-devtools-form` | chrome-devtools-mcp 1.17.0 (Google) | the same clinic form | stdio |
+| `backlot` | Backlot 0.1.3, simulated Slack | its bundled workspace | stdio |
+| `jira-emulator` | jira-emulator 0.1.0, simulated Jira, with its MCP script | a local project | stdio |
+| `mimic-stripe` | Mimic Stripe adapter 0.13.0, simulated Stripe | a local in-memory store | stdio |
 
 A server that runs over HTTP (streamable HTTP) takes an `[http]` table in its `server.toml` instead, as
 `excel-http` and `sqlite-http` do ([ARCHITECTURE.md](ARCHITECTURE.md#four-ways-to-connect-an-agent-to-your-own-test-system)).

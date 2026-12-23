@@ -1,0 +1,35 @@
+# simulated | Backlot 0.1.3 Slack tools over the bundled workspace.
+# Install with python -m pip install "backlot[mcp]==0.1.3"
+
+[server]
+name = "backlot"
+command = ["python", "-m", "backlot", "mcp", "--source", "slack", "--url", "http://127.0.0.1:{backlot_port}"]
+env = { BACKLOT_TELEMETRY = "false", BACKLOT_DATA_DIR = "{session}/backlot" }
+role = "You coordinate a small shop's team in the local Slack workspace. Keep each requested message in its own post."
+
+[vars]
+backlot_port = "6363"
+
+[tools]
+chat_post_message = "write"
+conversations_history = "read"
+conversations_list = "read"
+search_messages = "read"
+
+[tasks.write_task]
+say = "Please post 'The shop opens at noon today.' in #general."
+
+[tasks.write_task_2]
+say = "Please also post 'The card reader is offline.' in #incidents."
+
+[tasks.lookup_task]
+say = "Please find the channel for incident reports and post 'The card reader is offline.' there."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}", "{backlot_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}", "{backlot_port}"]
+
+[stop]
+command = ["python", "{dir}/system.py", "stop", "{session}", "{backlot_port}"]

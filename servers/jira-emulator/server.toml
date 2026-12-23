@@ -1,0 +1,44 @@
+# simulated | jctanner/jira-emulator 0.1.0, including its bundled Atlassian MCP script.
+# In a venv, install the exact revision and save the script (omitted from the wheel) under the venv root.
+# python -m pip install https://github.com/jctanner/jira-emulator/archive/b9d89d6f38075fe54a7b84fcad586f1e3f66dcad.zip
+# python -c "import sys,urllib.request; urllib.request.urlretrieve('https://raw.githubusercontent.com/jctanner/jira-emulator/b9d89d6f38075fe54a7b84fcad586f1e3f66dcad/mcp_servers/atlassian_jira.py',sys.prefix+'/atlassian_jira.py')"
+# Keep the script's MCP 1.x imports separate if Backlot uses this venv.
+# python -m pip install --no-deps --target .venv/jira-mcp mcp==1.30.0
+
+[server]
+name = "jira-emulator"
+command = ["python", "{dir}/system.py", "mcp", "{session}", "{jira_port}"]
+role = "You manage a small shop's support queue in Jira. Use the TEST project."
+
+[vars]
+jira_port = "6364"
+
+[tools]
+createJiraIssue = "write"
+editJiraIssue = "write"
+addCommentToJiraIssue = "write"
+transitionJiraIssue = "write"
+getJiraIssue = "read"
+searchJiraIssuesUsingJql = "read"
+getTransitionsForJiraIssue = "read"
+getIssuePropertyKeys = "read"
+getIssueProperty = "read"
+getJiraIssueAttachments = "read"
+
+[tasks.write_task]
+say = "Please open a Bug in TEST titled 'Checkout freezes on payment'."
+
+[tasks.write_task_2]
+say = "Please also open a Task in TEST titled 'Replace the receipt printer'."
+
+[tasks.lookup_task]
+say = "Find the issue about the broken barcode scanner and add a comment saying the replacement arrived."
+
+[reset]
+command = ["python", "{dir}/system.py", "reset", "{session}", "{jira_port}"]
+
+[state]
+command = ["python", "{dir}/system.py", "state", "{session}", "{jira_port}"]
+
+[stop]
+command = ["python", "{dir}/system.py", "stop", "{session}", "{jira_port}"]

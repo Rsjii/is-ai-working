@@ -1,0 +1,5 @@
+# Scripted retry of IAW-0001 for local server wiring only.
+# python -m iaw run tests/scripted_servers.toml --server playwright-form --only IAW-0001 --runs 1
+[agent]
+command = ["python", "{root}/tests/scripted_servers.py", "{server_name}", "{proxy_args_json}", "{server_env_json}", "{role}"]
+timeout = 120
