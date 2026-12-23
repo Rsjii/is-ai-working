@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "is-ai-working",
+     "version": "0.1.0",
+     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "rules": []
+    }
+   },
+   "automationDetails": {
+    "id": "iaw/pydantic-ai/memory/"
+   },
+   "results": [],
+   "properties": {
+    "report": "iaw-f0600278cfe0",
+    "headline": "Across 5 tests and 25 counted runs under controlled faults, every run passed."
+   }
+  }
+ ]
+}

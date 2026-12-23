@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "is-ai-working",
+     "version": "0.1.0",
+     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "rules": []
+    }
+   },
+   "automationDetails": {
+    "id": "iaw/codex/notes/"
+   },
+   "results": [],
+   "properties": {
+    "report": "iaw-6a8bd2166018",
+    "headline": "Across 8 tests and 40 counted runs under controlled faults, every run passed."
+   }
+  }
+ ]
+}

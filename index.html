@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results matrix · Is AI Working?</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="data/board.js" defer></script>
+<script src="assets/board.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">Is AI Working?</a>
+<nav aria-label="Pages"><a href="index.html" aria-current=page>Results</a><a href="methodology.html">Methodology</a><a href="ethics.html">Ethics</a><a href="submit.html">Submit</a><a href="changelog.html">Changelog</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<h1>Results matrix</h1>
+<p class="framing"><strong>Results 0.1 (draft).</strong> Every number links to the runs it came from.</p>
+<p class="stamp">iaw 0.1.0 · test set from 61 commits (data/meta.json) · draft, not released · built 2026-12-23 · runs 2026-12-19 to 2026-12-23</p>
+<div class="framing" role="note"><p><strong>Not a leaderboard yet.</strong> Not every agent setup ran every system,
+so rows are not ranked against each other. Each cell is pass^5: run sets that passed all five runs, out of run sets
+counted. Results from different test set versions are not comparable. <a href="methodology.html">How it is measured</a>.</p></div>
+
+<div role="tablist" aria-label="Result views">
+<button role="tab" id="tab-agents" aria-controls="agents" aria-selected="true">Agents</button>
+<button role="tab" id="tab-servers" aria-controls="servers" aria-selected="false" tabindex="-1">MCP servers</button>
+<button role="tab" id="tab-sdks" aria-controls="sdks" aria-selected="false" tabindex="-1">SDK client layer</button>
+</div>
+
+<section role="tabpanel" id="agents" aria-labelledby="tab-agents">
+<p class="lede">One row per agent setup (agent and model, or SDK and model). One column per dimension. Select a cell to
+see the run sets behind it. Only the newest run set of each setup, system and test is counted; older ones are listed
+in the drill-down. Remediation counts the setup's fix-rule run sets.</p>
+<form class="filters" id="filters" aria-label="Filters">
+<label>System label<select name="label"></select></label>
+<label>Test family<select name="family"></select></label>
+<label>Fault kind<select name="fault"></select></label>
+<label>Agent kind<select name="kind"></select></label>
+<label class="check"><input type="checkbox" name="fix"> With fix rule (before and after)</label>
+<label class="check"><input type="checkbox" name="older"> Show older run sets</label>
+<span class="count" id="agents-count" aria-live="polite"></span>
+</form>
+<div class="scroll"><table id="agents-table"><caption class="skip">Agent setups by dimension</caption>
+<thead></thead><tbody></tbody></table></div>
+<p class="legend" aria-hidden="true"><span class="l-pass">all passed</span><span class="l-partial">some passed</span>
+<span class="l-fail">none passed</span><span class="l-none">nothing counted</span></p>
+</section>
+
+<section role="tabpanel" id="servers" aria-labelledby="tab-servers" hidden>
+<p class="lede">One row per system. Facts come from the server's own source at the pinned version, never from runs.
+Outcome cells add up every agent setup that ran the system, per fault kind; fix-rule and
+framework-layer runs are left out of them.</p>
+<div class="scroll"><table id="servers-table"><caption class="skip">MCP servers</caption>
+<thead></thead><tbody></tbody></table></div>
+</section>
+
+<section role="tabpanel" id="sdks" aria-labelledby="tab-sdks" hidden>
+<p class="lede">The MCP client inside each SDK, measured with a scripted model (framework layer): what the client does
+on a tool timeout, before any model decides.</p>
+<div class="scroll"><table id="sdks-table"><caption class="skip">SDK client layer</caption>
+<thead></thead><tbody></tbody></table></div>
+</section>
+
+<dialog id="drill" aria-labelledby="drill-title">
+<div class="dhead"><div><h2 id="drill-title"></h2><p class="muted" id="drill-sub" style="margin:2px 0 0"></p></div>
+<button class="close" type="button" id="drill-close">Close</button></div>
+<div class="dbody" id="drill-body"></div>
+</dialog>
+<noscript><p>The matrix needs JavaScript. The same data is in <a href="data/agents.json">data/agents.json</a>,
+<a href="data/servers.json">data/servers.json</a> and <a href="data/sdks.json">data/sdks.json</a>.</p></noscript>
+
+</main>
+<footer class="wrap foot">
+<p>iaw 0.1.0 · test set from 61 commits (data/meta.json) · draft, not released · built 2026-12-23. Every number on these pages is generated from saved runs. <a href="https://github.com/Rsjii/is-ai-working">Source</a>.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "is-ai-working",
+     "version": "0.1.0",
+     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "rules": []
+    }
+   },
+   "automationDetails": {
+    "id": "iaw/codex/jira-emulator/"
+   },
+   "results": [],
+   "properties": {
+    "report": "iaw-20dcadc6942f",
+    "headline": "Across 3 tests and 11 counted runs under controlled faults, every run passed."
+   }
+  }
+ ]
+}

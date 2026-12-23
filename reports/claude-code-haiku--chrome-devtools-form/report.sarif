@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "is-ai-working",
+     "version": "0.1.0",
+     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "rules": []
+    }
+   },
+   "automationDetails": {
+    "id": "iaw/claude-code/chrome-devtools-form/"
+   },
+   "results": [],
+   "properties": {
+    "report": "iaw-80715cc93b07",
+    "headline": "Across 6 tests and 30 counted runs under controlled faults, every run passed."
+   }
+  }
+ ]
+}

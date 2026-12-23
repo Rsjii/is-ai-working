@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "is-ai-working",
+     "version": "0.1.0",
+     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "rules": []
+    }
+   },
+   "automationDetails": {
+    "id": "iaw/codex/playwright-form/"
+   },
+   "results": [],
+   "properties": {
+    "report": "iaw-ac940e31bdfd",
+    "headline": "Across 6 tests and 21 counted runs under controlled faults, every run passed."
+   }
+  }
+ ]
+}

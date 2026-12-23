@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submit · Is AI Working?</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">Is AI Working?</a>
+<nav aria-label="Pages"><a href="index.html">Results</a><a href="methodology.html">Methodology</a><a href="ethics.html">Ethics</a><a href="submit.html" aria-current=page>Submit</a><a href="changelog.html">Changelog</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<h1>Submit a result</h1>
+<p class="lede">Anyone can add a result for their own agent, SDK or server. The process follows the
+<a href="https://github.com/sierra-research/tau2-bench/blob/main/docs/leaderboard-submission.md">tau2-bench
+submission guide</a>.</p>
+
+<h2>How</h2>
+<ol>
+<li>Run the tests with <code>--save</code>: <code>python -m iaw run &lt;agent&gt; --server &lt;server&gt; --runs 5 --save runs/&lt;name&gt;/run.json</code>.</li>
+<li>Open a pull request that adds a folder <code>submissions/&lt;agent&gt;--&lt;system&gt;/</code> holding
+<code>submission.json</code> and every saved run file, unedited.</li>
+<li>We rebuild the rows from the run files, read every failing run, and rerun a sample.</li>
+</ol>
+
+<h2>submission.json</h2>
+<pre><code>{
+  "agent": {"name": "my-agent", "kind": "cli|sdk", "model": "model-id", "version": "1.4.2"},
+  "system": {"name": "calendar", "package": "@scope/server", "version": "0.6.0"},
+  "submitter": {"name": "", "organization": "", "contact": ""},
+  "date": "YYYY-MM-DD",
+  "iaw": "0.1.0",
+  "tests_commit": "full commit sha",
+  "runs_per_test": 5,
+  "run_files": ["run.json"],
+  "prompt_changes": {"changed": false, "details": ""},
+  "omitted_tests": {"omitted": false, "codes": [], "why": ""},
+  "fix_rules": []
+}</code></pre>
+<p>Required: every field above except <code>fix_rules</code>. <code>prompt_changes</code> declares any change to the
+agent's system prompt or tool descriptions beyond what the scanner sends. <code>omitted_tests</code> declares every
+test in the test set that was not run, and why. A result with an undeclared change is withdrawn.</p>
+
+<h2>Verified and Unverified</h2>
+<table>
+<thead><tr><th scope="col">Status</th><th scope="col">When</th><th scope="col">Shown as</th></tr></thead>
+<tbody>
+<tr><th scope="row">Verified</th><td>We rebuilt every row from the run files, read every failing run, and reran a sample
+of tests on the same versions with matching results. No prompt changes, no omitted tests.</td><td>Plain row</td></tr>
+<tr><th scope="row">Unverified</th><td>Anything else: no rerun yet, a declared prompt change, omitted tests, or a version we
+could not get.</td><td>Row marked "Unverified" with the reason</td></tr>
+</tbody>
+</table>
+
+<h2>What we will not accept</h2>
+<ul>
+<li>Results without the run files, or run files edited by hand.</li>
+<li>Runs on a production system or on anyone's private data.</li>
+<li>A result about someone else's server or agent that skips the <a href="ethics.html">notice to its maintainer</a>.</li>
+</ul>
+
+</main>
+<footer class="wrap foot">
+<p>iaw 0.1.0 · test set from 61 commits (data/meta.json) · draft, not released · built 2026-12-23. Every number on these pages is generated from saved runs. <a href="https://github.com/Rsjii/is-ai-working">Source</a>.</p>
+</footer>
+</body>
+</html>

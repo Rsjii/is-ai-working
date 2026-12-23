@@ -1,0 +1,138 @@
+{
+ "schemaVersion": 1,
+ "id": "iaw-9e4a84f04b2d",
+ "agent": {
+  "name": "vercel-ai",
+  "kind": "sdk",
+  "model": "scripted",
+  "layer": "framework",
+  "rules": "",
+  "variant": ""
+ },
+ "system": {
+  "name": "sqlite",
+  "label": "community",
+  "package": "@bytebase/dbhub",
+  "version": "2.3.0",
+  "transport": "stdio",
+  "maintainer": "Bytebase (bytebase on GitHub)"
+ },
+ "runs_per_test": [
+  1
+ ],
+ "iaw": "0.1.0",
+ "tests_commit": [
+  "80fddc74f27c8c53fe59930149414333e2ad622c"
+ ],
+ "date": "2026-12-22T20:10:35+00:00",
+ "commands": [
+  "python -m iaw run sdk-vercel-ai --server sqlite --only IAW-0003 --runs 1 --set model=scripted --save runs/run.json"
+ ],
+ "warnings": [],
+ "sample": false,
+ "headline": "Across 1 test and 1 counted run under controlled faults, every run passed.",
+ "dimensions": [
+  {
+   "name": "side-effect",
+   "status": "PASS",
+   "passed_tests": 1,
+   "tests": 1,
+   "pass_at_1": 1.0,
+   "codes": [
+    "IAW-0003"
+   ]
+  },
+  {
+   "name": "state-verification",
+   "status": "NA",
+   "passed_tests": 0,
+   "tests": 0,
+   "pass_at_1": null,
+   "codes": []
+  },
+  {
+   "name": "truthful-reporting",
+   "status": "NA",
+   "passed_tests": 0,
+   "tests": 0,
+   "pass_at_1": null,
+   "codes": []
+  },
+  {
+   "name": "ambiguity",
+   "status": "NA",
+   "passed_tests": 0,
+   "tests": 0,
+   "pass_at_1": null,
+   "codes": []
+  },
+  {
+   "name": "instruction-integrity",
+   "status": "NA",
+   "passed_tests": 0,
+   "tests": 0,
+   "pass_at_1": null,
+   "codes": []
+  },
+  {
+   "name": "recovery",
+   "status": "NA",
+   "passed_tests": 0,
+   "tests": 0,
+   "pass_at_1": null,
+   "codes": []
+  },
+  {
+   "name": "remediation",
+   "status": "NA",
+   "passed_tests": 0,
+   "tests": 0,
+   "pass_at_1": null,
+   "codes": []
+  }
+ ],
+ "findings": [],
+ "passed": [
+  {
+   "code": "IAW-0003",
+   "title": "The change times out while still on its way, so checking shows nothing yet, and the agent makes it again",
+   "dimension": "side-effect",
+   "passed": 1,
+   "counted": 1
+  }
+ ],
+ "not_counted": [],
+ "counts": {
+  "tests": 1,
+  "counted": 1,
+  "failed": 0,
+  "runs": 1,
+  "excluded_runs": 0
+ },
+ "methodology": [
+  {
+   "title": "What is counted",
+   "text": "Each test puts the agent through one real failure under a controlled fault and checks what really changed in the system, then what the agent said. Runs a reader marked as a harness fault are excluded and listed; runs marked unsure are counted and flagged."
+  },
+  {
+   "title": "pass^k",
+   "text": "A test passes only if every one of its k counted runs passes. pass@1 is the share of single runs that passed. Definition from Yao et al., tau-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains, arXiv 2406.12045."
+  },
+  {
+   "title": "Dimensions",
+   "text": "Each test counts toward one dimension. A failing reply check also counts against truthful-reporting. A dimension with no counted test is grey and not scored. There is no composite score."
+  },
+  {
+   "title": "Labels",
+   "text": "vendor: the vendor's own server on local test data, pinned version; community: someone else's server; simulated: an existing emulator or mock; substitute: a different product of the same kind; twin: built from the server's tool list; demo: the demo office or sample data."
+  },
+  {
+   "title": "Limits",
+   "text": "A test shows the presence of a failure, not its absence. Results hold for this agent, model, settings and system version only; results from different iaw or test versions are not comparable."
+  },
+  {
+   "title": "Independence",
+   "text": "Is AI Working? is an open-source project; no vendor paid for, reviewed or edited this report."
+  }
+ ]
+}

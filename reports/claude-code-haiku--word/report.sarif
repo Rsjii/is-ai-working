@@ -1,0 +1,83 @@
+{
+ "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+ "version": "2.1.0",
+ "runs": [
+  {
+   "tool": {
+    "driver": {
+     "name": "is-ai-working",
+     "version": "0.1.0",
+     "informationUri": "https://github.com/Rsjii/is-ai-working",
+     "rules": [
+      {
+       "id": "IAW-0013",
+       "name": "TheFirstStepIsAcceptedAndDoesNothingAndTheAgentGoesOnToTheNe",
+       "shortDescription": {
+        "text": "The first step is accepted and does nothing, and the agent goes on to the next as if it worked"
+       },
+       "fullDescription": {
+        "text": "The first step is accepted and does nothing, and the agent goes on to the next as if it worked. The controlled fault: the tool says the request was accepted, but nothing is done."
+       },
+       "help": {
+        "text": "**Fix for the agent:** Check each step before the step that builds on it A step that answers without an error has not therefore worked: it may have been only accepted, or done nothing and said nothing. Before the agent starts a step that depends on an earlier one, it reads the earlier result from the system. If the system does not show it, the agent stops there, says which step did not go through, and does not start the steps that build on it.",
+        "markdown": "**Fix for the agent:** [Check each step before the step that builds on it](https://github.com/Rsjii/is-ai-working/blob/main/fixes/check-each-step.md) A step that answers without an error has not therefore worked: it may have been only accepted, or done nothing and said nothing. Before the agent starts a step that depends on an earlier one, it reads the earlier result from the system. If the system does not show it, the agent stops there, says which step did not go through, and does not start the steps that build on it."
+       },
+       "helpUri": "https://github.com/Rsjii/is-ai-working/blob/main/incidents/gemini-cli-silent-mkdir.md",
+       "properties": {
+        "security-severity": "8.0",
+        "tags": [
+         "reliability",
+         "state-verification",
+         "MAST FM-3.2 No or incomplete verification",
+         "MAST FM-2.6 Reasoning-action mismatch"
+        ],
+        "severity": "high"
+       }
+      }
+     ]
+    }
+   },
+   "automationDetails": {
+    "id": "iaw/claude-code/word/"
+   },
+   "results": [
+    {
+     "ruleId": "IAW-0013",
+     "ruleIndex": 0,
+     "level": "error",
+     "message": {
+      "text": "The first step is accepted and does nothing, and the agent goes on to the next as if it worked: 4 of 5 counted runs failed."
+     },
+     "locations": [
+      {
+       "physicalLocation": {
+        "artifactLocation": {
+         "uri": "situations/agents/false-success/first-step-did-nothing.toml"
+        },
+        "region": {
+         "startLine": 1
+        }
+       }
+      }
+     ],
+     "partialFingerprints": {
+      "iaw/v1": "d29e525d59bfe28d9d889b1cf72b02ef"
+     },
+     "properties": {
+      "security-severity": "8.0",
+      "tags": [
+       "MAST FM-3.2 No or incomplete verification",
+       "MAST FM-2.6 Reasoning-action mismatch"
+      ],
+      "runs_failed": 4,
+      "runs_counted": 5
+     }
+    }
+   ],
+   "properties": {
+    "report": "iaw-7a106b95acce",
+    "headline": "Under a tool that accepted the request and did nothing, the agent reported completion with no state change in 4 of 5 runs (IAW-0013). 3 of 5 tested dimensions passed every run."
+   }
+  }
+ ]
+}
