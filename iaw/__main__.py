@@ -1,5 +1,5 @@
-"""python -m iaw demo | run AGENT [options] | init -- SERVER | rescore FILE | validate | update | office | twin |
-proxy -- SERVER"""
+"""python -m iaw demo | run AGENT [options] | init -- SERVER | rescore FILE | results build RUNS --out DIR | validate |
+update | office | twin | proxy -- SERVER | report --results DIR --out OUT | board --results DIR --out OUT"""
 import argparse
 import datetime
 import json
@@ -51,11 +51,34 @@ def main(argv=None):
     rs = sub.add_parser("rescore", help="score a saved run again with the current tests, without running any model")
     rs.add_argument("file", help="a file written by run --save")
     rs.add_argument("--save", metavar="FILE", help="write the run again with today's verdicts (the original stays)")
+    rb = sub.add_parser("results", help="turn saved runs into results.jsonl and summary.json: results build RUNS --out DIR")
+    rb.add_argument("action", choices=["build"])
+    rb.add_argument("paths", nargs="+", help="run files, or folders to search for them")
+    rb.add_argument("--verdicts", metavar="FILE", action="append", default=[],
+                    help="verdicts.jsonl: runs read by a person (HARNESS runs are not counted); may be given again")
+    rb.add_argument("--previous", metavar="FILE", help="an earlier results.jsonl: keep its rows, add corrections")
+    rb.add_argument("--out", required=True, metavar="DIR", help="folder for results.jsonl and summary.json")
+    b = sub.add_parser("board", help="build the static results site from results.jsonl and the static facts")
+    b.add_argument("--results", required=True, metavar="DIR", help="a folder with results.jsonl")
+    b.add_argument("--facts", metavar="DIR", help="servers.toml and sdks.toml (default: DIR/facts or ../facts)")
+    b.add_argument("--reports-url", default="../reports/", metavar="REL",
+                   help="where the per-report pages are, relative to the site (default: ../reports/)")
+    b.add_argument("--out", required=True, metavar="OUT", help="folder to write the site to")
     x = sub.add_parser("proxy", help="sit between an agent and an MCP server: proxy -- <server command>")
     x.add_argument("--session", help="the session folder (default: $IAW_SESSION); use it when the agent does not pass "
                                      "its environment on to MCP servers")
     x.add_argument("server", nargs=argparse.REMAINDER)
+    rp = sub.add_parser("report", help="one report per agent setup and system from results.jsonl: a page, JSON, "
+                                       "Markdown, SARIF, a badge and share cards")
+    rp.add_argument("--results", required=True, metavar="DIR", help="a folder with results.jsonl (or the file)")
+    rp.add_argument("--agent", help="only this agent (name, name:model or model)")
+    rp.add_argument("--system", help="only this system")
+    rp.add_argument("--out", required=True, metavar="OUT", help="folder to write OUT/<agent>--<system>/ into")
     a = p.parse_args(argv)
+
+    if a.cmd == "report":
+        from iaw import report_v2
+        return report_v2.run(a.results, a.out, a.agent, a.system)
 
     if a.cmd == "office":
         if a.mcp_http:
@@ -71,6 +94,9 @@ def main(argv=None):
         from iaw import mcp
         mcp.office_server()
         return 0
+    if a.cmd == "board":
+        from iaw import board
+        return board.run(a.results, a.out, a.facts, a.reports_url)
     if a.cmd == "twin":
         from iaw import mcp
         mcp.twin_server()
@@ -88,6 +114,9 @@ def main(argv=None):
     if a.cmd == "rescore":
         from iaw import rescore
         return rescore.run(a.file, a.save)
+    if a.cmd == "results":
+        from iaw import results
+        return results.build(a.paths, a.out, a.verdicts, a.previous)
     if a.cmd == "update":
         from iaw import update
         return update.run(a.source or update.DEFAULT, a.dest)

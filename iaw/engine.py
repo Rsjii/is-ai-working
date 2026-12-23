@@ -618,6 +618,7 @@ class ProcessAgent:
         s.mkdir(parents=True, exist_ok=True)
         if fresh:
             (s / "calls.jsonl").unlink(missing_ok=True)
+            (s / "counts.json").unlink(missing_ok=True)  # the relay's count of calls, kept across relays of one run
         before = len(read_calls(s))
         (s / PROXY_MARK).unlink(missing_ok=True)
         (s / "reply.txt").unlink(missing_ok=True)

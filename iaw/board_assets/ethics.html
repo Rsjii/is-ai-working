@@ -1,0 +1,35 @@
+<h1>Ethics</h1>
+<p class="lede">How results about other people's software are made public. Modelled on Jepsen's
+<a href="https://jepsen.io/analyses/ethics">ethics policy</a>.</p>
+
+<h2>Maintainers hear first</h2>
+<p>Before a result about a server, an SDK or an agent is published, its maintainer receives it privately: the report,
+the run files and the command that reproduces it. Publication waits for the notice period:
+<strong>[notice period: set by the maintainer before the first release]</strong>.</p>
+
+<h2>They can reproduce and reply</h2>
+<p>Every result ships with what anyone needs to run it again: the scanner version, the test set commit, the server
+package and version, the model, the settings and the exact command. A maintainer can rerun it, show where the test is
+wrong, and send a reply.</p>
+
+<h2>Their reply is published with the result</h2>
+<p>A maintainer's reply appears next to the result it answers, in their words, unedited except for length if they
+agree.</p>
+
+<h2>They cannot change results</h2>
+<p>No one outside the project can change a number, remove a result or delay it past the notice period. A maintainer
+who shows a test is wrong gets the test fixed and the runs scored again; that is a correction, made in public, not a
+private edit.</p>
+
+<h2>Corrections are public</h2>
+<p>Rows are never edited in place. A correction is a new row that names the row it replaces and says why, and it is
+listed in the <a href="changelog.html">changelog</a>. A test that turns out to be wrong is retired in public with the
+reason.</p>
+
+<h2>Who paid</h2>
+<p>No one. No vendor, maintainer or model provider paid for any result on these pages or had any say over them. If
+that ever changes, the payer is named on every result they paid for, and the rules above stay the same.</p>
+
+<h2>About systems, never people</h2>
+<p>Results describe how software behaved under a controlled fault on local test data. They never name the people who
+wrote it, and never use private data.</p>

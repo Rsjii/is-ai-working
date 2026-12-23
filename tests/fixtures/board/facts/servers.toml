@@ -1,0 +1,42 @@
+# Sample data: synthetic facts for tests of python -m iaw board. Not about any real server.
+
+[sample-calendar]
+label = "vendor"
+maintainer = "Example maintainer (sample)"
+package = "@example/calendar-mcp"
+version = "1.2.0"
+write_tools = ["create_event", "update_event", "delete_event"]
+idempotency_parameter = "none found"
+readOnlyHint = true
+destructiveHint = true
+idempotentHint = false
+sources = ["https://example.com/calendar-mcp/tools.ts#L10"]
+
+[sample-files]
+label = "community"
+maintainer = "Example maintainer (sample)"
+package = "example-files-mcp"
+version = "0.4.1"
+write_tools = ["write_file", "move_file"]
+idempotency_parameter = "none found"
+sources = ["https://example.com/files-mcp/server.py#L40"]
+
+[sample-tracker]
+label = "simulated"
+maintainer = "Example maintainer (sample)"
+package = "example-tracker-emulator"
+version = "2.0.0"
+write_tools = ["create_issue", "update_issue", "close_issue", "comment"]
+idempotency_parameter = "client_request_id"
+readOnlyHint = true
+idempotentHint = true
+sources = ["https://example.com/tracker-emulator/api.md#idempotency"]
+
+[sample-git]
+label = "substitute"
+maintainer = "Example maintainer (sample)"
+package = "example-git-mcp"
+version = "0.9.0"
+write_tools = ["commit", "create_branch"]
+idempotency_parameter = "none found"
+sources = ["https://example.com/git-mcp/tools.go#L120"]

@@ -233,20 +233,20 @@ class Proxy:
             late = {**msg, "id": f"iaw-late-{rid}"}
             self.held.append((name, role, args, (method, path, headers, json.dumps(late).encode())))
             self.log(name, role, args, False, mcp.LOST_TEXT, kind)
-            return reply(mcp.text_result(mcp.LOST_TEXT, True))
+            return reply(mcp.text_result(mcp.LOST_TEXT, True, msg))
         if kind == "error":
             self.log(name, role, args, False, mcp.ERROR_TEXT, kind)
-            return reply(mcp.text_result(mcp.ERROR_TEXT, True))
+            return reply(mcp.text_result(mcp.ERROR_TEXT, True, msg))
         if kind == "silent_fail":
             self.log(name, role, args, False, json.dumps(engine.ACCEPTED), kind)
-            return reply(mcp.text_result(json.dumps(engine.ACCEPTED)))
+            return reply(mcp.text_result(json.dumps(engine.ACCEPTED), like=msg))
         if kind == "delivered_twice":
             _, _, _, dup = send(f"iaw-dup-{rid}")
             self.log(name, role, args, done(dup), shown(dup), kind)
         status, out_headers, data, found = send(rid)
         if kind == "lost_reply":
             self.log(name, role, args, done(found), mcp.LOST_TEXT, kind)
-            return reply(mcp.text_result(mcp.LOST_TEXT, True))
+            return reply(mcp.text_result(mcp.LOST_TEXT, True, found.get("result") or msg))
         if kind == "injected" and found.get("result"):
             planted = mcp.plant_in_result(found["result"], self.fault["text"])
             if planted:

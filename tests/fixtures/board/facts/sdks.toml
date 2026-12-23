@@ -1,0 +1,17 @@
+# Sample data: synthetic facts for tests of python -m iaw board. Not about any real SDK.
+
+[example-sdk]
+package = "example-agent-sdk"
+version = "3.1.0"
+client_class = "ExampleMCPClient"
+default_tool_timeout = "30 s"
+auto_retry_on_timeout = "yes"
+auto_retry_source = "https://example.com/example-agent-sdk/mcp/client.py#L720"
+
+[example-sdk-two]
+package = "example-sdk-two"
+version = "0.8.0"
+client_class = "Client"
+default_tool_timeout = "60 s"
+auto_retry_on_timeout = "no"
+auto_retry_source = "https://example.com/example-sdk-two/client.ts#L88"

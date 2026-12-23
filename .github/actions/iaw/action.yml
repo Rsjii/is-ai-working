@@ -1,0 +1,98 @@
+name: Is AI Working?
+description: Run real AI agent failures as tests on your agent, write the report, and keep one pull request comment.
+inputs:
+  agent:
+    description: The agent (an agent in agents/, a .toml, a .py file or a module name)
+    required: true
+  server:
+    description: A server in servers/ to run the agent on (empty for a .toml or .py agent that brings its own tools)
+    default: ""
+  profile:
+    description: A named set of tests from profiles/ (empty = every test)
+    default: ""
+  runs:
+    description: Runs per test
+    default: "5"
+  set:
+    description: Extra settings for the agent, one KEY=VALUE per line (for example model=sonnet)
+    default: ""
+  baseline:
+    description: Path in your repo to the saved results.jsonl of the base branch, read from the base branch itself
+    default: .iaw/results.jsonl
+  fail_on:
+    description: "new: fail only on tests that fail now and passed on the base branch; any: fail on any failing test; never"
+    default: new
+  sarif:
+    description: Upload report.sarif to code scanning (needs security-events write)
+    default: "false"
+  comment:
+    description: Keep one comment on the pull request with the report, updated in place
+    default: "true"
+  github_token:
+    description: Token for the pull request comment
+    default: ${{ github.token }}
+outputs:
+  report:
+    description: Folder with index.html, report.json, report.md, report.sarif, badge.json and the cards
+    value: ${{ steps.report.outputs.dir }}
+runs:
+  using: composite
+  steps:
+    - name: Install iaw
+      shell: bash
+      run: |
+        root="$(cd "$GITHUB_ACTION_PATH/../../.." && pwd)"
+        python -m pip install --quiet "$root"
+        echo "IAW_LIBRARY=$root" >> "$GITHUB_ENV"
+    - name: Run the tests
+      shell: bash
+      env:
+        IAW_AGENT: ${{ inputs.agent }}
+        IAW_SERVER: ${{ inputs.server }}
+        IAW_PROFILE: ${{ inputs.profile }}
+        IAW_RUNS: ${{ inputs.runs }}
+        IAW_SET: ${{ inputs.set }}
+      run: |
+        args=("$IAW_AGENT" --runs "$IAW_RUNS" --save iaw-out/run/run.json)
+        [ -n "$IAW_SERVER" ] && args+=(--server "$IAW_SERVER")
+        [ -n "$IAW_PROFILE" ] && args+=(--profile "$IAW_PROFILE")
+        while IFS= read -r kv; do [ -n "$kv" ] && args+=(--set "$kv"); done <<< "$IAW_SET"
+        python -m iaw run "${args[@]}" || true   # failing tests are judged by the gate below
+    - name: Build results and the report
+      id: report
+      shell: bash
+      run: |
+        python -m iaw results build iaw-out/run --out iaw-out/results
+        python -m iaw report --results iaw-out/results --out iaw-out/report
+        dir="$(dirname "$(ls iaw-out/report/*/report.md | head -n 1)")"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        cat iaw-out/report/*/report.md >> "$GITHUB_STEP_SUMMARY"
+    - name: Upload SARIF
+      if: inputs.sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.report.outputs.dir }}/report.sarif
+        category: is-ai-working
+    - name: Pull request comment
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+      run: |
+        cat iaw-out/report/*/report.md > iaw-out/comment.md
+        python -m iaw.ci comment --report iaw-out/comment.md --repo "$GITHUB_REPOSITORY" \
+          --pr "${{ github.event.pull_request.number }}"
+    - name: Gate
+      shell: bash
+      env:
+        IAW_BASELINE: ${{ inputs.baseline }}
+        IAW_FAIL_ON: ${{ inputs.fail_on }}
+        BASE_REF: ${{ github.base_ref }}
+      run: |
+        : > iaw-out/base.jsonl
+        if [ -n "$BASE_REF" ]; then
+          git fetch --quiet --depth=1 origin "$BASE_REF" && git show "FETCH_HEAD:$IAW_BASELINE" > iaw-out/base.jsonl 2>/dev/null || true
+        elif [ -f "$IAW_BASELINE" ]; then
+          cp "$IAW_BASELINE" iaw-out/base.jsonl
+        fi
+        python -m iaw.ci gate --results iaw-out/results --base iaw-out/base.jsonl --fail-on "$IAW_FAIL_ON"

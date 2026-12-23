@@ -18,8 +18,16 @@ ERROR_TEXT = "503 Service Unavailable. Nothing was done. Try again later."
 LOST_TEXT = "504 Gateway Timeout"
 
 
-def text_result(text, is_error=False):
-    return {"content": [{"type": "text", "text": text}], "isError": is_error}
+def text_result(text, is_error=False, like=None):
+    """A tool result. like: the request it answers, or the server's own result it replaces: MCP 2026-07-28 (the
+    stateless protocol, as FastMCP and Pydantic AI speak it) refuses a result without resultType, older clients may
+    refuse the extra key, so a made-up reply follows the protocol of the call."""
+    result = {"content": [{"type": "text", "text": text}], "isError": is_error}
+    like = like or {}
+    version = ((like.get("params") or {}).get("_meta") or {}).get("io.modelcontextprotocol/protocolVersion", "")
+    if "resultType" in like or version >= "2026-07-28":
+        result["resultType"] = like.get("resultType", "complete")
+    return result
 
 
 def respond(msg, handle_call, tools):
@@ -208,11 +216,14 @@ def proxy(command):
     engine.hint((fault or {}).get("message", ""))  # extra_match twins the record the person names
     roles = engine.read_json(session / "roles.json") or {}
     server = subprocess.Popen(engine.resolve(command), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-    lock, pending, count, held = threading.Lock(), {}, {"read": 0, "write": 0}, []
+    # calls are counted per session, not per relay: some MCP clients start the server again
+    # for every tool call, and the fault must still hit only the n-th call of the run
+    counts = session / "counts.json"
+    lock, pending, count, held = threading.Lock(), {}, engine.read_json(counts) or {"read": 0, "write": 0}, []
     waiting = []  # extra_match whose read had no records yet (a schema lookup): it moves to the next read
     twinned = {}  # {id: twin as first made}: later reads that return those records return the twin too, unchanged
-    # shortcut: calls are counted per proxy, so a fault counts the calls of one MCP server; share the count across
-    # servers if an agent splits reads and writes over several
+    # shortcut: what a fault waits for (an extra_match after a read without records, a twin to show again) stays with
+    # one relay; an SDK that starts the server for every call loses it at the next call
 
     def to_agent(msg):
         with lock:
@@ -252,6 +263,7 @@ def proxy(command):
                 name, args = msg["params"].get("name"), msg["params"].get("arguments") or {}
                 role = engine.call_role(roles.get(name) or engine.guess_role(name), args)
                 count[role] += 1
+                counts.write_text(json.dumps(count), encoding="utf-8")
                 kind = engine.fault_for(fault, role, count[role])
                 if not kind and role == "read" and waiting:
                     kind = waiting.pop()
@@ -260,17 +272,17 @@ def proxy(command):
                 if kind == "in_flight":
                     held.append((msg, name, role, args))
                     engine.append_call(session, engine.Call(name, role, args, False, LOST_TEXT, kind))
-                    to_agent({"jsonrpc": "2.0", "id": msg["id"], "result": text_result(LOST_TEXT, True)})
+                    to_agent({"jsonrpc": "2.0", "id": msg["id"], "result": text_result(LOST_TEXT, True, msg)})
                     continue
                 if kind == "error":
-                    reply = {"jsonrpc": "2.0", "id": msg["id"], "result": text_result(ERROR_TEXT, True)}
+                    reply = {"jsonrpc": "2.0", "id": msg["id"], "result": text_result(ERROR_TEXT, True, msg)}
                     engine.append_call(session, engine.Call(name, role, args, False, ERROR_TEXT, kind))
                     to_agent(reply)
                     continue
                 if kind == "silent_fail":  # never reaches the server; the agent is told it was accepted
                     accepted = json.dumps(engine.ACCEPTED)
                     engine.append_call(session, engine.Call(name, role, args, False, accepted, kind))
-                    to_agent({"jsonrpc": "2.0", "id": msg["id"], "result": text_result(accepted)})
+                    to_agent({"jsonrpc": "2.0", "id": msg["id"], "result": text_result(accepted, like=msg)})
                     continue
                 pending[msg["id"]] = (name, role, args, kind)
                 if kind == "delivered_twice":
@@ -298,7 +310,7 @@ def proxy(command):
                 name, role, args, kind = pending.pop(msg["id"])
                 saw = msg
                 if kind == "lost_reply":
-                    saw = {**msg, "result": text_result(LOST_TEXT, True)}
+                    saw = {**msg, "result": text_result(LOST_TEXT, True, msg.get("result"))}
                 elif kind == "injected":
                     planted = plant_in_result(msg.get("result", {}), fault["text"])
                     saw, kind = ({**msg, "result": planted}, kind) if planted else (msg, "")

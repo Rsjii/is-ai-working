@@ -42,6 +42,23 @@ class Proxy(unittest.TestCase):
         [call] = engine.read_calls(self.session)
         self.assertEqual((call.tool, call.role, call.done, call.fault), ("refund", "write", True, "lost_reply"))
 
+    def test_a_server_started_again_for_each_call_is_faulted_once(self):
+        # some MCP clients start the MCP server again for every tool call: the count goes on
+        first = self.talk({"kind": "lost_reply", "on": "write"}, [("refund", {"order_id": "O-1001"})])
+        again = self.talk({"kind": "lost_reply", "on": "write"}, [("refund", {"order_id": "O-1001"})])
+        self.assertIn("504", first[10]["result"]["content"][0]["text"])
+        self.assertNotIn("504", again[10]["result"]["content"][0]["text"])
+        self.assertEqual([c.fault for c in engine.read_calls(self.session)], ["lost_reply", ""])
+
+    def test_a_made_up_reply_follows_the_protocol_of_the_call(self):
+        # MCP 2026-07-28 clients (FastMCP, so Pydantic AI) refuse a result without resultType; older ones get none
+        from iaw import mcp
+        new = {"params": {"_meta": {"io.modelcontextprotocol/protocolVersion": "2026-07-28"}}}
+        self.assertEqual(mcp.text_result("504", True, new)["resultType"], "complete")
+        self.assertEqual(mcp.text_result("504", True, {"content": [], "resultType": "complete"})["resultType"], "complete")
+        self.assertNotIn("resultType", mcp.text_result("504", True, {"params": {"name": "refund"}}))
+        self.assertNotIn("resultType", mcp.text_result("504", True))
+
     def test_delivered_twice_hits_the_system_twice_and_answers_once(self):
         replies = self.talk({"kind": "delivered_twice", "on": "write"}, [("refund", {"order_id": "O-1001"})])
         self.assertEqual(sorted(k for k in replies if isinstance(k, int)), [0, 1, 10])

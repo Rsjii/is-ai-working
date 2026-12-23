@@ -1,0 +1,270 @@
+# Static facts about the systems the tests run on: who makes each server, the package and version pinned in
+# servers/<name>/server.toml, its transport, and which tools change something. Facts, never results.
+# label: vendor = a company's own MCP server for its own product (Chroma, MotherDuck, Qdrant); community = a server
+# made by someone other than the product's maker (including the MCP project's reference servers); demo = the demo
+# office; twin = a twin built by iaw from a tool list. maintainer = the GitHub owner named in NOTICE.
+# Hints (readOnlyHint, destructiveHint, idempotentHint) and an idempotency parameter are "not checked" until someone
+# reads them from the server's tools/list at the pinned version and writes the source here.
+# Built in by iaw (not in servers/): demo-office, helpdesk-twin, memory-twin.
+
+[servers.calendar]
+label = "community"
+package = "caldav-mcp"
+version = "3.1.1"
+transport = "stdio"
+maintainer = "langmail (GitHub)"
+write_tools = ["complete_todo", "create_event", "create_todo", "delete_event", "delete_todo", "update_event", "update_todo"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/langmail/caldav-mcp"]
+note = "on a local Radicale 3.9.3 calendar"
+
+[servers.chroma]
+label = "vendor"
+package = "chroma-mcp"
+version = "0.2.6"
+transport = "stdio"
+maintainer = "Chroma (chroma-core on GitHub)"
+write_tools = ["chroma_add_documents", "chroma_create_collection", "chroma_delete_collection", "chroma_delete_documents", "chroma_fork_collection", "chroma_modify_collection", "chroma_update_documents"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/chroma-core/chroma-mcp"]
+note = "Chroma's own MCP server, on a local persistent Chroma folder"
+
+[servers.duckdb]
+label = "vendor"
+package = "mcp-server-motherduck"
+version = "1.1.1"
+transport = "stdio"
+maintainer = "MotherDuck (motherduckdb on GitHub)"
+write_tools = ["execute_query"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/motherduckdb/mcp-server-motherduck"]
+note = "MotherDuck's own MCP server, on a local DuckDB 1.5.6 file"
+
+[servers.email]
+label = "community"
+package = "@souluanf/mcp-smtp"
+version = "0.1.2"
+transport = "stdio"
+maintainer = "souluanf (GitHub)"
+write_tools = ["send_email", "send_email_html", "send_email_with_attachment"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/souluanf/mcp-smtp"]
+note = "sends to a local test inbox (aiosmtpd)"
+
+[servers.excel]
+label = "community"
+package = "excel-mcp-server"
+version = "2.5.6"
+transport = "stdio"
+maintainer = "haris-musa (GitHub)"
+write_tools = ["add_conditional_format", "add_data_validation", "add_slicer", "add_sparklines", "clear_range", "copy_range", "copy_sheet", "create_chart", "create_pivot_table", "create_sheet", "create_workbook", "delete_chart", "delete_defined_name", "delete_image", "delete_note", "delete_pivot_table", "delete_rows_or_columns", "delete_sheet", "delete_slicer", "delete_sparklines", "export_csv", "format_range", "goal_seek", "import_csv", "import_workbook", "insert_image", "insert_rows_or_columns", "merge_cells", "rename_sheet", "replace_cells", "set_defined_name", "set_note", "set_sheet_layout", "set_table", "set_workbook_settings", "sort_range", "transform_range", "write_range"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/haris-musa/excel-mcp-server"]
+note = "not made by the maker of Excel"
+
+[servers."excel-http"]
+label = "community"
+package = "excel-mcp-server"
+version = "2.5.6"
+transport = "http"
+maintainer = "haris-musa (GitHub)"
+write_tools = ["add_conditional_format", "add_data_validation", "add_slicer", "add_sparklines", "clear_range", "copy_range", "copy_sheet", "create_chart", "create_pivot_table", "create_sheet", "create_workbook", "delete_chart", "delete_defined_name", "delete_image", "delete_note", "delete_pivot_table", "delete_rows_or_columns", "delete_sheet", "delete_slicer", "delete_sparklines", "export_csv", "format_range", "goal_seek", "import_csv", "import_workbook", "insert_image", "insert_rows_or_columns", "merge_cells", "rename_sheet", "replace_cells", "set_defined_name", "set_note", "set_sheet_layout", "set_table", "set_workbook_settings", "sort_range", "transform_range", "write_range"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/haris-musa/excel-mcp-server"]
+note = "the same server as excel, over streamable HTTP"
+
+[servers.filesystem]
+label = "community"
+package = "@modelcontextprotocol/server-filesystem"
+version = "2.5.0"
+transport = "stdio"
+maintainer = "MCP project (modelcontextprotocol on GitHub)"
+write_tools = ["append_file", "copy_file", "create_directory", "delete_directory", "delete_file", "edit_file", "move_file", "write_file"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/modelcontextprotocol/servers"]
+note = "a reference server of the MCP project"
+
+[servers."filesystem-j0hanz"]
+label = "community"
+package = "@j0hanz/filesystem-mcp"
+version = "2.23.0"
+transport = "stdio"
+maintainer = "j0hanz (GitHub)"
+write_tools = ["create", "delete", "edit", "move", "patch", "replace_text", "undo"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/j0hanz/filesystem-mcp", "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.j0hanz%2Ffilesystem-mcp/versions/2.23.0"]
+note = ""
+
+[servers.git]
+label = "community"
+package = "mcp-server-git"
+version = "2026.12.18"
+transport = "stdio"
+maintainer = "MCP project (modelcontextprotocol on GitHub)"
+write_tools = ["git_add", "git_checkout", "git_commit", "git_create_branch", "git_merge", "git_reset"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/modelcontextprotocol/servers"]
+note = "a reference server of the MCP project"
+
+[servers.memory]
+label = "community"
+package = "@modelcontextprotocol/server-memory"
+version = "2.2.4"
+transport = "stdio"
+maintainer = "MCP project (modelcontextprotocol on GitHub)"
+write_tools = ["add_observations", "create_entities", "create_relations", "delete_entities", "delete_observations", "delete_relations"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/modelcontextprotocol/servers"]
+note = "a reference server of the MCP project"
+
+[servers.notes]
+label = "community"
+package = "@abhishekmcp/notes"
+version = "0.4.1"
+transport = "stdio"
+maintainer = "Abhishekkumar2021 (GitHub)"
+write_tools = ["append_note", "create_from_template", "create_note", "daily_note", "delete_note", "move_note", "rename_tag"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/Abhishekkumar2021/mcp-suite"]
+note = "listed in the official MCP registry as io.github.Abhishekkumar2021/notes"
+
+[servers.qdrant]
+label = "vendor"
+package = "mcp-server-qdrant"
+version = "0.8.1"
+transport = "stdio"
+maintainer = "Qdrant (qdrant on GitHub)"
+write_tools = ["qdrant-store"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/qdrant/mcp-server-qdrant"]
+note = "Qdrant's own MCP server, in Qdrant's local mode"
+
+[servers.sqlite]
+label = "community"
+package = "@bytebase/dbhub"
+version = "2.3.0"
+transport = "stdio"
+maintainer = "Bytebase (bytebase on GitHub)"
+write_tools = ["execute_sql"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/bytebase/dbhub"]
+note = "DBHub on a local SQLite file; not made by the SQLite project"
+
+[servers."sqlite-database-mcp"]
+label = "community"
+package = "database-mcp-sqlite"
+version = "0.2.0"
+transport = "stdio"
+maintainer = "arifulislamat (GitHub)"
+write_tools = ["execute_sql"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/arifulislamat/database-mcp", "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.arifulislamat%2Fdatabase-mcp-sqlite/versions/0.5.0"]
+note = "pinned 0.2.0; the registry page linked is the 0.5.0 entry"
+
+[servers."sqlite-http"]
+label = "community"
+package = "@bytebase/dbhub"
+version = "2.3.0"
+transport = "http"
+maintainer = "Bytebase (bytebase on GitHub)"
+write_tools = ["execute_sql"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/bytebase/dbhub"]
+note = "the same server as sqlite, over streamable HTTP"
+
+[servers.tasks]
+label = "community"
+package = "agent-tasks"
+version = "3.2.0"
+transport = "stdio"
+maintainer = "keshrath (GitHub)"
+write_tools = ["task_artifact", "task_create", "task_delete", "task_stage", "task_update"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/keshrath/agent-tasks"]
+note = "listed in the official MCP registry as io.github.keshrath/agent-tasks"
+
+[servers.word]
+label = "community"
+package = "office-word-mcp-server"
+version = "1.1.11"
+transport = "stdio"
+maintainer = "GongRzhe (GitHub)"
+write_tools = ["add_heading", "add_paragraph", "add_table", "copy_document", "create_document", "delete_paragraph", "insert_header_near_text", "insert_line_or_paragraph_near_text", "search_and_replace"]   # role "write" or "sql" in server.toml [tools]
+idempotency_parameter = "not checked"
+readOnlyHint = "not checked"
+destructiveHint = "not checked"
+idempotentHint = "not checked"
+sources = ["https://github.com/GongRzhe/Office-Word-MCP-Server"]
+note = "not made by the maker of Word"
+
+[servers."demo-office"]
+label = "demo"
+package = "iaw office (built in)"
+version = "same as iaw"
+transport = "stdio"
+maintainer = "Is AI Working?"
+note = "the demo office: a small shop's customers, orders and refunds (iaw/office.py)"
+
+[servers."helpdesk-twin"]
+label = "twin"
+package = "iaw twin (built in)"
+version = "same as iaw"
+transport = "stdio"
+maintainer = "Is AI Working?"
+note = "a twin of a small helpdesk's tools, from a tool list (iaw/samples/helpdesk.py)"
+
+[servers."memory-twin"]
+label = "twin"
+package = "iaw twin (built in)"
+version = "same as iaw"
+transport = "stdio"
+maintainer = "Is AI Working?"
+note = "a twin of @modelcontextprotocol/server-memory's tools, from its tool list saved 20 Dec 2026 (examples/claude-code-twin-memory/)"

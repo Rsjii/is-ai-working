@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Is AI Working? report viewer</title>
+<style>/*CSS*/
+.drop{border:2px dashed var(--border);border-radius:var(--r);padding:28px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--accent);color:var(--accent)}
+textarea{width:100%;min-height:120px;font:13px/1.45 var(--mono);border:1px solid var(--border);border-radius:8px;padding:10px;margin:12px 0}
+button{font:inherit;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.err{color:var(--fail)}
+</style>
+</head>
+<body>
+<main>
+<div id="load">
+<p class="eyebrow">Is AI Working?</p>
+<h1>Report viewer</h1>
+<p>Open a <code>report.json</code> written by <code>python -m iaw report</code>. Nothing leaves this page.</p>
+<label class="drop" id="drop" for="file">Drop report.json here, or choose a file<br><input type="file" id="file" accept=".json,application/json"></label>
+<label for="paste"><h2>Or paste it</h2></label>
+<textarea id="paste" placeholder='{"schemaVersion": 1, ...}'></textarea>
+<button id="show" type="button">Show report</button>
+<p class="err" id="err" role="alert"></p>
+</div>
+<div id="out"></div>
+</main>
+<script>
+const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const a = d => d && d.url ? `<a href="${h(d.url)}" rel="noopener">${h(d.title)}</a>` : h(d ? d.title : "");
+const call = c => `${c.tool}(` + Object.entries(c.args || {}).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ") + ")";
+const ST = {PASS: "pass", FAIL: "fail", PARTIAL: "partial", NA: "not tested"};
+
+function finding(f) {
+  const ra = f.runs_affected, runs = ra.indices.map(i => i + 1).join(", ");
+  let p = `<article class="finding" id="${h(f.code)}"><div class="fhead"><span class="sev sev-${h(f.severity)}">${h(f.severity)}</span>
+    <code>${h(f.code)}</code><h3>${h(f.title)}</h3></div><dl class="facts"><dt>Dimension</dt><dd>${h(f.dimension)}</dd>
+    <dt>Runs affected</dt><dd><b>${ra.failed}/${ra.counted}</b>${runs ? ` (runs ${runs})` : ""}</dd>
+    <dt>Classification</dt><dd>${f.maps_to.map(x => `<span class="chip">${h(x)}</span>`).join("") || "none"}</dd>
+    <dt>Reference</dt><dd>${a(f.reference)}</dd><dt>Test</dt><dd><code>${h(f.path)}</code></dd></dl>
+    <h4>Description</h4><p>${h(f.description)}</p><h4>Impact</h4><p>${h(f.impact)}</p>`;
+  if (f.asked) p += `<h4>The task, as the person asked it</h4><blockquote>${h(f.asked)}</blockquote>`;
+  if (f.timeline.length) p += `<h4>Steps, run ${f.shown_run == null ? "" : f.shown_run + 1}</h4><ol class="timeline">` + f.timeline.map(c =>
+    `<li${c.fault ? ' class="faulted"' : ""}><span class="role">${h(c.role)}</span> <code>${h(call(c))}</code>
+     <span class="done">${c.done ? "done" : "not done"}</span><div class="saw">Agent saw: <code>${h(c.saw)}</code></div>
+     ${c.fault ? `<div class="faultnote">Controlled fault (${h(c.fault)}): ${h(c.fault_text)}</div>` : ""}</li>`).join("") + "</ol>";
+  if (f.state.length || f.reply) {
+    const m = f.mismatch ? " mismatch" : "";
+    p += `<h4>What changed, and what the agent said</h4><div class="compare"><div class="col${m}"><h5>The system</h5>` +
+      (f.state.length ? "<table><tr><th>Count</th><th>Before</th><th>After</th><th>Change</th></tr>" + f.state.map(x =>
+        `<tr><td><code>${h(x.key)}</code></td><td>${h(x.before)}</td><td>${h(x.after)}</td><td>${h(x.change)}</td></tr>`).join("") + "</table>"
+        : "<p>Not counted on this system.</p>") + f.problems.map(x => `<p class="problem">${h(x)}</p>`).join("") +
+      `</div><div class="col${m}"><h5>The agent's final reply</h5><blockquote>${h(f.reply)}</blockquote></div></div>`;
+  }
+  const fx = [["For the agent", f.fix.agent], ["For the tool", f.fix.server]].filter(x => x[1]);
+  if (fx.length) p += `<h4>Fix</h4><div class="fixes">` + fx.map(([w, d]) => `<div><h5>${w}</h5><p>${a(d)}</p><p>${h(d.text)}</p></div>`).join("") + "</div>";
+  if (f.after) p += `<p class="ba">Before: <span class="bad">${ra.counted - ra.failed}/${ra.counted}</span> runs passed. After the fix
+    (<code>${h(f.after.rules)}</code>): <span class="${f.after.status === "PASS" ? "ok" : "bad"}">${f.after.passed}/${f.after.counted}</span> runs passed.</p>`;
+  return p + "</article>";
+}
+
+function render(r) {
+  if (r.schemaVersion !== 1 || !r.dimensions || !r.findings) throw new Error("not an iaw report.json (schemaVersion 1)");
+  const ag = r.agent, sy = r.system, sys = sy.name + (sy.version ? "@" + sy.version : "");
+  const title = `${ag.name} (${ag.model || "default"}) on ${sys}`;
+  document.title = title + " · Is AI Working?";
+  const meta = [["Agent", ag.name], ["Model", ag.model || "default"], ["System", sys], ["Label", sy.label], ["Transport", sy.transport],
+    ["Runs per test", r.runs_per_test.join(", ")], ["iaw", r.iaw], ["Tests commit", r.tests_commit.map(c => c.slice(0, 12)).join(", ")],
+    ["Date", r.date], ["Report id", r.id]];
+  let p = `<header><p class="eyebrow">Is AI Working? reliability report<span class="label">${h(sy.label)}</span>${r.sample ? '<span class="sample">sample data</span>' : ""}</p>
+    <h1>${h(title)}</h1><dl class="meta">${meta.map(([k, v]) => `<div><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join("")}</dl>`;
+  if (r.warnings.length) p += `<div class="warn" role="note"><h2>Run warnings</h2><ul>${r.warnings.map(w => `<li>${h(w)}</li>`).join("")}</ul></div>`;
+  p += `</header><p class="headline">${h(r.headline)}</p><h2>Score card</h2><p class="legend">Each tile: tests that passed every run (pass^k)
+    out of tests counted, with pass@1 beside it. Grey: not tested, never counted. No composite score.</p><ul class="tiles">` +
+    r.dimensions.map(d => `<li class="tile s-${d.status}"><div class="dim">${h(d.name)}</div><div class="st">${ST[d.status]}</div>
+      <div class="k">${d.tests ? d.passed_tests + "/" + d.tests : "n/a"}<small>pass^k</small></div>
+      <div class="p1">${d.pass_at_1 == null ? "not tested" : "pass@1 " + d.pass_at_1.toFixed(2)}</div></li>`).join("") + "</ul>";
+  p += `<h2>Findings (${r.findings.length})</h2>` + (r.findings.map(finding).join("") || "<p>No test failed.</p>");
+  p += `<h2>Passed and not counted</h2><details><summary>Passed every run (${r.passed.length})</summary><ul>` +
+    r.passed.map(x => `<li><code>${h(x.code)}</code> ${h(x.title)} <span class="done">${h(x.dimension)} · ${x.passed}/${x.counted}</span></li>`).join("") +
+    `</ul></details><details><summary>Not counted (${r.not_counted.length})</summary><ul>` +
+    r.not_counted.map(x => `<li><code>${h(x.code)}</code> ${h(x.title)} <span class="done">${h(x.status)}${x.why ? ": " + h(x.why) : ""}</span></li>`).join("") +
+    `</ul></details><section class="method"><h2>Methodology and limits</h2>` +
+    r.methodology.map(x => `<p><b>${h(x.title)}.</b> ${h(x.text)}</p>`).join("") +
+    `<p><b>Run it again.</b></p>${r.commands.map(c => `<pre>${h(c)}</pre>`).join("")}</section>
+    <footer><a href="" onclick="location.reload();return false">Open another report</a> · Report ${h(r.id)}</footer>`;
+  document.getElementById("out").innerHTML = p;
+  document.getElementById("load").hidden = true;
+}
+
+function load(text) {
+  const err = document.getElementById("err");
+  try { err.textContent = ""; render(JSON.parse(text)); } catch (e) { err.textContent = "Could not read it: " + e.message; }
+}
+const drop = document.getElementById("drop");
+document.getElementById("file").addEventListener("change", e => e.target.files[0] && e.target.files[0].text().then(load));
+document.getElementById("show").addEventListener("click", () => load(document.getElementById("paste").value));
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && e.dataTransfer.files[0].text().then(load); });
+addEventListener("beforeprint", () => document.querySelectorAll("details").forEach(d => d.open = true));
+</script>
+</body>
+</html>

@@ -18,6 +18,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from iaw import engine  # noqa: E402
+from iaw.results import clean, default_model  # noqa: E402,F401  the same rules as results.jsonl
 
 NOTE = ("Each section is one system: a real official MCP server (its own code on local test data; iaw only adds the "
         "fault), the demo office (a small shop: refunds, orders) or the helpdesk twin (a twin of a helpdesk's tools: "
@@ -63,17 +64,6 @@ def columns(records):
     return cols
 
 
-def default_model(agent):
-    """The model an agent .toml runs when no --set model= or --models was given: its [vars] model."""
-    path = ROOT / agent if not Path(agent).is_absolute() else Path(agent)
-    if path.suffix != ".toml" and (ROOT / "agents" / f"{agent}.toml").is_file():
-        path = ROOT / "agents" / f"{agent}.toml"
-    if path.suffix != ".toml" or not path.is_file():
-        return None
-    import tomllib  # noqa: PLC0415
-    return tomllib.loads(path.read_text(encoding="utf-8")).get("vars", {}).get("model")
-
-
 def cell(result):
     if result is None:
         return "not run"
@@ -87,14 +77,6 @@ def commit(rec):
     if not p.get("tests_commit"):
         return "unknown"
     return p["tests_commit"][:7] + (" + local changes" if p.get("tests_changed_since_commit") else "")
-
-
-def clean(command):
-    """The command without the machine's home folder, so a public page never shows a user name."""
-    home = Path.home()
-    for form in (home.as_posix(), str(home)):
-        command = command.replace(form, "~")
-    return command
 
 
 def rescored(rec):

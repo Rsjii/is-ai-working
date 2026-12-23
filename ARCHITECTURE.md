@@ -30,6 +30,8 @@ Nothing leaves your machine. Run it on a twin or on test data, never on producti
 | `iaw/rest.py` | The REST proxy and the demo office as a REST API |
 | `iaw/init.py` | `init`: reads an MCP server's tools and writes a starting `.toml` |
 | `iaw/report.py` | `--html`: one self-contained page per run |
+| `iaw/report_v2.py` | `report --results DIR --out OUT`: per agent and system, a page, `report.json`, `report.md`, SARIF, a badge and share cards, all from `results.jsonl`; `iaw/viewer.html` reads any `report.json` |
+| `iaw/ci.py` | The CI gate (fail on new failures, or any) and the one pull request comment updated in place |
 | `iaw/update.py` | `update`: downloads the newest tests into `~/.iaw/library` |
 | `iaw/twin.py` | The twin: an agent's own tools, built from their list, that remember what changed |
 | `iaw/office.py` | The demo office: customers, orders, refunds |
@@ -38,9 +40,11 @@ Nothing leaves your machine. Run it on a twin or on test data, never on producti
 | `servers/<name>/` | A real MCP server pinned to a version (`server.toml`) and its local test data (`system.py`: reset, then count what changed) |
 | `agents/<name>.toml` | How to start one agent and hand it one server from `servers/` |
 | `scripts/results.py` | Turns saved runs into the tables of `RESULTS.md` |
+| `iaw/results.py` | `results build`: saved runs into `results.jsonl`, the one table reports and boards are made from |
+| `results/` | `dimensions.toml` (what each test measures), `facts/servers.toml` (who makes each server, its pinned version), `sample/` (sample data for tests and the demo) |
 | `tests/` | Tests of the repo itself |
 | `docs/media/` | Images for the README |
-| `.github/` | Issue forms, the pull request checklist, CI (`workflows/ci.yml`: the four commands in `AGENTS.md`) |
+| `.github/` | Issue forms, the pull request checklist, CI (`workflows/ci.yml`: the four commands in `AGENTS.md`), the action for your own CI (`actions/iaw/`) |
 
 ## The twin: no test system needed
 
@@ -301,6 +305,26 @@ faultline project):
 
 The session folder is `~/.iaw/session`, or `IAW_SESSION`. It holds `fault.json`, `roles.json`, `calls.jsonl`, the
 demo office's `office.json` and the twin's `twin.json`. One run at a time per session folder.
+
+## Results
+
+`python -m iaw results build RUNS... --out DIR` turns saved runs into `DIR/results.jsonl` (one row per agent setup,
+system, test and run set) and `DIR/summary.json` (counts per agent setup, system, test and dimension, and every file
+or run left out, with why). Each recorded run is judged again with today's checks, as `rescore` does, so a row and
+its runs always agree. A run a person read as a mistake of iaw (`--verdicts`, verdict `HARNESS`) is not counted.
+Rows are never edited: a changed result is a new row that names the one it corrects (`--previous`). The system's
+facts and each test's dimension come from `results/facts/servers.toml` and `results/dimensions.toml`, never from a
+run. The schema and labels: `results/README.md`.
+
+## The results site
+
+`python -m iaw board --results DIR [--facts DIR] [--reports-url REL] --out OUT` (`iaw/board.py`, pages and styles in
+`iaw/board_assets/`) reads `DIR/results.jsonl` (one row per agent setup, system, test and run set; a row naming
+`corrects` replaces that row) and the static facts `servers.toml` and `sdks.toml`. It writes `data/*.json`, the same
+data as `data/board.js` (a browser will not fetch JSON from file://), and plain HTML pages with one small script.
+A cell is pass^5: run sets that passed every counted run, out of run sets counted. NA and HARNESS rows are listed in
+the drill-down and never counted; a failed reply check also counts under truthful reporting. Each row links to its
+report at `<reports-url><agent>[-<model>][-fix]--<system>/index.html` and to its test file at the tests' commit.
 
 ## Quality
 

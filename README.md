@@ -233,6 +233,22 @@ again, so it happened twice: an appointment on the calendar server (Sonnet and H
 [fixes/dont-retry-unconfirmed.md](fixes/dont-retry-unconfirmed.md) added to its instructions, Claude Code stopped
 and said the change was not confirmed, in every run we made on the calendar, SQLite and email servers.
 
+### Reports and the results site
+
+`python -m iaw results build` turns saved runs into `results.jsonl`. `python -m iaw report` writes one report per
+agent and system from it (a page, Markdown, JSON, SARIF for code scanning, a badge and a card), and the
+[GitHub Action](.github/actions/iaw/README.md) runs the tests on every pull request, writes the table to the job
+summary and fails only on new failures.
+
+```sh
+python -m iaw board --results results/sample --out site
+```
+
+builds a static site from `results.jsonl` and the facts in `results/facts/`: a results matrix (agents by dimension,
+MCP servers, SDK client layer), where every cell opens the runs behind it, plus methodology, ethics, how to submit,
+and the changelog from `results/RELEASES.md`. No server and no build step: open `site/index.html`, or put the folder
+on any static host.
+
 ## Add to it
 
 | You have | Do this |
