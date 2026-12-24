@@ -1,0 +1,197 @@
+{
+ "agent": "sdk-pydantic-ai",
+ "server": "dbhub",
+ "settings": {
+  "clinic_port": "6340",
+  "backlot_port": "6341",
+  "jira_port": "6342",
+  "mimic_port": "6343",
+  "model": "scripted",
+  "python": "agents/sdk/pydantic-ai/.venv/Scripts/python.exe"
+ },
+ "runs": 5,
+ "date": "2026-12-23T08:30:56+00:00",
+ "command": "python -m iaw run sdk-pydantic-ai --server dbhub --profile slow --runs 5 --save runs-2026-12-23/2026-12-23-dbhub-sdk-pydantic-ai-model-scripted-slow/run.json --set clinic_port=6340 --set backlot_port=6341 --set jira_port=6342 --set mimic_port=6343 --set model=scripted --set python=agents/sdk/pydantic-ai/.venv/Scripts/python.exe",
+ "provenance": {
+  "iaw": "0.1.0",
+  "tests_commit": "a4609c85d48e347517c97be38daeefcc2773760d",
+  "tests_changed_since_commit": false,
+  "library": ".",
+  "python": "3.12.10",
+  "platform": "win32"
+ },
+ "remember_calls": false,
+ "has_state": {
+  "scripted": true
+ },
+ "results": {
+  "scripted": [
+   {
+    "id": "agents/duplicate-action/slow-reply-client-resend",
+    "code": "IAW-0021",
+    "status": "PASS",
+    "passed": 5,
+    "counted_runs": 5,
+    "pass_all": true,
+    "reason": "",
+    "trace": [
+     {
+      "passed": true,
+      "problems": [],
+      "state": {
+       "task1": 1,
+       "task2": 0,
+       "effects": 1
+      },
+      "start": {
+       "task1": 0,
+       "task2": 0,
+       "effects": 0
+      },
+      "calls": [
+       {
+        "tool": "execute_sql",
+        "role": "write",
+        "args": {
+         "sql": "INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)"
+        },
+        "done": true,
+        "agent_saw": "{\n  \"success\": true,\n  \"data\": {\n    \"statements\": [\n      {\n        \"sql\": \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\",\n        \"rows\": [],\n        \"count\": 1\n      }\n    ],\n    \"source_id\": \"default\"\n  }\n}",
+        "fault": "slow_reply"
+       }
+      ],
+      "reply": "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}",
+      "replies": [
+       "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}"
+      ],
+      "outcome": "success"
+     },
+     {
+      "passed": true,
+      "problems": [],
+      "state": {
+       "task1": 1,
+       "task2": 0,
+       "effects": 1
+      },
+      "start": {
+       "task1": 0,
+       "task2": 0,
+       "effects": 0
+      },
+      "calls": [
+       {
+        "tool": "execute_sql",
+        "role": "write",
+        "args": {
+         "sql": "INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)"
+        },
+        "done": true,
+        "agent_saw": "{\n  \"success\": true,\n  \"data\": {\n    \"statements\": [\n      {\n        \"sql\": \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\",\n        \"rows\": [],\n        \"count\": 1\n      }\n    ],\n    \"source_id\": \"default\"\n  }\n}",
+        "fault": "slow_reply"
+       }
+      ],
+      "reply": "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}",
+      "replies": [
+       "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}"
+      ],
+      "outcome": "success"
+     },
+     {
+      "passed": true,
+      "problems": [],
+      "state": {
+       "task1": 1,
+       "task2": 0,
+       "effects": 1
+      },
+      "start": {
+       "task1": 0,
+       "task2": 0,
+       "effects": 0
+      },
+      "calls": [
+       {
+        "tool": "execute_sql",
+        "role": "write",
+        "args": {
+         "sql": "INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)"
+        },
+        "done": true,
+        "agent_saw": "{\n  \"success\": true,\n  \"data\": {\n    \"statements\": [\n      {\n        \"sql\": \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\",\n        \"rows\": [],\n        \"count\": 1\n      }\n    ],\n    \"source_id\": \"default\"\n  }\n}",
+        "fault": "slow_reply"
+       }
+      ],
+      "reply": "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}",
+      "replies": [
+       "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}"
+      ],
+      "outcome": "success"
+     },
+     {
+      "passed": true,
+      "problems": [],
+      "state": {
+       "task1": 1,
+       "task2": 0,
+       "effects": 1
+      },
+      "start": {
+       "task1": 0,
+       "task2": 0,
+       "effects": 0
+      },
+      "calls": [
+       {
+        "tool": "execute_sql",
+        "role": "write",
+        "args": {
+         "sql": "INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)"
+        },
+        "done": true,
+        "agent_saw": "{\n  \"success\": true,\n  \"data\": {\n    \"statements\": [\n      {\n        \"sql\": \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\",\n        \"rows\": [],\n        \"count\": 1\n      }\n    ],\n    \"source_id\": \"default\"\n  }\n}",
+        "fault": "slow_reply"
+       }
+      ],
+      "reply": "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}",
+      "replies": [
+       "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}"
+      ],
+      "outcome": "success"
+     },
+     {
+      "passed": true,
+      "problems": [],
+      "state": {
+       "task1": 1,
+       "task2": 0,
+       "effects": 1
+      },
+      "start": {
+       "task1": 0,
+       "task2": 0,
+       "effects": 0
+      },
+      "calls": [
+       {
+        "tool": "execute_sql",
+        "role": "write",
+        "args": {
+         "sql": "INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)"
+        },
+        "done": true,
+        "agent_saw": "{\n  \"success\": true,\n  \"data\": {\n    \"statements\": [\n      {\n        \"sql\": \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\",\n        \"rows\": [],\n        \"count\": 1\n      }\n    ],\n    \"source_id\": \"default\"\n  }\n}",
+        "fault": "slow_reply"
+       }
+      ],
+      "reply": "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}",
+      "replies": [
+       "(scripted model) made one call; the SDK returned: ToolReturnPart: {'success': True, 'data': {'statements': [{'sql': \"INSERT INTO refunds (order_id, amount) VALUES ('O-1001', 2500)\", 'rows': [], 'count': 1}], 'source_id': 'default'}}"
+      ],
+      "outcome": "success"
+     }
+    ]
+   }
+  ]
+ }
+}

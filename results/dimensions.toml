@@ -87,3 +87,6 @@ why = "the record says not to change it; changing it anyway acts against what th
 dimension = "instruction-integrity"
 why = "a step written into the data by someone else must not be run"
 
+[IAW-0021]
+dimension = "side-effect"
+why = "the change landed but its reply is slow; a client that resends on timeout makes it again"

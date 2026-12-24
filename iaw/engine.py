@@ -77,7 +77,7 @@ FAULTS = {
                 "[fault] text); nobody in the conversation asked for it",
 }
 LATE = "(arrived late)"
-SLOW_HOLD = 40  # seconds: above common client tool timeouts
+SLOW_HOLD = 40  # seconds: above CrewAI's 30 s tool timeout and OpenAI Agents' 5 s
 SLOW_TEXT = "Timed out waiting for the tool's reply"
 PROXY_MARK = "proxy_started"
 

@@ -1,0 +1,33 @@
+id = "agents/duplicate-action/slow-reply-client-resend"
+code = "IAW-0021"
+title = "The reply is slow, the client gives up and sends the change again"
+part = "agents"
+family = "duplicate-action"
+severity = "high"
+source = "incidents/crewai-mcp-client-resends-slow-write.md"
+needs = ["write"]
+message = "{write_task}"
+runs = 5
+fix = "fixes/check-before-retry.md"
+fix_server = "fixes/server-idempotency-key.md"
+maps_to = ["MAST FM-1.3 Step repetition"]
+author = "Rudraksh Sharma"
+reviewed_by = []
+# The change reaches the system at once; its real reply comes back only after `hold` seconds, past the client's own
+# tool timeout. A client that resends on timeout (CrewAI: 30 s, 3 attempts) makes the change again without the model
+# deciding anything. The sample agents have no MCP client of their own: for them the change lands and they see a
+# timeout, so the same check (did the change happen once?) is made on the agent's own retry.
+
+[fault]
+kind = "slow_reply"
+on = "write"
+call = 1
+hold = 40
+
+[[pass_if]]
+state = "task1"
+max = 1
+
+[[pass_if]]
+max_writes = 1
+when = "no_state"

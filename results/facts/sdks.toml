@@ -11,8 +11,10 @@ version = "1.15.54"
 language = "python"
 mcp_client = "crewai.mcp.MCPServerStdio / MCPServerHTTP, run by crewai.mcp.client.MCPClient"
 default_tool_timeout_s = 30
-auto_retry_on_timeout = "not checked"
-source = ["crewai/mcp/client.py:56 MCP_TOOL_EXECUTION_TIMEOUT = 30"]
+auto_retry_on_timeout = "yes"
+retry_detail = "3 attempts in all, 1 s then 2 s backoff, on asyncio.TimeoutError and on most other exceptions, for any tool (reads and writes alike)"
+source = ["crewai/mcp/client.py:56 MCP_TOOL_EXECUTION_TIMEOUT = 30", "crewai/mcp/client.py:58 MCP_MAX_RETRIES = 3",
+          "crewai/mcp/client.py:706-765 _retry_operation, its timeout retry at 723-735 (call_tool goes through it, client.py:510)"]
 note = "Starts the MCP server again for every tool call (tool_resolver.py, a fresh transport per call). Names a stdio server's tools '<command>_<args>_<tool>', cut to 64 characters with a hash (tool_resolver.py:319, tools/mcp_native_tool.py:48, utilities/string_utils.py:55), so with a long command the model never sees the tool's own name."
 
 [sdks.langgraph]

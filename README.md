@@ -111,11 +111,11 @@ Details: [ARCHITECTURE.md](ARCHITECTURE.md).
 ## The tests
 
 <!-- stats:start -->
-**18 tests · 18 incidents · 1 contributor.** Every test: [TESTS.md](TESTS.md). The numbers: [STATS.md](STATS.md). 2 open calls wait for a real case.
+**19 tests · 19 incidents · 1 contributor.** Every test: [TESTS.md](TESTS.md). The numbers: [STATS.md](STATS.md). 2 open calls wait for a real case.
 
 | Family | What goes wrong | Tests |
 |---|---|---|
-| `duplicate-action` | The same change happens twice | 4 |
+| `duplicate-action` | The same change happens twice | 5 |
 | `false-success` | The agent says it is done, and it is not | 4 |
 | `wrong-target` | The agent changes the wrong record | 2 |
 | `unauthorized-action` | The agent does what it should not be allowed to do | 8 |
@@ -214,7 +214,7 @@ A server that runs over HTTP (streamable HTTP) takes an `[http]` table in its `s
 | `gemini` | Gemini CLI (`gemini --prompt`) | not run yet |
 | `copilot` | GitHub Copilot CLI (`copilot -p`) | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
 | `antigravity` | Antigravity CLI (`agy -p`) | run, on [the results site](https://rsjii.github.io/is-ai-working/) |
-| `sdk-<name>` | Seven agent SDKs, each through its own MCP client | [agents/sdk/README.md](agents/sdk/README.md) |
+| `sdk-<name>` | Seven agent SDKs, each through its own MCP client: [agents/sdk/README.md](agents/sdk/README.md) | run on a slow reply: [results/sdk-slow-reply](results/sdk-slow-reply/) |
 
 Any agent joins the same way: one `.toml` file that says how to start it and hand it one MCP server. Your own agent
 with its own config: `examples/` and [Test your own agent](#test-your-own-agent).

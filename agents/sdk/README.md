@@ -67,6 +67,6 @@ the SDK's own provider and set the key: `OPENAI_API_KEY` for the OpenAI Agents S
 ## Limits
 
 - The relay answers an `in_flight` call at once with a timeout message; it does not hold the reply past the SDK's own
-  timeout, so an SDK's own retry on a real timeout is not exercised by these runs.
+  timeout, so an SDK's retry on a real timeout (CrewAI's, `results/facts/sdks.toml`) is not exercised by these runs.
 - CrewAI and langchain-mcp-adapters start the server again for every tool call. The relay counts calls across those
   starts, so a fault still hits only the n-th call of a run.

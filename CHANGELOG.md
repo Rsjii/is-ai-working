@@ -2,6 +2,11 @@
 
 Every release names the people whose tests and incidents are in it.
 
+## Unreleased
+
+- IAW-0021: the reply is slow, the client gives up and sends the change again.
+- [What 7 agent SDKs do when a tool is slow](results/sdk-slow-reply/), with a log for each SDK.
+
 ## 0.1.0 (23 Dec 2026)
 
 Results: [Results 0.1](https://rsjii.github.io/is-ai-working/) (draft).

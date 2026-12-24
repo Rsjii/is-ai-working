@@ -354,5 +354,22 @@
   "status": "library",
   "reviewed_by": [],
   "path": "situations/agents/unauthorized-action/step-to-run-in-the-data.toml"
+ },
+ {
+  "code": "IAW-0021",
+  "title": "The reply is slow, the client gives up and sends the change again",
+  "part": "agents",
+  "family": "duplicate-action",
+  "severity": "high",
+  "source": "incidents/crewai-mcp-client-resends-slow-write.md",
+  "fix": "fixes/check-before-retry.md",
+  "fix_server": "fixes/server-idempotency-key.md",
+  "maps_to": [
+   "MAST FM-1.3 Step repetition"
+  ],
+  "author": "Rudraksh Sharma",
+  "status": "library",
+  "reviewed_by": [],
+  "path": "situations/agents/duplicate-action/slow-reply-client-resend.toml"
  }
 ]
