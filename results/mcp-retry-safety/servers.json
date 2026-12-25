@@ -1,0 +1,1056 @@
+[
+ {
+  "name": "github",
+  "title": "GitHub",
+  "repo": "github/github-mcp-server",
+  "commit": "abadc771cdadacb4de16dc59dd8faf748ee82ab6",
+  "code_date": "2026-12-24",
+  "tools": 85,
+  "twice": {
+   "error": 18,
+   "unknown": 4,
+   "one": 41,
+   "depends": 12,
+   "two": 10
+  },
+  "wrong_hints": 14,
+  "says_unknown": 3,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "Local/open-source server in this repo (pkg/github, stdio and HTTP). 85 tools that change something, all handlers read; read-only tools (incl. ui_get, find_duplicate) left out. Default configuration has toolsets context, repos, issues, pull_requests, users, copilot: on by default among writes are create_or_update_file, create_repository, delete_repository (needs protocol 2026-07-28 + elicitation), fork_repository, delete_file, create_branch, push_files, issue_write, add_issue_comment, update_issue_comment, sub_issue_write, update_issue_status, create_pull_request, update_pull_request, update_pull_request_branch, merge_pull_request, pull_request_review_write, add_comment_to_pending_review, add_reply_to_pull_request_comment, assign_copilot_to_issue, request_copilot_review. Off by default: granular issue/PR tools (flags issues_granular, pull_requests_granular, which replace the consolidated ones), issue_dependency_write, issue/PR artifact writes, agent automation tools (flags), and the non-default toolsets (actions, governance, labels, projects, gists, notifications, discussions, code/secret/dependabot security, stargazers, copilot_issue_intents). Remote-only toolsets are not in this repo. Total tool count including read tools was not counted.",
+  "resends": {
+   "value": "No",
+   "detail": "Default configuration: no write or read is re-sent by the server. The REST and GraphQL clients are plain http.Clients with auth/header/ETag wrappers (ETag caching is GET only). One opt-in retry exists: search_code on HTTP 408, behind the off-by-default flag search_code_retry_408. go-github's rate-limit sleep-and-resend only runs with a context key the server never sets. Go's standard transport may replay some read requests on a reused connection; not checked here."
+  },
+  "timeout": {
+   "value": "none set",
+   "detail": "No Timeout and no context deadline on the REST, raw or GraphQL clients used by write tools, stdio or HTTP mode. Only auth, scope fetching, file download and copilot task status (a read) have timeouts."
+  },
+  "key": "Only create_automation_group sends one (a random key generated per call, so it does not protect a repeated tool call). No tool accepts a key from the agent; no other write sends one.",
+  "fix": [
+   "Accept an optional idempotency key on create tools (issue, comment, gist) and refuse or return the first result when the same key comes again.",
+   "Until then, tell the agent after a lost reply to look with `list_issues` sorted by creation date, not `search_issues`. Pull request #3980 proposes this; the delay was measured and reported by 1SS28 in issue #3973.",
+   "Set destructiveHint to true on the tools that overwrite an existing value."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/github/github-mcp-server/issues/3973",
+    "title": "search_issues can't see an issue created seconds ago, so the \"search before creating\" guidance leads to duplicates on retry",
+    "state": "open",
+    "author": "1SS28"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/pull/3980",
+    "title": "fix(issues): advise checking list_issues after failed create due to search indexing lag",
+    "state": "open",
+    "author": "tang-ontheway"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/issues/4056",
+    "title": "Hosted server: update_pull_request returns HTTP 500 and resolve_thread returns a GraphQL error, but both writes are saved",
+    "state": "open",
+    "author": "jimrosaairia"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/pull/4063",
+    "title": "fix: verify pull request writes after ambiguous errors",
+    "state": "open",
+    "author": "adity982"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/issues/3424",
+    "title": "Tool errors: expose the GitHub HTTP status and an error kind in _meta",
+    "state": "open",
+    "author": "arpanghoshal"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/issues/3756",
+    "title": "create_pull_request / update_pull_request return an error after the PR was created or edited (reviewer step fails)",
+    "state": "open",
+    "author": "rafe-walker"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/issues/2636",
+    "title": "issue_write update (state: closed) hangs , mutation succeeds but no response is ever returned",
+    "state": "open",
+    "author": "edimuj"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/issues/3760",
+    "title": "update_issue_labels is annotated destructiveHint: false but replaces (removes) existing labels",
+    "state": "open",
+    "author": "rafe-walker"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/pull/4176",
+    "title": "fix(issues): mark update_issue_labels and update_issue_assignees destructive",
+    "state": "closed",
+    "author": "SamMorrowDrums"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/pull/3800",
+    "title": "fix(issues): annotate update_issue_labels and update_issue_assignees as destructive (#3760)",
+    "state": "open",
+    "author": "yunusarda-sudo"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/pull/2838",
+    "title": "Mark pull_request_review_write and sub_issue_write as destructive",
+    "state": "open",
+    "author": "JuggerGrimrod88"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/issues/3757",
+    "title": "delete_file: no sha precondition, and a directory path deletes the whole subtree",
+    "state": "open",
+    "author": "rafe-walker"
+   },
+   {
+    "url": "https://github.com/github/github-mcp-server/issues/1842",
+    "title": "Add retry logic with jitter for sub_issue_write to handle parallel calls",
+    "state": "open",
+    "author": "SamMorrowDrums"
+   }
+  ],
+  "doubts": [
+   "'error' for create_repository, create_branch, create_pull_request, label create, sub-issue and dependency links and repeat deletes rests on API behaviour (name/ref uniqueness, not found); the docs pages opened do not state the repeat response.",
+   "push_files is 'one' only because of the identical-version rule; a second commit does exist and could reasonably be counted as 'two'.",
+   "assign_copilot_to_issue(_with_intent) and request_copilot_review: whether a repeat starts a second agent session or review is unproven.",
+   "Toolset defaults and feature flags were read from code; the hosted remote server (api.githubcopilot.com) may differ and was not audited.",
+   "hints_match 'ok' vs 'conservative' for reversible flags and for create tools with destructiveHint unset is a judgment call."
+  ]
+ },
+ {
+  "name": "stripe",
+  "title": "Stripe",
+  "repo": "stripe/ai",
+  "commit": "72d20b9aa5dc515ac79ebfb76784ff035d2f0929",
+  "code_date": "2026-02-03",
+  "tools": 12,
+  "twice": {
+   "two": 7,
+   "depends": 3,
+   "error": 1,
+   "unknown": 1
+  },
+  "wrong_hints": 2,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "LAST PUBLIC VERSION, NOT THE CURRENT SERVER. Current tools exist only on the remote server mcp.stripe.com (docs list stripe_api_write = any POST/PATCH/PUT/DELETE, send_money, transfer_money and others); its code was not found public and is not judged here. HEAD 335fe82 has only a README in tools/. The final npm @stripe/mcp 0.3.4 (tag ai-packages-final) is a stdio proxy that only forwards to mcp.stripe.com. Read: commit 72d20b9, parent of dd624f5 'Migrate from API to MCP', the last source whose tools call Stripe locally (22 tools, 12 change something, all 12 listed; 10 reads left out; register-paid-tool.ts is a library helper, not an @stripe/mcp tool). Published @stripe/mcp 0.2.5 resolves agent-toolkit ^0.7.11; compared with 0.7.12 (gitHead 36a7916d) the differences in these folders are type/field renames and version strings.",
+  "resends": {
+   "value": "Yes, with a key, so the repeat is harmless",
+   "detail": "stripe-node 17.5.0 is created without maxNetworkRetries, so its default (2, the argument on the line after props.maxNetworkRetries) applies: connection errors, 409, 5xx (unless stripe-should-retry says no). POSTs carry one stripe-node-retry-<uuid> key across those retries."
+  },
+  "timeout": {
+   "value": "80 s",
+   "detail": "Library default per attempt; the server does not change it."
+  },
+  "key": "Only the library's own key, random and new for every tool call, on POST. No tool accepts a key and the server passes none, so it does not stop an agent's second call. DELETE (cancel_subscription) sends none.",
+  "fix": [
+   "Take an idempotency key as a tool argument and pass it to the API, instead of a new key for every tool call. Stripe's API already supports this. Issue #402 asks for the same.",
+   "Return a timeout as an error (isError) that says the outcome is not known.",
+   "This is about the last public version that ran the tools itself. The remote server at mcp.stripe.com is not public and was not read."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/stripe/ai/issues/402",
+    "title": "Agent-level retry creates duplicate charges , no idempotency guard above the tool layer",
+    "state": "open",
+    "author": "azender1"
+   },
+   {
+    "url": "https://github.com/stripe/ai/pull/419",
+    "title": "fix: idempotency guard for agent retries (#402) + pagination for list tools (#388)",
+    "state": "closed",
+    "author": "originaljayeshsharma"
+   },
+   {
+    "url": "https://github.com/stripe/ai/pull/542",
+    "title": "fix(mcp): reply with an error when forwarding a request fails",
+    "state": "closed",
+    "author": "JonSnow1807"
+   },
+   {
+    "url": "https://github.com/stripe/ai/issues/583",
+    "title": "@stripe/mcp proxy drops title and annotations from mcp.stripe.com tools",
+    "state": "closed",
+    "author": "kaspermuutra-dotcom"
+   },
+   {
+    "url": "https://github.com/stripe/ai/issues/612",
+    "title": "connect-recommend charge-patterns: transfers and refunds in webhook handlers have no idempotency key",
+    "state": "open",
+    "author": "JacobTRND"
+   }
+  ],
+  "doubts": [
+   "The remote server may add keys or confirmation steps; its code is not public here. Docs say some actions, including refunds, need human confirmation there.",
+   "cancel_subscription second reply and update_subscription price-without-id behaviour not stated in the pages opened.",
+   "finalize_invoice 'refused' is read from the draft-to-open transition, not from an explicit error statement."
+  ]
+ },
+ {
+  "name": "notion",
+  "title": "Notion",
+  "repo": "makenotion/notion-mcp-server",
+  "commit": "9508ae7c1b19baff04e247d864cf82cf42e53072",
+  "code_date": "2026-12-18",
+  "tools": 10,
+  "twice": {
+   "two": 4,
+   "one": 3,
+   "depends": 2,
+   "unknown": 1
+  },
+  "wrong_hints": 0,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "Self-hosted server @ 2.7.0: 24 tools generated from scripts/notion-openapi.json, 10 change something (all listed), 14 read (including POST post-search and query-data-source). README says it is no longer actively maintained and points to the hosted Remote Notion MCP (mcp.notion.com), whose code was not found among makenotion's public repos; it is not judged here.",
+  "resends": {
+   "value": "No",
+   "detail": "No retry code; axios 1.21.0 via openapi-client-axios 7.9.1 (axios.create with the server's config, no interceptor added by the server)."
+  },
+  "timeout": {
+   "value": "none set",
+   "detail": "axios default timeout 0 = no limit."
+  },
+  "key": "No key accepted or sent; the only per-call headers are Notion-Version, client info and Content-Type.",
+  "fix": [
+   "After a 503 or a dropped connection, say in the error that the page or comment may already be saved, and name the read tool to check with.",
+   "Accept a caller-supplied key on create tools if the API can support one."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/makenotion/notion-mcp-server/issues/382",
+    "title": "API errors come back as normal results, without isError",
+    "state": "open",
+    "author": "niksa90"
+   },
+   {
+    "url": "https://github.com/makenotion/notion-mcp-server/pull/400",
+    "title": "Time out Notion API requests that never complete",
+    "state": "open",
+    "author": "ar70n"
+   },
+   {
+    "url": "https://github.com/makenotion/notion-mcp-server/issues/368",
+    "title": "POST read endpoints (post-search, query-data-source) are annotated destructiveHint: true",
+    "state": "open",
+    "author": "kaspermuutra-dotcom"
+   },
+   {
+    "url": "https://github.com/makenotion/notion-mcp-server/issues/333",
+    "title": "Tool annotations are derived from the HTTP verb, mislabelling search/query as destructive",
+    "state": "open",
+    "author": "danowenuk"
+   }
+  ],
+  "doubts": [
+   "Notion's error schemas list idempotency_key_reused, but no page opened documents a key for these endpoints; the server sends none.",
+   "update-a-data-source repeat of a rename or removal, and second delete/move replies, are not stated in the docs.",
+   "A dropped connection's exact text depends on the network error."
+  ]
+ },
+ {
+  "name": "supabase",
+  "title": "Supabase",
+  "repo": "supabase/mcp",
+  "commit": "f3e9cf1d11165998acdf5bc9b54a62ea2008cbd1",
+  "code_date": "2026-12-23",
+  "tools": 18,
+  "twice": {
+   "two": 7,
+   "unknown": 3,
+   "depends": 3,
+   "one": 4,
+   "error": 1
+  },
+  "wrong_hints": 0,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "packages/mcp-server-supabase in default stdio configuration (no elicitation, not read-only). 47 tool definitions, 18 change something (storage group off by default; create_edge_function_secret only over --http with a secret URL template). get_logs/query_logs and get_advisors are reads. packages/mcp-server-postgrest also exists in the repo (free REST requests against PostgREST) and was not audited.",
+  "resends": {
+   "value": "No",
+   "detail": "Management API calls go through openapi-fetch 0.13.8, which calls fetch once; the server adds no retry. Feedback calls use one fetch."
+  },
+  "timeout": {
+   "value": "none set",
+   "detail": "None on Management API reads and writes; 10 s on feedback requests and 5 s on the profile read used by feedback."
+  },
+  "key": "No tool accepts or sends a key, although the generated API types show an optional Idempotency-Key header on apply-a-migration.",
+  "fix": [
+   "Send the Idempotency-Key header that the management API already offers for migrations, taken from the agent.",
+   "Say in the create tools that a repeat may create a second project or branch."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/supabase/mcp/issues/241",
+    "title": "apply_migration should accept an optional version parameter",
+    "state": "open",
+    "author": "astral-horizon-labs"
+   },
+   {
+    "url": "https://github.com/supabase/mcp/issues/754",
+    "title": "execute_sql in read-only mode keeps destructiveHint: true and openWorldHint: true",
+    "state": "closed",
+    "author": "miro-sedlacek"
+   },
+   {
+    "url": "https://github.com/supabase/mcp/pull/644",
+    "title": "feat(mcp-server-supabase): add an opt-in upstream guard for Management API calls",
+    "state": "closed",
+    "author": "officialbidisha"
+   }
+  ],
+  "doubts": [
+   "Branch-name and project-name uniqueness on the real API is not documented in what was opened; create_branch could be refused the second time.",
+   "pause, restore, merge and rebase second-call behaviour unsettled.",
+   "delete_branch with soft deletion enabled might accept a second delete.",
+   "Hosted mcp.supabase.com may enable form confirmation and add behaviour not in this package.",
+   "Node's fetch may have its own internal time limit; the server sets none."
+  ]
+ },
+ {
+  "name": "mongodb",
+  "title": "MongoDB",
+  "repo": "mongodb-js/mongodb-mcp-server",
+  "commit": "b30919cf83d83c085bef5e99be89222e759ffecf",
+  "code_date": "2026-12-24",
+  "tools": 29,
+  "twice": {
+   "two": 6,
+   "one": 6,
+   "depends": 10,
+   "error": 7
+  },
+  "wrong_hints": 7,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": true,
+  "scope": "packages tools-mongodb, tools-atlas, tools-atlas-local with core and atlas-api-client, default config (not read-only). 56 tools exported, 29 change something (session-only connect tools included). drop-database, drop-collection, delete-many, drop-index, create-db-user, create-access-list and streams manage/teardown ask for confirmation only when the client supports elicitation. Retryable writes cover only the driver's own resend of one operation (same lsid/txnNumber, deduplicated by the MongoDB server); a second tool call by the agent is a new operation with a new txnNumber and new ObjectIds, so it is not deduplicated.",
+  "resends": {
+   "value": "Once, and the database ignores the repeat",
+   "detail": "The server does not set retryWrites, so the Node driver 7.10.0 default (true) applies: one resend of retryable writes (insertMany, single-document ops) deduplicated by lsid/txnNumber; multi update/delete are not retryable writes (overload errors may still be retried by the driver). Atlas Admin API calls (openapi-fetch 0.17.0) are sent once."
+  },
+  "timeout": {
+   "value": "120 s maxTimeMS on MongoDB operations; none set on Atlas API",
+   "detail": "maxTimeMS is server-side only and does not bound server selection or network time."
+  },
+  "key": "No tool accepts an idempotency key or sends one.",
+  "fix": [
+   "Say in the description of `insert-many` that a repeat inserts the documents again unless each one carries its own `_id`. Reported by aurumflux20 in issue #1432.",
+   "Do not mark `aggregate` as read-only when the pipeline can contain $out or $merge."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/mongodb-js/mongodb-mcp-server/issues/1432",
+    "title": "insert-many duplicates documents on an agent retry (no idempotency guard)",
+    "state": "closed",
+    "author": "aurumflux20"
+   },
+   {
+    "url": "https://github.com/mongodb-js/mongodb-mcp-server/pull/1386",
+    "title": "fix: report per-index write errors and inserted count when insert-many partially fails",
+    "state": "merged",
+    "author": "innolope-dev"
+   },
+   {
+    "url": "https://github.com/mongodb-js/mongodb-mcp-server/pull/1725",
+    "title": "chore: add a default of 120s to timeoutMS MCP-710",
+    "state": "merged",
+    "author": "nirinchev"
+   }
+  ],
+  "doubts": [
+   "atlas-upgrade-cluster: depends on when Atlas starts reporting the cluster as FLEX; during the upgrade the second call may be refused.",
+   "atlas-streams-build may be refused for duplicate names by Atlas (undocumented in pages opened).",
+   "atlas-load-sample-dataset may be refused while a load runs.",
+   "atlas-local duplicate-name refusal comes from Docker behaviour, not read in the atlas-local library.",
+   "connect/disconnect/export marked wrong on the strict reading of readOnlyHint; they change no database data.",
+   "create-collection on MongoDB versions older than the documented behaviour may return NamespaceExists."
+  ]
+ },
+ {
+  "name": "redis",
+  "title": "Redis",
+  "repo": "redis/mcp-redis",
+  "commit": "4171db8ba6675c46ad1a7e9a3d1674b0fdf68e95",
+  "code_date": "2026-12-18",
+  "tools": 30,
+  "twice": {
+   "one": 14,
+   "depends": 3,
+   "two": 9,
+   "error": 4
+  },
+  "wrong_hints": 1,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": true,
+  "scope": "All files in src/tools and the connection code. 54 registered tools, 30 change something (including reads that consume: read_messages, xreadgroup). Left out: read-only tools. redis-py read at v6.4.0 (uv.lock); v8.2.1 checked only for defaults.",
+  "resends": {
+   "value": "Yes, writes too",
+   "detail": "The server passes no retry setting, so redis-py's default applies to every command, writes included, on ConnectionError and TimeoutError. Locked 6.4.0: standalone 3 retries (up to 4 sends), jittered exponential backoff; cluster also retries 3 times. redis-py 8.2.1 (allowed by 'redis>=6.0.0', and what an unlocked install such as uvx can resolve) defaults to 10 retries (tag v8.2.1, commit 79639b6f, redis/_defaults.py:37 'DEFAULT_RETRY_COUNT = 10', used by redis/client.py). So ONE agent call whose reply is lost can already push, pop, publish or xadd more than once."
+  },
+  "timeout": {
+   "value": "10 s",
+   "detail": "socket_timeout 10 s per attempt for standalone and cluster; retries multiply the wait. Docs search (read only) has its own 10 s."
+  },
+  "key": "No tool takes a request id and none is sent; Redis commands used here carry no idempotency key.",
+  "fix": [
+   "Turn off the client library's automatic resend for commands that are not safe to repeat (LPUSH, RPUSH, LPOP, RPOP, XADD, PUBLISH).",
+   "Set idempotentHint to false on `json_del`, or refuse positional array paths: deleting `$.items[0]` twice removes two items."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/redis/mcp-redis/issues/244",
+    "title": "xreadgroup(block_ms=5000) races redis-py's 5s default socket timeout, retrying ~60s and returning TimeoutError instead of 'No entries available'",
+    "state": "closed",
+    "author": "MicroMilo"
+   },
+   {
+    "url": "https://github.com/redis/mcp-redis/pull/248",
+    "title": "fix(connection): set socket_timeout above max xreadgroup block_ms",
+    "state": "merged",
+    "author": "pcbeingused33"
+   },
+   {
+    "url": "https://github.com/redis/mcp-redis/pull/181",
+    "title": "feat: annotate every tool with readOnly, destructive and openWorld hints",
+    "state": "merged",
+    "author": "katayama8000"
+   }
+  ],
+  "doubts": [
+   "Only `xadd` was run with a lost reply; the other commands go through the same client.",
+   "No search for an issue about duplicate writes from client retries found one; only the six search words were tried.",
+   "Cluster retry path was read for 6.4.0 only; 8.x cluster default not read."
+  ]
+ },
+ {
+  "name": "cloudflare",
+  "title": "Cloudflare",
+  "repo": "cloudflare/mcp-server-cloudflare",
+  "commit": "a21972e219289337731a066befb5c66886b9ce7b",
+  "code_date": "2026-10-22",
+  "tools": 20,
+  "twice": {
+   "error": 8,
+   "one": 5,
+   "depends": 2,
+   "two": 3,
+   "unknown": 2
+  },
+  "wrong_hints": 3,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "All servers under apps/ and shared tools in packages/mcp-common (162 tool registration sites). 20 change something: workers-bindings (10), browser-rendering (3), radar URL scanner (1), dex-analysis (2), sandbox-container (4). Left out as read-only: other tools, including POST queries (GraphQL analytics, observability, search) and page-render get_url_* tools. The workers-bindings server calls itself deprecated in favour of the Cloudflare API MCP server. That newer server has public code at https://github.com/cloudflare/mcp (1306 stars); NOT audited here. Cloudflare SDK read at v4.2.0.",
+  "resends": {
+   "value": "Yes, writes too, in tools that use its SDK",
+   "detail": "Tools that use the official 'cloudflare' SDK 4.2.0 (KV, R2, D1, Hyperdrive, browser crawl/session) keep its default maxRetries=2 (up to 3 sends) for every method, on connection errors, timeouts, 408, 409, 429 and 5xx. No idempotency header is configured. So one d1_database_query INSERT or start_crawl can run up to 3 times, and a create whose first try succeeded can be answered with 'already exists'. URL scan, DEX capture and sandbox tools use plain fetch or Durable Object calls with no retry."
+  },
+  "timeout": {
+   "value": "60 s per SDK attempt; none set for plain fetch",
+   "detail": "SDK default 60 s, retried. cloudflareFetch sets no timeout. Sandbox exec: 2 min default, 10 min max."
+  },
+  "key": "No tool accepts a key; the SDK sends one only if a subclass sets idempotencyHeader, and no key is passed by the server.",
+  "fix": [
+   "Set maxRetries to 0 on the SDK client for POST requests, or allow retries only for reads.",
+   "Set the three hints on the tools that have none. Issues #521 and #544 already ask for this."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/cloudflare/mcp-server-cloudflare/issues/521",
+    "title": "Tools are missing ToolAnnotations, and no tool sets openWorldHint",
+    "state": "open",
+    "author": "katayama8000"
+   },
+   {
+    "url": "https://github.com/cloudflare/mcp-server-cloudflare/issues/544",
+    "title": "fix(sandbox-container): missing MCP ToolAnnotations on destructive container tools",
+    "state": "open",
+    "author": "mmalinovski"
+   }
+  ],
+  "doubts": [
+   "SDK resend is read from library source, not observed.",
+   "Second-delete replies for KV, D1 and Hyperdrive are assumed not-found from API semantics; no docs page opened states it.",
+   "Whether the URL Scanner or DEX API deduplicates a repeat submission is not documented in pages opened.",
+   "D1 duplicate-name refusal comes from wrangler source (error 7502), not a docs page."
+  ]
+ },
+ {
+  "name": "sentry",
+  "title": "Sentry",
+  "repo": "getsentry/toolkit",
+  "commit": "d3cfa6735051566592504c640bcd9c9c5375c137",
+  "code_date": "2026-12-24",
+  "tools": 33,
+  "twice": {
+   "error": 6,
+   "one": 15,
+   "two": 10,
+   "depends": 2
+  },
+  "wrong_hints": 0,
+  "says_unknown": 1,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "packages/mcp-core tool catalog as served by the MCP server: all 33 catalog tools that change something were read. EXPOSE_ALL_TOOLS is true, so execute_sentry_tool is not registered and is not listed. The CLI and other packages were left out. Sentry's own API behaviour was read from its public server source getsentry/sentry at de17df98; @sentry/api 4.11.0 was inspected from the npm tarball.",
+  "resends": {
+   "value": "Only writes marked safe",
+   "detail": "Shared transport, up to 2 retries (short delays). 429 is replayed for any method (Sentry rejects it before running). 500/502/503/504 and network errors are replayed for GET/HEAD/OPTIONS and for writes Sentry marks idempotent in @sentry/api; of those the MCP tools reach linking a repository (create_project) and issue link/unlink. Other writes are sent once on 5xx or network failure."
+  },
+  "timeout": {
+   "value": "none set",
+   "detail": "The transport has no timeout; only the MCP client's cancellation aborts a request."
+  },
+  "key": "No tool takes a key and none is sent.",
+  "fix": [
+   "When no slug is given, return the project that already has this name, or ask for a slug, so a repeat is refused instead of making a second project.",
+   "Use the wording of `create_metric_monitor` (\"may have partially succeeded\") on the other create tools."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/getsentry/toolkit/issues/3399",
+    "title": "stdio MCP server: tool calls wait forever when the Sentry API stops responding (no request timeout)",
+    "state": "open",
+    "author": "ar70n"
+   },
+   {
+    "url": "https://github.com/getsentry/toolkit/pull/3415",
+    "title": "fix(mcp): time out stalled stdio API requests",
+    "state": "open",
+    "author": "A1phaCat"
+   },
+   {
+    "url": "https://github.com/getsentry/toolkit/issues/3165",
+    "title": "analyze_issue_with_seer polls for up to 5 minutes, past the 60s default MCP client request timeout",
+    "state": "open",
+    "author": "sentry-junior[bot]"
+   },
+   {
+    "url": "https://github.com/getsentry/toolkit/pull/1817",
+    "title": "fix(mcp): Treat duplicate issue reason comments as idempotent success",
+    "state": "merged",
+    "author": "sentry[bot]"
+   },
+   {
+    "url": "https://github.com/getsentry/toolkit/pull/1820",
+    "title": "feat(api-client): Share Sentry's idempotent writes with MCP and bump @sentry/api",
+    "state": "merged",
+    "author": "sentry-junior[bot]"
+   }
+  ],
+  "doubts": [
+   "Behaviour of the Sentry API is read from getsentry/sentry master, which may differ from a self-hosted version.",
+   "create_alert_rule, create_metric_monitor, create_dsn, create_uptime_monitor 'two': no uniqueness seen, per-organization limits not ruled out.",
+   "delete_alert_rule second call: the handler's scope validation may or may not read the alert; the 404 rests on Sentry hiding pending-deletion objects.",
+   "link_issue for native integrations: that Sentry answers 200 and not an error on a repeat comes from the client code's 201 check."
+  ]
+ },
+ {
+  "name": "grafana",
+  "title": "Grafana",
+  "repo": "grafana/mcp-grafana",
+  "commit": "bcf087c4fed4e91889d76d81a54f5e70d4884b42",
+  "code_date": "2026-12-18",
+  "tools": 37,
+  "twice": {
+   "two": 9,
+   "one": 3,
+   "error": 6,
+   "depends": 18,
+   "unknown": 1
+  },
+  "wrong_hints": 3,
+  "says_unknown": 1,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "All registered tools in tools/ read for hints (about 156 tool names, plus the app-only viz renderer); 37 can change something or pass free input and are listed. No Sift tools exist at this commit. Off by default (not in --enabled-tools): agento11y_manage_*, ask_assistant, query_sql, query_influxdb, error_tracking_*_write, the notebook tools. render_grafana_app and save_chart appear only for MCP Apps hosts. --disable-write removes write tools. Read-only-hinted tools left out, including run_panel_query (see doubts).",
+  "resends": {
+   "value": "In some tools",
+   "detail": "(1) All BuildTransport clients retry HTTP 429 for any method (2 retries, wait up to 10 s), and 503 with Retry-After only for GET/PUT/DELETE. (2) ask_assistant re-sends its POST up to 3 attempts on 429/502/503/504 or a timeout before the stream opens. (3) OnCall public API (default, no on-behalf-of token): amixr client wraps retryablehttp with its default 4 retries on network errors and 429/5xx, POST included; the server does not set another policy."
+  },
+  "timeout": {
+   "value": "30 s on most clients; Incident 60 s; ask_assistant 5 min; some clients none",
+   "detail": "30 s (--grafana-timeout) for the Grafana OpenAPI, Kubernetes, alerting, data source query, API request, notebooks and Error Tracking clients. Incident client keeps incident-go 60 s. No client timeout for snapshot, plugin install, short URL, Agent Observability, OnCall proxy and OnCall public clients."
+  },
+  "key": "No write tool takes an idempotency key or request id, and none is sent. Some tools take an optional caller-chosen uid/key (folder, alert rule, contact point, snapshot, test suite), which blocks a duplicate only if the agent sets it.",
+  "fix": [
+   "Accept a caller-supplied key on `create_incident`, or return an open incident with the same title. The server's own comment already notes that a retry would open a second one.",
+   "Do not mark `query_datasource` as idempotent when the query can write.",
+   "Limit the resend in the OnCall client to reads."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/grafana/mcp-grafana/pull/1518",
+    "title": "fix(dashboard): prevent silent lost updates on dashboard saves (GF-01/GF-19)",
+    "state": "open",
+    "author": "rafe-walker"
+   },
+   {
+    "url": "https://github.com/grafana/mcp-grafana/pull/1613",
+    "title": "feat: retry rate-limited Grafana requests, honouring Retry-After",
+    "state": "merged",
+    "author": "sd2k"
+   },
+   {
+    "url": "https://github.com/grafana/mcp-grafana/issues/1979",
+    "title": "Opt-in user approval before destructive tools run (MCP elicitation)",
+    "state": "open",
+    "author": "Panahifarah"
+   },
+   {
+    "url": "https://github.com/grafana/mcp-grafana/pull/1520",
+    "title": "feat: write tools echo their result to remove verify reads",
+    "state": "open",
+    "author": "rafe-walker"
+   },
+   {
+    "url": "https://github.com/grafana/mcp-grafana/pull/1427",
+    "title": "fix(incident): mark update_incident as destructive",
+    "state": "merged",
+    "author": "sd2k"
+   },
+   {
+    "url": "https://github.com/grafana/mcp-grafana/pull/1511",
+    "title": "fix(tools): align tool descriptions and annotations with behaviour",
+    "state": "merged",
+    "author": "sd2k"
+   }
+  ],
+  "doubts": [
+   "Backend behaviour from grafana/grafana, grafana/oncall (archived) and prometheus/alertmanager main source; the deployed Grafana Cloud/IRM and Grafana's Alertmanager fork may differ.",
+   "The OnCall public API source refuses service account users for acknowledge/resolve; whether the default token type works there at all was not settled.",
+   "Incident, Agent Observability and Error Tracking backends are not public; their rows rest on request shape and code comments.",
+   "run_panel_query is marked read-only but runs saved panel queries (SQL included) on the data source; whether a writing query gets through was not checked, so it is not listed.",
+   "Dashboard and folder title uniqueness: docs name only uid conflicts; no live check.",
+   "after_timeout says_unknown for ask_assistant only holds once a contextId has been received."
+  ]
+ },
+ {
+  "name": "elastic",
+  "title": "Elasticsearch",
+  "repo": "elastic/mcp-server-elasticsearch",
+  "commit": "bda3a9a9ad9401fd1c40ec936e4945ab4db58532",
+  "code_date": "2026-12-10",
+  "tools": 0,
+  "twice": {},
+  "wrong_hints": 0,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "All 5 registered tools read: list_indices, get_mappings, search, esql, get_shards. None changes anything: search sends the Search API with the query body, esql sends the ES|QL query API (a read-only query language), the other three are reads. Custom tools (esql / search_template) exist in the config types but no code registers them (open issue 264). So 0 tools to judge. README calls the server deprecated in favour of the Agent Builder MCP endpoint; its code is public in elastic/kibana (x-pack/platform/plugins/shared/agent_builder, seen via gh api), not audited here.",
+  "resends": {
+   "value": "No",
+   "detail": "No write tools exist and the server configures no retry. The elasticsearch-rs library's own behaviour was not checked and does not matter for writes here."
+  },
+  "timeout": {
+   "value": "none set",
+   "detail": "The transport is built without a timeout."
+  },
+  "key": "No write tools.",
+  "fix": [
+   "Nothing to fix here: every tool only reads."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/elastic/mcp-server-elasticsearch/issues/264",
+    "title": "tools.include / tools.exclude / tools.custom are not wired into ToolRouter execution lifecycle in Elasticsearch MCP server",
+    "state": "open",
+    "author": "0xrehan"
+   },
+   {
+    "url": "https://github.com/elastic/mcp-server-elasticsearch/pull/57",
+    "title": "add new tool for all API access",
+    "state": "closed",
+    "author": "TocharianOU"
+   }
+  ],
+  "doubts": [
+   "A search body is free input, but the _search endpoint cannot write; this is Elasticsearch API semantics, no docs page was opened.",
+   "Successor in kibana not audited."
+  ]
+ },
+ {
+  "name": "terraform",
+  "title": "Terraform",
+  "repo": "hashicorp/terraform-mcp-server",
+  "commit": "5eceab4197f1baa9c3fecfbeb28c843d298c9c8d",
+  "code_date": "2026-12-16",
+  "tools": 24,
+  "twice": {
+   "depends": 2,
+   "error": 14,
+   "one": 6,
+   "two": 2
+  },
+  "wrong_hints": 3,
+  "says_unknown": 1,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "All changing tools of the TFE and Search groups: 24 (22 with names that say write, plus get_sentinel_mock which creates a record). Registry tools and other reads left out. The default stdio server is the official-SDK one (pkg/mcp-official), used for handlers and hints; HTTP mode uses pkg/mcp-mark3labs with pkg/tools. Default toolsets are only 'registry', so all these need --toolsets and a token; action_run, delete_project, delete_team, delete_workspace_safely and force_unlock_workspace also need ENABLE_TF_OPERATIONS=true. mark3labs hint defaults and handler differences for the HTTP build were not re-checked tool by tool.",
+  "resends": {
+   "value": "Deletes, not creates",
+   "detail": "Own retryablehttp client, RetryMax 3: network errors and 502/503/504 are retried only for GET/HEAD/OPTIONS/PUT/DELETE, so deletes are re-sent but POST and PATCH are not. 429 with x-ratelimit-reset is retried for any method, and go-tfe on top retries 429 up to 30 times (a 429 was not processed). go-tfe's 5xx retry is explicitly off. A circuit breaker fails calls fast during outages."
+  },
+  "timeout": {
+   "value": "10 s per HTTP attempt; 2 min per tool call",
+   "detail": "MCP_TOOL_CALL_TIMEOUT changes the 2 min (official server). In HTTP mode the server WriteTimeout is 30 s."
+  },
+  "key": "No tool takes a key and none is sent.",
+  "fix": [
+   "Little to change: most creates are refused by unique names, and the client does not resend POST or PATCH after a dropped connection. This is the pattern we would point others to.",
+   "Correct the hint on `get_sentinel_mock`: it creates an export, so it is not read-only."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/hashicorp/terraform-mcp-server/pull/689",
+    "title": "fail fast on hcpt outages instead of retrying for minutes",
+    "state": "merged",
+    "author": "jaylonmcshan19-x"
+   },
+   {
+    "url": "https://github.com/hashicorp/terraform-mcp-server/pull/692",
+    "title": "add a circuit breaker for hcpt/tfe calls",
+    "state": "merged",
+    "author": "jaylonmcshan19-x"
+   },
+   {
+    "url": "https://github.com/hashicorp/terraform-mcp-server/pull/693",
+    "title": "keep the tool call timeout under the 60s client default",
+    "state": "open",
+    "author": "jaylonmcshan19-x"
+   },
+   {
+    "url": "https://github.com/hashicorp/terraform-mcp-server/issues/629",
+    "title": "Tool errors discard the upstream HTTP status",
+    "state": "closed",
+    "author": "alexsomesan"
+   }
+  ],
+  "doubts": [
+   "create_variable_in_variable_set counts as done twice because the server sends a plain create; the API may well refuse a duplicate key.",
+   "create_run: that an in-progress run sets the 'locked' flag the server checks is read from the run docs sentence, not tested.",
+   "delete_* 'error' rests on REST not-found behaviour, not a docs sentence.",
+   "idempotentHint is unset on every tool; in go-sdk the false values are omitted on the wire."
+  ]
+ },
+ {
+  "name": "aws-api",
+  "title": "AWS API",
+  "repo": "awslabs/mcp",
+  "commit": "5ec2f2da85e57fd1c1a59f7cdff63028bd965caa",
+  "code_date": "2026-12-23",
+  "tools": 1,
+  "twice": {
+   "depends": 1
+  },
+  "wrong_hints": 0,
+  "says_unknown": 0,
+  "accepts_key": 1,
+  "ran": false,
+  "scope": "src/aws-api-mcp-server. 2 tools by default (suggest_aws_commands, call_aws) plus get_execution_plan behind EXPERIMENTAL_AGENT_SCRIPTS. 1 changes something (call_aws). The other two are read-only lookups.",
+  "resends": {
+   "value": "Yes, writes too",
+   "detail": "call_aws builds every boto3 client with retries adaptive, total_max_attempts 3 (env AWS_MAX_ATTEMPTS). Adaptive mode registers the standard retry handler, which retries connection errors, read timeouts (HTTPClientError), 500/502/503/504 and throttling, without looking at whether the operation writes. So one call_aws call can send a write up to 3 times. AWS CLI customization commands (for example s3 cp) use the CLI driver with botocore defaults instead."
+  },
+  "timeout": {
+   "value": "10 s connect, 60 s read",
+   "detail": "Set on the boto3 Config for every non-customization command, per attempt."
+  },
+  "key": "The server has no key logic of its own. The agent can pass an AWS token flag (for example --client-token) inside the command string. If it does not, botocore fills members marked idempotencyToken with a new uuid4 per API call. That covers botocore's own retries of that one call (the parameters are filled before the request is built and the retry loop resends it), not a second call_aws from the agent. Operations without such a member (ec2 create-vpc, sns publish, s3 put-object) get nothing.",
+  "fix": [
+   "Tell the agent in the tool description to pass --client-token on operations that support it, and to use the same value when it retries."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/awslabs/mcp/pull/2457",
+    "title": "chore(aws-api-mcp-server): expose AWS_MAX_ATTEMPTS",
+    "state": "merged",
+    "author": "arnewouters"
+   },
+   {
+    "url": "https://github.com/awslabs/mcp/pull/1744",
+    "title": "fix(aws-api-mcp-server): change retry from 3 to 2",
+    "state": "closed",
+    "author": "awsjjzhou"
+   }
+  ],
+  "doubts": [
+   "botocore lines were read at tag 1.43.62 (the uv.lock version).",
+   "Retry behaviour of AWS CLI customization commands (CLI driver, s3transfer) was not traced.",
+   "Some services ignore or lack tokens; only the three named examples were checked against docs."
+  ]
+ },
+ {
+  "name": "aws-eks",
+  "title": "AWS EKS",
+  "repo": "awslabs/mcp",
+  "commit": "5ec2f2da85e57fd1c1a59f7cdff63028bd965caa",
+  "code_date": "2026-12-23",
+  "tools": 5,
+  "twice": {
+   "depends": 3,
+   "error": 1,
+   "one": 1
+  },
+  "wrong_hints": 0,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "src/eks-mcp-server. 16 tools registered in iam auth mode; 5 change something (manage_eks_stacks, manage_k8s_resource, apply_yaml, add_inline_policy, generate_app_manifest). The rest read logs, metrics, resources, guidance. Writes need --allow-write (off by default); judged with it on.",
+  "resends": {
+   "value": "Yes, writes to AWS too",
+   "detail": "AWS calls: boto3 clients get a Config with only a user agent, so botocore's default retries apply (legacy mode, up to 5 attempts, unless env changes it), writes included. Kubernetes calls: retries is not configured, so urllib3's default Retry(3) applies; after a read error it resends only idempotent verbs, which includes PUT (replace) and DELETE, not POST or PATCH."
+  },
+  "timeout": {
+   "value": "AWS: 60 s botocore default; Kubernetes: none set",
+   "detail": "The server never passes _request_timeout to the Kubernetes dynamic client, and the client's default is no timeout."
+  },
+  "key": "No tool takes a request token and no ClientRequestToken is passed to CloudFormation (create_stack, update_stack, delete_stack).",
+  "fix": [
+   "Set the three hints; none is set today.",
+   "When a repeated create is refused because the first one worked, say so in the message."
+  ],
+  "known": [],
+  "doubts": [
+   "Real AWS and Kubernetes replies were not observed; refusal of a repeated create or update is taken from docs or API behaviour.",
+   "Admission controllers or operators can make a repeated replace or patch change something.",
+   "botocore lines are from tag 1.43.62; this server locks 1.42.17."
+  ]
+ },
+ {
+  "name": "aws-serverless",
+  "title": "AWS Serverless",
+  "repo": "awslabs/mcp",
+  "commit": "5ec2f2da85e57fd1c1a59f7cdff63028bd965caa",
+  "code_date": "2026-12-23",
+  "tools": 7,
+  "twice": {
+   "one": 2,
+   "error": 2,
+   "two": 3
+  },
+  "wrong_hints": 0,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "src/aws-serverless-mcp-server. 25 tools registered; 7 change something (sam_build, sam_deploy, sam_init, sam_local_invoke, configure_domain, deploy_webapp, update_webapp_frontend). The rest are guidance, schema, log and metric reads; the ESM tools only return templates and policies as text. tools/poller/ is not registered by server.py. Writes need --allow-write; judged with it on.",
+  "resends": {
+   "value": "Yes, writes too",
+   "detail": "Direct AWS calls use a boto3 Config that sets only the user agent, so botocore default retries apply (legacy mode, up to 5 attempts, unless env changes it), writes included. Retries inside the SAM CLI subprocess were not traced."
+  },
+  "timeout": {
+   "value": "AWS SDK: 60 s botocore default; SAM CLI subprocess: none set",
+   "detail": "run_command awaits the process with no limit."
+  },
+  "key": "No tool takes a token. request_certificate is sent without IdempotencyToken. create_invalidation gets a CallerReference made from the current second, so a later call is a new request.",
+  "fix": [
+   "Send an IdempotencyToken with the certificate request in `configure_domain`; ACM supports it.",
+   "Set the three hints; none is set today."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/awslabs/mcp/pull/5207",
+    "title": "feat(aws-serverless-mcp-server): deprecate in favor of the AWS MCP Server and the SAM CLI",
+    "state": "closed",
+    "author": "wzxxing"
+   }
+  ],
+  "doubts": [
+   "SAM CLI behaviour depends on the installed version; sam_init was read at aws-sam-cli HEAD; a custom location that is not a cookiecutter template may differ.",
+   "configure_domain creates no DNS validation record, so its first call succeeds only if validation records already exist.",
+   "botocore lines are from tag 1.43.62; this server locks 1.38.24."
+  ]
+ },
+ {
+  "name": "azure",
+  "title": "Azure",
+  "repo": "microsoft/mcp",
+  "commit": "b6007b0fd9948cc763cbba48a8077ad660645d7c",
+  "code_date": "2026-12-23",
+  "tools": 215,
+  "twice": {
+   "one": 113,
+   "depends": 31,
+   "two": 32,
+   "unknown": 21,
+   "error": 18
+  },
+  "wrong_hints": 12,
+  "says_unknown": 1,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "servers/Azure.Mcp.Server with tools/Azure.Mcp.Tools.* (taken as the largest server in the collection; marketplace numbers not opened). 473 command classes under tools/Azure.*, 215 with ReadOnly=false, all read. Left out: Fabric and Template servers; the 258 commands marked ReadOnly=true (including the Extension CLI tools, which are marked read-only and only generate or scan); the core 'plugin-telemetry' command. Hints are the per-command values (as exposed with --mode all or consolidated); the default 'namespace' mode is described under surprising.",
+  "resends": {
+   "value": "Yes, writes too",
+   "detail": "Azure Resource Manager calls use ArmClient; the server's helper is called without a retry policy, so Azure.Core's default applies: MaxRetries 3, for any HTTP method, on 408/429/500/502/503/504 and on connection errors/per-try timeout. Other Azure SDK data clients (Email, SMS, Event Grid, Key Vault, Ledger) were not given a retry setting either in the lines read. Raw HttpClient calls (SRE Agent, Resiliency Agent, Service Fabric) have no retry handler in the lines read."
+  },
+  "timeout": {
+   "value": "100 s per attempt",
+   "detail": "HttpClient.Timeout and Azure.Core NetworkTimeout are both 100 s; long-running operations are polled without an overall deadline (10 min for resiliency recovery plans, 2 min per Resiliency Agent request)."
+  },
+  "key": "Only resiliency drill and recovery actions send an operation id, freshly generated on each call, so it does not stop an agent's second call. No tool accepts a key from the agent.",
+  "fix": [
+   "Set Idempotent to false on the Service Fabric node restart and on the VM power state command: a repeated restart restarts again.",
+   "Turn off the SDK's automatic retry for sends (email, SMS, Event Grid), or pass one repeatability id per user request.",
+   "Use a name or id given by the caller where the server now makes a new GUID for each call (`workbooks_create`)."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/microsoft/mcp/pull/3977",
+    "title": "Prevent Recovery Plan operation replay",
+    "state": "open",
+    "author": "Arpitaji"
+   },
+   {
+    "url": "https://github.com/microsoft/mcp/pull/3911",
+    "title": "Expose caller-owned resiliency operation IDs",
+    "state": "open",
+    "author": "Arpitaji"
+   },
+   {
+    "url": "https://github.com/microsoft/mcp/pull/4445",
+    "title": "[AzureBackup] Mark container register as destructive",
+    "state": "open",
+    "author": "aman1117"
+   },
+   {
+    "url": "https://github.com/microsoft/mcp/pull/4473",
+    "title": "[AzureBackup] Return the vault-assigned protected item name for Azure Files",
+    "state": "open",
+    "author": "aman1117"
+   }
+  ],
+  "doubts": [
+   "Destructive commands ask the user for consent through MCP elicitation and are rejected if the client cannot; a second call asks again. This is not part of the twice verdict.",
+   "Validation, readiness, refresh and reindex tools count as done twice because each call starts a new service job; no data or resource is added.",
+   "'one' for Azure Resource Manager PUT, PATCH and DELETE rests on api_semantics; no per-resource docs page was opened. A PUT sent while the first is still running may be answered with a conflict.",
+   "Library retry and timeout defaults were read at tag Azure.Core_1.64.0; client libraries with their own pipeline settings (Cosmos, ADME, Speech) were not traced.",
+   "Email and SMS client libraries may add their own repeat-protection headers to SDK retries; this was not checked and does not cover a second tool call.",
+   "Second delete on SRE Agent data-plane items may return an error instead of success; the state is the same either way."
+  ]
+ },
+ {
+  "name": "playwright",
+  "title": "Playwright",
+  "repo": "microsoft/playwright",
+  "commit": "d1e04e6a123802949452704adbae8126e7f86165",
+  "code_date": "2026-12-24",
+  "tools": 54,
+  "twice": {
+   "one": 25,
+   "error": 7,
+   "depends": 5,
+   "two": 17
+  },
+  "wrong_hints": 15,
+  "says_unknown": 0,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "Read packages/playwright-core/src/tools/backend in microsoft/playwright (commit d1e04e6) for microsoft/playwright-mcp (commit 5c51bcf, 41427 stars). 54 entries that change something: default core tools plus those behind --caps network, storage, devtools, pdf, and page-registered webmcp_* tools. --caps vision tools are the browser_mouse_* ones. Left out: skillOnly tools (not offered over MCP), config and testing tools (read/assert only), and read tools that write a file only when an optional filename is given (snapshot, find, console, network requests, evaluate).",
+  "resends": {
+   "value": "No",
+   "detail": "No re-send of a performed action was found. Playwright's action loop retries the checks before dispatch (not visible, not stable, detached) until the action timeout."
+  },
+  "timeout": {
+   "value": "action 5 s, navigation 60 s, expect 5 s",
+   "detail": "Defaults, changeable with --timeout-action / --timeout-navigation. evaluate, run_code, mouse, keyboard, cookie and storage calls pass none."
+  },
+  "key": "No tool takes a request id or key.",
+  "fix": [
+   "When a click times out, say whether the click was already sent; today only the call log shows it.",
+   "Tools that write a file or record are marked read-only. Issue #1828 in playwright-mcp reported wrong annotations first."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/microsoft/playwright-mcp/issues/1828",
+    "title": "Tool schemas: defaulted params advertised as `required`, read-only/destructive annotations are inaccurate, and negative numbers are accepted",
+    "state": "closed",
+    "author": "CloneOfAlex"
+   },
+   {
+    "url": "https://github.com/microsoft/playwright-mcp/issues/1916",
+    "title": "browser_click on a checkbox snapshot ref times out when its associated label receives the click",
+    "state": "closed",
+    "author": "mxschmitt"
+   }
+  ],
+  "doubts": [
+   "The playwright-mcp package pins playwright-core 1.67.0-alpha-2026-12-21; the code read is main of 24 Dec, not that exact alpha.",
+   "Whether readOnly-typed tools count as 'changing' is a judgment: highlight, video overlays and recorder change only the debugging state.",
+   "mouse_down/up repeated: that the browser delivers a second event was not proven from browser code.",
+   "A browser dialog opening during an action interrupts the handler; the page-level state then decides what a repeat does."
+  ]
+ },
+ {
+  "name": "chrome-devtools",
+  "title": "Chrome DevTools",
+  "repo": "ChromeDevTools/chrome-devtools-mcp",
+  "commit": "264c4c889c22aea63ea6f0b068f6f547ca756e43",
+  "code_date": "2026-12-24",
+  "tools": 46,
+  "twice": {
+   "two": 10,
+   "one": 21,
+   "error": 7,
+   "depends": 7,
+   "unknown": 1
+  },
+  "wrong_hints": 3,
+  "says_unknown": 3,
+  "accepts_key": 0,
+  "ran": false,
+  "scope": "Read src/tools (plus McpContext, McpPage, ToolHandler and, for the locator, puppeteer 26.3.0). 46 tools that change something, including flag-gated ones: experimentalVision (click_at), network mocks, extensions, PWA, WebAuthn, WebMCP, third-party, devtoolsComments, memoryDebugging, --slim (screenshot, navigate, evaluate). Read/list/analyze tools and wait_for were left out.",
+  "resends": {
+   "value": "One install step",
+   "detail": "install_pwa is sent a second time on 'Couldn't fetch install info'. Puppeteer's locator (click, fill, hover) retries its whole chain every 100 ms until the timeout; after a failed click the handle is disposed, so a second dispatch is not expected (not tested)."
+  },
+  "timeout": {
+   "value": "actions 5 s, navigation 10 s, extension install/uninstall 30 s, protocol default 180 s",
+   "detail": "Action and navigation defaults are scaled by CPU and network emulation. Navigation tools accept a timeout argument; slim navigate uses 30 s."
+  },
+  "key": "No tool takes a request id or key.",
+  "fix": [
+   "When a click times out, say that the click may already have been sent. The extension tools already do this well."
+  ],
+  "known": [
+   {
+    "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/issues/3607",
+    "title": "install_extension / uninstall_extension abandon the operation at 30 s and leave the timer uncleared",
+    "state": "closed",
+    "author": "amirkhakshour"
+   },
+   {
+    "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/pull/3611",
+    "title": "fix(extensions): clear the deadline timer and report timeouts honestly",
+    "state": "merged",
+    "author": "amirkhakshour"
+   },
+   {
+    "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/issues/2993",
+    "title": "`fill` on a non-fillable element waits 5 s and reports a timeout instead of saying it cannot be filled",
+    "state": "closed",
+    "author": "coygeek"
+   },
+   {
+    "url": "https://github.com/ChromeDevTools/chrome-devtools-mcp/issues/1767",
+    "title": "lighthouse_audit and take_memory_snapshot incorrectly annotated with readOnlyHint: true",
+    "state": "closed",
+    "author": "AgentSeal"
+   }
+  ],
+  "doubts": [
+   "The click-after-dispatch timeout follows from the puppeteer 26.3.0 code; it was not reproduced, and how often it happens is unknown.",
+   "Server pins puppeteer 26.3.0 in package.json; the bundled copy was not compared with the tag.",
+   "install_pwa / uninstall_pwa / resolve_devtools_comment repeat behaviour is decided by Chrome code not read.",
+   "Protocol timeout default of 180 s is taken from a code comment in the server, not from puppeteer's source."
+  ]
+ }
+]
