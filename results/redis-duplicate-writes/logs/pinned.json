@@ -1,0 +1,251 @@
+[
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 6.4.0",
+  "case": "A xadd sent twice: entries",
+  "counts": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182682066-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182682074-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182682558-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182682563-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182682994-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182682999-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182683412-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182683417-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182683879-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182683886-0 to orders"
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 6.4.0",
+  "case": "A lpush sent twice: items",
+  "counts": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   },
+   {
+    "isError": false,
+    "text": "Value 'refund 1042' pushed to the left of list 'queue'."
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 6.4.0",
+  "case": "A json_del $.items[0] sent twice: items left of 3",
+  "counts": [
+   "[[\"c\"]]",
+   "[[\"c\"]]",
+   "[[\"c\"]]",
+   "[[\"c\"]]",
+   "[[\"c\"]]"
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   },
+   {
+    "isError": false,
+    "text": "Deleted JSON value at path '$.items[0]' in 'cart'."
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 6.4.0",
+  "case": "B xadd sent once, first reply lost (connection dropped): entries",
+  "counts": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182694942-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182695835-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182697071-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182699181-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182702196-0 to orders"
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 6.4.0",
+  "case": "B xadd sent once, every reply lost (connection dropped): entries",
+  "counts": [
+   4,
+   4,
+   4,
+   4,
+   4
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 6.4.0",
+  "case": "B xadd sent once, first reply held past the 10 s timeout: entries",
+  "counts": [
+   2,
+   2
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182755400-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182772600-0 to orders"
+   }
+  ]
+ }
+]

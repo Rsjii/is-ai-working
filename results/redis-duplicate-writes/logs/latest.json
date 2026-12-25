@@ -1,0 +1,55 @@
+[
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 8.2.1",
+  "case": "B xadd sent once, first reply lost (connection dropped): entries",
+  "counts": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182792313-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182792638-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182792947-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182793258-0 to orders"
+   },
+   {
+    "isError": false,
+    "text": "Successfully added entry 1798182793583-0 to orders"
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 8.2.1",
+  "case": "B xadd sent once, every reply lost (connection dropped): entries",
+  "counts": [
+   11,
+   11
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   }
+  ]
+ }
+]

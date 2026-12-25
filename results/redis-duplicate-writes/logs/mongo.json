@@ -1,0 +1,110 @@
+[
+ {
+  "server": "mongodb",
+  "version": "mongodb-mcp-server 3.6.0",
+  "case": "A insert-many sent twice, no _id: documents",
+  "counts": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "replies": [
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   }
+  ]
+ },
+ {
+  "server": "mongodb",
+  "version": "mongodb-mcp-server 3.6.0",
+  "case": "A insert-many sent twice, own _id: documents",
+  "counts": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "replies": [
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": true,
+    "text": "Error running insert-many: 1 of 1 document(s) failed to insert into shop.refunds. 0 document(s) were inserted. Because inserts are ordered, documents after the first failing index were not attempted. Fix or remove the fa"
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": true,
+    "text": "Error running insert-many: 1 of 1 document(s) failed to insert into shop.refunds. 0 document(s) were inserted. Because inserts are ordered, documents after the first failing index were not attempted. Fix or remove the fa"
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": true,
+    "text": "Error running insert-many: 1 of 1 document(s) failed to insert into shop.refunds. 0 document(s) were inserted. Because inserts are ordered, documents after the first failing index were not attempted. Fix or remove the fa"
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": true,
+    "text": "Error running insert-many: 1 of 1 document(s) failed to insert into shop.refunds. 0 document(s) were inserted. Because inserts are ordered, documents after the first failing index were not attempted. Fix or remove the fa"
+   },
+   {
+    "isError": null,
+    "text": "Documents were inserted successfully."
+   },
+   {
+    "isError": true,
+    "text": "Error running insert-many: 1 of 1 document(s) failed to insert into shop.refunds. 0 document(s) were inserted. Because inserts are ordered, documents after the first failing index were not attempted. Fix or remove the fa"
+   }
+  ]
+ }
+]

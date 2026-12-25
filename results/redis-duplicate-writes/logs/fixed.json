@@ -1,0 +1,123 @@
+[
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 6.4.0, client retries off",
+  "case": "B xadd sent once, first reply lost (connection dropped): entries",
+  "counts": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 6.4.0, client retries off",
+  "case": "B xadd sent once, every reply lost (connection dropped): entries",
+  "counts": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 8.2.1, client retries off",
+  "case": "B xadd sent once, first reply lost (connection dropped): entries",
+  "counts": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   }
+  ]
+ },
+ {
+  "server": "redis",
+  "version": "redis-mcp-server 0.5.1, redis-py 8.2.1, client retries off",
+  "case": "B xadd sent once, every reply lost (connection dropped): entries",
+  "counts": [
+   1,
+   1
+  ],
+  "replies": [
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   },
+   {
+    "isError": false,
+    "text": "Error adding to stream orders: Connection closed by server."
+   }
+  ]
+ }
+]
