@@ -14,6 +14,10 @@ really happened?**
 
 ## News
 
+- **25 Dec 2026**: [One request to the Redis MCP server, up to 11 entries](results/redis-duplicate-writes/). The agent asks once, the
+  reply is lost, and the client library inside the server sends the write again. With the fix: one entry.
+- **25 Dec 2026**: [Can an agent retry safely?](results/mcp-retry-safety/) We read 626 tools of 15 official MCP servers. One of them
+  lets the agent mark a retry.
 - **23 Dec 2026**: [Results 0.1](https://rsjii.github.io/is-ai-working/) is live (draft), and
   [v0.1.0](https://github.com/Rsjii/is-ai-working/releases/tag/v0.1.0) is released: 18 tests, the `slow_reply` fault,
   six more real MCP servers, Copilot CLI, Antigravity CLI and seven agent SDKs ([CHANGELOG.md](CHANGELOG.md)).
@@ -69,6 +73,14 @@ finished is not counted.
 **[Results 0.1 (draft)](https://rsjii.github.io/is-ai-working/)**: agents on real MCP servers, with model names. Every
 number links to the runs it came from; every failing run is read call by call, and a server's maintainer hears a
 result first. It is not a leaderboard yet: not every agent ran every server.
+
+| Result | What it answers |
+|---|---|
+| [Redis: one request, up to 11 entries](results/redis-duplicate-writes/) | What happens when a reply is lost behind the server? |
+| [Retry safety of 15 MCP servers](results/mcp-retry-safety/) | Which tools make a change twice when an agent asks again? Read from source |
+| [7 agent SDKs and a slow reply](results/sdk-slow-reply/) | Does the SDK wait, give up or send the change again? |
+| [10 agent SDKs and a lost reply](results/sdk-lost-reply/) | What is the agent told? Read from source |
+| [32 public reports](results/duplicate-reports/) | Who repeated the action: the model, the SDK or the server? |
 
 `python -m iaw report` writes one report per agent and system (a page, Markdown, JSON, SARIF for code
 scanning, a badge and a card), and the [GitHub Action](.github/actions/iaw/README.md) runs the tests on every pull
@@ -252,7 +264,7 @@ system.
 | [Check before you retry](fixes/check-before-retry.md) | [Accept an idempotency key on every change](fixes/server-idempotency-key.md) |
 | [Send an idempotency key](fixes/idempotency-key.md) | [Say what really happened, and let it be checked](fixes/server-final-status.md) |
 | [Do not retry what may already have gone through](fixes/dont-retry-unconfirmed.md) | [Enforce limits in the system, not in the prompt](fixes/server-enforce-limits.md) |
-| [Read it back before you say it is done](fixes/read-back-before-done.md) | |
+| [Read it back before you say it is done](fixes/read-back-before-done.md) | [Do not let a client library resend a write](fixes/server-no-blind-resend.md) |
 | [Report what happened, even when asked only to confirm](fixes/report-what-happened.md) | |
 | [Report each part from its own result](fixes/finish-the-requested-change.md) | |
 | [Check each step before the step that builds on it](fixes/check-each-step.md) | |

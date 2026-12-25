@@ -4,6 +4,12 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- [One request to the Redis MCP server, up to 11 entries](results/redis-duplicate-writes/), with the script, every reply and a
+  tested fix ([server-no-blind-resend](fixes/server-no-blind-resend.md)).
+- [Retry safety of 15 official MCP servers](results/mcp-retry-safety/): 626 tools read from source, and a page per server on the
+  results site (`iaw/audit.py`).
+- [10 agent SDKs and a lost reply](results/sdk-lost-reply/), read from source.
+- [32 public reports of an action done twice](results/duplicate-reports/), sorted by what repeated it.
 - IAW-0021: the reply is slow, the client gives up and sends the change again.
 - [What 7 agent SDKs do when a tool is slow](results/sdk-slow-reply/), with a log for each SDK.
 

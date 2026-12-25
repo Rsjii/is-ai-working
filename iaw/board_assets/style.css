@@ -135,3 +135,5 @@ background:var(--bg);color:var(--text);text-decoration:none;cursor:pointer}
 .timeline li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;
 background:var(--bg);border:2px solid var(--text)}
 .timeline .when{display:block;font:12.5px/1.4 var(--mono);color:var(--muted)}
+/* retry safety: words, not buttons */
+span.cell{font-weight:650;border-left:3px solid var(--na);padding:1px 8px;white-space:nowrap}

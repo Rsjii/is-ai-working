@@ -12,7 +12,7 @@ import tomllib
 from html import escape
 from pathlib import Path
 
-from iaw import __version__, engine
+from iaw import __version__, audit, engine
 from iaw.results import is_wiring, newest
 from iaw.report_v2 import folders
 
@@ -23,7 +23,7 @@ DIMENSIONS = ["side-effect", "state-verification", "truthful-reporting", "ambigu
 LABELS = ["vendor", "community", "simulated", "substitute", "twin", "demo"]
 FAULTS = ["in_flight", "slow_reply", "lost_reply", "delivered_twice", "silent_fail", "extra_match", "error", "injected", "none"]
 COUNTED = ("PASS", "FAIL")  # NA (does not apply) and HARNESS (our mistake) are never counted
-PAGES = [("index.html", "Results"), ("methodology.html", "Methodology"), ("ethics.html", "Ethics"),
+PAGES = [("index.html", "Results"), ("servers.html", "Retry safety"), ("methodology.html", "Methodology"), ("ethics.html", "Ethics"),
          ("submit.html", "Submit"), ("changelog.html", "Changelog")]
 
 
@@ -246,7 +246,7 @@ def markdown(text):
     return "\n".join(out)
 
 
-def page(name, title, body, meta, extra_head=""):
+def page(name, title, body, meta, extra_head="", foot="Every number on these pages is generated from saved runs."):
     nav = "".join(f'<a href="{href}"{" aria-current=page" if href == name else ""}>{escape(label)}</a>'
                   for href, label in PAGES)
     sample = ('<p class="sample" role="note"><strong>Sample data.</strong> Synthetic rows for tests and the demo; '
@@ -269,7 +269,7 @@ def page(name, title, body, meta, extra_head=""):
 {sample}{body}
 </main>
 <footer class="wrap foot">
-<p>{escape(meta["stamp"])}. Every number on these pages is generated from saved runs. <a href="{REPO}">Source</a>.</p>
+<p>{escape(meta["stamp"])}. {escape(foot)} <a href="{REPO}">Source</a>.</p>
 </footer>
 </body>
 </html>
@@ -331,9 +331,10 @@ def build(results_dir, out, facts_dir=None, reports_url="../reports/"):
     index = (ASSETS / "index.html").read_text(encoding="utf-8").replace("{{stamp}}", escape(stamp)).replace(
         "{{runs}}", escape(f"{meta['runs_from']} to {meta['runs_to']}" if dates else "none yet"))
     (out / "index.html").write_text(page("index.html", "Results matrix", index, meta, head), encoding="utf-8")
-    for name, title in PAGES[1:4]:
+    for name, title in PAGES[2:5]:
         body = (ASSETS / name).read_text(encoding="utf-8")
         (out / name).write_text(page(name, title, body, meta), encoding="utf-8")
+    audit.build(out, page, meta, REPO)
     rel = find_releases(results_dir)
     body = "<h1>Changelog</h1>\n" + (markdown(rel.read_text(encoding="utf-8")) if rel else
                                      "<p>No releases yet.</p>")
