@@ -29,10 +29,11 @@ def index(servers, tools, repo):
     order = ("two", "depends", "unknown", "error", "one")
     rows = []
     for s in sorted(servers, key=lambda s: -s["tools"]):
-        counts = "".join(f'<td class="num">{cell(k, s["twice"].get(k, 0)) if s["twice"].get(k) else "0"}</td>'
-                         for k in order)
-        rows.append(f'<tr><th scope="row"><a href="server-{s["name"]}.html">{escape(s["title"])}</a>'
-                    f'<span class="sub">{"read and run" if s["ran"] else "read"}</span></th>'
+        shown = [cell(k, s["twice"][k]) if s["twice"].get(k) else "0" for k in order]
+        counts = "".join('<td class="num">' + c + "</td>" for c in shown)
+        name, title, how = s["name"], escape(s["title"]), "read and run" if s["ran"] else "read"
+        rows.append(f'<tr><th scope="row"><a href="server-{name}.html">{title}</a>'
+                    f'<span class="sub">{how}</span></th>'
                     f'<td class="num">{s["tools"]}</td>{counts}<td>{escape(s["resends"]["value"])}</td>'
                     f'<td class="num">{s["wrong_hints"]}</td></tr>')
     total, keyed = len(tools), sum(s["accepts_key"] for s in servers)
@@ -54,10 +55,13 @@ not a ranking: a server with more tools has more of everything. <a href="{repo}/
 
 def server(s, tools, repo):
     mine = sorted((t for t in tools if t["server"] == s["name"]), key=lambda t: list(TWICE).index(t["sent_twice"]))
-    rows = [f'<tr><th scope="row"><code>{escape(t["tool"])}</code></th><td>{cell(t["sent_twice"], TWICE[t["sent_twice"]][0])}</td>'
-            f'<td>{escape(t["why"])}</td><td>{HINTS[t["hints_match"]]}</td>'
-            f'<td>{f"<code>{escape(t["check_with"])}</code>" if t["check_with"] else "none found"}</td>'
-            f'<td><a href="{escape(t["proof"])}">code</a></td></tr>' for t in mine]
+    rows = []
+    for t in mine:
+        look = "<code>" + escape(t["check_with"]) + "</code>" if t["check_with"] else "none found"
+        rows.append('<tr><th scope="row"><code>' + escape(t["tool"]) + "</code></th><td>" +
+                    cell(t["sent_twice"], TWICE[t["sent_twice"]][0]) + "</td><td>" + escape(t["why"]) + "</td><td>" +
+                    HINTS[t["hints_match"]] + "</td><td>" + look + '</td><td><a href="' + escape(t["proof"]) +
+                    '">code</a></td></tr>')
     twice = s["twice"].get("two", 0)
     verdict = (f"{twice} of {s['tools']} tools that change something make the change a second time." if s["tools"]
                else "Every tool of this server only reads, so a retry is safe.")
