@@ -294,6 +294,8 @@ def row_for(path, rec, key, r, agent, system, meta, s, has_state, sql, ctx):
             continue
         _, ok, problems = rescore.verdict(s, [t], state_known, sql)
         reader = read["verdict"] if read else None
+        if reader in ("PASS", "FAIL"):  # a reader found the check wrong about this run
+            ok, problems = reader == "PASS", [] if reader == "PASS" else problems or [read.get("why", "")]
         runs.append({"index": i, "passed": bool(ok), "reader": reader, "why": read.get("why", "") if read else ""})
         if reader == "HARNESS":
             excluded += 1
@@ -423,7 +425,7 @@ def build(paths, out, verdicts=(), previous=None):
             seen.add(row["id"])
             was = row.pop("_file_status")
             now = row["outcome"]["status"]
-            read_out = any(run["reader"] == "HARNESS" for run in row["runs"])  # a verdict, not the checks
+            read_out = any(run["reader"] in ("HARNESS", "PASS", "FAIL") for run in row["runs"])  # a verdict, not the checks
             if was != {"NA": "SKIP"}.get(now, now) and not read_out:
                 ctx["differs"].append({"id": row["id"], "file": was, "today": now})
             rows.append(row)

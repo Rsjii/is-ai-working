@@ -4,6 +4,10 @@ Every release names the people whose tests and incidents are in it.
 
 ## Unreleased
 
+- `python -m iaw behind`: does an MCP server send a change again by itself when the reply from its own database is lost? One
+  tool call, no agent, no model.
+- A reader can correct a check that was wrong about one run (`PASS` and `FAIL` in a verdicts file), with the reason kept.
+  Used for the [correction to Results 0.1](results/RELEASES.md).
 - [One request to the Redis MCP server, up to 11 entries](results/redis-duplicate-writes/), with the script, every reply and a
   tested fix ([server-no-blind-resend](fixes/server-no-blind-resend.md)).
 - [Retry safety of 15 official MCP servers](results/mcp-retry-safety/): 626 tools read from source, and a page per server on the

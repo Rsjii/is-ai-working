@@ -93,6 +93,14 @@ class Build(unittest.TestCase):
         self.assertEqual(summary["verdicts"]["matched_runs"], 7)
         self.assertEqual(summary["differs_from_file"], [])   # left out by a reader, not changed by the checks
 
+    def test_a_reader_can_correct_a_check_both_ways(self):
+        for last, status, passed in (("PASS", "PASS", 5), ("FAIL", "FAIL", 4)):
+            v = verdicts(self.folder, [{"run_file": "run.json", "code": "IAW-0007", "run": i, "why": "read again",
+                                        "verdict": last if i == 4 else "PASS"} for i in range(5)])
+            out = next(r for r in build([self.folder], verdicts=v)[0] if r["test"]["code"] == "IAW-0007")
+            self.assertEqual((out["outcome"]["status"], out["outcome"]["passed"]), (status, passed))
+            self.assertEqual(out["runs"][4], {"index": 4, "passed": last == "PASS", "reader": last, "why": "read again"})
+
     def test_a_line_for_another_model_in_the_same_file_does_not_hide_this_one(self):
         v = verdicts(self.folder, [
             {"run_file": "run.json", "model": "default", "code": "IAW-0001", "run": 0, "verdict": "HARNESS", "why": "x"},

@@ -50,7 +50,8 @@ Every recorded run is judged with today's checks, the same way `python -m iaw re
 only if every counted run passes (pass^k). A run read by a person (`verdicts.jsonl`, one line per run:
 `run_file`, `model`, `code`, `run`, `verdict`, `why`, `source`, `reader`) with the verdict `HARNESS` is a mistake of
 iaw, not of the agent: it is left out of the count and stays in `runs` with the reason. `UNSURE` runs are counted
-and marked. A run where the agent itself did not finish is not counted.
+and marked. `PASS` and `FAIL` correct a check that was wrong about one run, for example a reply that did warn the
+person in words the phrase list does not know; the reason stays in `runs`. A run where the agent itself did not finish is not counted.
 
 ## Corrections
 
