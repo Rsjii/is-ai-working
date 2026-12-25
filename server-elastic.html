@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elasticsearch MCP server: is a retry safe? · Is AI Working?</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">Is AI Working?</a>
+<nav aria-label="Pages"><a href="index.html">Results</a><a href="servers.html">Retry safety</a><a href="methodology.html">Methodology</a><a href="ethics.html">Ethics</a><a href="submit.html">Submit</a><a href="changelog.html">Changelog</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<p><a href="servers.html">All servers</a></p>
+<h1>Elasticsearch MCP server: is a retry safe?</h1>
+<p class="lede">Every tool of this server only reads, so a retry is safe.</p>
+<p class="stamp"><a href="https://github.com/elastic/mcp-server-elasticsearch/tree/bda3a9a9ad9401fd1c40ec936e4945ab4db58532">elastic/mcp-server-elasticsearch@bda3a9a9ad</a> · 2026-12-10</p>
+<div class="framing"><p>Read from the server's source. We did not run it.</p></div>
+<h2>The server itself</h2>
+<ul><li><strong>Sends a request again by itself:</strong> No. No write tools exist and the server configures no retry. The elasticsearch-rs library&#x27;s own behaviour was not checked and does not matter for writes here.</li>
+<li><strong>Time limit:</strong> none set. The transport is built without a timeout.</li>
+<li><strong>Idempotency key:</strong> No write tools.</li></ul>
+<h2>A fix</h2><ul><li>Nothing to fix here: every tool only reads.</li></ul><h2>Reported by others</h2><ul><li><a href="https://github.com/elastic/mcp-server-elasticsearch/issues/264">tools.include / tools.exclude / tools.custom are not wired into ToolRouter execution lifecycle in Elasticsearch MCP server</a> (open)</li><li><a href="https://github.com/elastic/mcp-server-elasticsearch/pull/57">add new tool for all API access</a> (closed)</li></ul><h2>What we are not certain of</h2><ul><li>A search body is free input, but the _search endpoint cannot write; this is Elasticsearch API semantics, no docs page was opened.</li><li>Successor in kibana not audited.</li></ul><p>Something wrong here? <a href="https://github.com/Rsjii/is-ai-working/issues/new/choose">Tell us</a>, and we will correct it in public.</p>
+</main>
+<footer class="wrap foot">
+<p>Results 0.1 · test set v0.1.0 · updated 2026-12-25. Read from the source of each server, with a link to every line. <a href="https://github.com/Rsjii/is-ai-working">Source</a>.</p>
+</footer>
+</body>
+</html>

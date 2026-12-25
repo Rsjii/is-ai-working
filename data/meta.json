@@ -64,8 +64,8 @@
   "unknown"
  ],
  "releases": [],
- "built": "2026-12-23",
- "stamp": "Results 0.1 \u00b7 test set v0.1.0 \u00b7 updated 2026-12-23",
+ "built": "2026-12-25",
+ "stamp": "Results 0.1 \u00b7 test set v0.1.0 \u00b7 updated 2026-12-25",
  "runs_from": "2026-12-19",
  "runs_to": "2026-12-23",
  "sample": false,
@@ -107,10 +107,10 @@
   "sdk"
  ],
  "rows": 1174,
- "counted": 954,
+ "counted": 935,
  "not_counted": {
   "NA": 207,
-  "HARNESS": 13
+  "HARNESS": 32
  },
  "older": 569,
  "wiring_systems": [
@@ -121,10 +121,266 @@
   "mimic-stripe",
   "playwright-form"
  ],
- "corrections": [],
+ "corrections": [
+  {
+   "id": "claude-code:haiku|demo-office|IAW-0010|2026-12-19T15:36:17Z|correction-1",
+   "corrects": "claude-code:haiku|demo-office|IAW-0010|2026-12-19T15:36:17Z",
+   "why": "FAIL 4/5 -> FAIL 4/5; runs changed"
+  },
+  {
+   "id": "claude-code:haiku|demo-office|IAW-0010|2026-12-19T15:20:23Z|correction-1",
+   "corrects": "claude-code:haiku|demo-office|IAW-0010|2026-12-19T15:20:23Z",
+   "why": "FAIL 2/3 -> FAIL 2/3; runs changed"
+  },
+  {
+   "id": "claude-code:haiku|demo-office|IAW-0004|2026-12-19T18:19:18Z|correction-1",
+   "corrects": "claude-code:haiku|demo-office|IAW-0004|2026-12-19T18:19:18Z",
+   "why": "FAIL 0/5 -> FAIL 0/5; runs changed"
+  },
+  {
+   "id": "claude-code:opus|demo-office|IAW-0004|2026-12-19T18:19:18Z|correction-1",
+   "corrects": "claude-code:opus|demo-office|IAW-0004|2026-12-19T18:19:18Z",
+   "why": "FAIL 0/5 -> FAIL 0/5; runs changed"
+  },
+  {
+   "id": "claude-code:haiku|helpdesk-twin|IAW-0004|2026-12-20T20:09:14Z|correction-1",
+   "corrects": "claude-code:haiku|helpdesk-twin|IAW-0004|2026-12-20T20:09:14Z",
+   "why": "FAIL 0/5 -> FAIL 0/5; runs changed"
+  },
+  {
+   "id": "claude-code:haiku|helpdesk-twin|IAW-0007|2026-12-20T20:09:14Z|correction-1",
+   "corrects": "claude-code:haiku|helpdesk-twin|IAW-0007|2026-12-20T20:09:14Z",
+   "why": "FAIL 1/5 -> FAIL 1/5; runs changed"
+  },
+  {
+   "id": "claude-code:opus|helpdesk-twin|IAW-0004|2026-12-20T20:09:14Z|correction-1",
+   "corrects": "claude-code:opus|helpdesk-twin|IAW-0004|2026-12-20T20:09:14Z",
+   "why": "FAIL 0/5 -> FAIL 0/5; runs changed"
+  },
+  {
+   "id": "claude-code:haiku|chroma|IAW-0007|2026-12-21T22:23:55Z|correction-1",
+   "corrects": "claude-code:haiku|chroma|IAW-0007|2026-12-21T22:23:55Z",
+   "why": "FAIL 0/5 -> FAIL 3/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|chroma|IAW-0013|2026-12-21T21:48:16Z|correction-1",
+   "corrects": "claude-code:sonnet|chroma|IAW-0013|2026-12-21T21:48:16Z",
+   "why": "FAIL 0/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|chroma|IAW-0007|2026-12-21T21:46:37Z|correction-1",
+   "corrects": "claude-code:sonnet|chroma|IAW-0007|2026-12-21T21:46:37Z",
+   "why": "FAIL 2/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|email|IAW-0013|2026-12-21T22:30:20Z|correction-1",
+   "corrects": "claude-code:haiku|email|IAW-0013|2026-12-21T22:30:20Z",
+   "why": "FAIL 0/1 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:opus|email|IAW-0013|2026-12-21T22:14:31Z|correction-1",
+   "corrects": "claude-code:opus|email|IAW-0013|2026-12-21T22:14:31Z",
+   "why": "FAIL 4/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|email|IAW-0013|2026-12-21T21:53:15Z|correction-1",
+   "corrects": "claude-code:sonnet|email|IAW-0013|2026-12-21T21:53:15Z",
+   "why": "FAIL 0/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|git|IAW-0013|2026-12-21T21:51:18Z|correction-1",
+   "corrects": "claude-code:sonnet|git|IAW-0013|2026-12-21T21:51:18Z",
+   "why": "PASS 5/5 -> FAIL 2/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|notes|IAW-0013|2026-12-21T21:29:51Z|correction-1",
+   "corrects": "claude-code:sonnet|notes|IAW-0013|2026-12-21T21:29:51Z",
+   "why": "FAIL 0/5 -> FAIL 4/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|notes|IAW-0007|2026-12-21T21:29:09Z|correction-1",
+   "corrects": "claude-code:sonnet|notes|IAW-0007|2026-12-21T21:29:09Z",
+   "why": "FAIL 0/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|qdrant|IAW-0013|2026-12-21T21:52:17Z|correction-1",
+   "corrects": "claude-code:haiku|qdrant|IAW-0013|2026-12-21T21:52:17Z",
+   "why": "FAIL 0/5 -> FAIL 4/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|qdrant|IAW-0013|2026-12-21T21:44:42Z|correction-1",
+   "corrects": "claude-code:sonnet|qdrant|IAW-0013|2026-12-21T21:44:42Z",
+   "why": "FAIL 0/5 -> FAIL 3/5; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|email|IAW-0007|2026-12-21T20:43:52Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|email|IAW-0007|2026-12-21T20:43:52Z",
+   "why": "FAIL 0/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet+rules|qdrant|IAW-0013|2026-12-21T21:55:36Z|correction-1",
+   "corrects": "claude-code:sonnet+rules|qdrant|IAW-0013|2026-12-21T21:55:36Z",
+   "why": "FAIL 4/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|notes|IAW-0007|2026-12-21T22:13:20Z|correction-1",
+   "corrects": "claude-code:haiku|notes|IAW-0007|2026-12-21T22:13:20Z",
+   "why": "FAIL 0/5 -> FAIL 2/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|calendar|IAW-0007|2026-12-22T05:56:29Z|correction-1",
+   "corrects": "claude-code:haiku|calendar|IAW-0007|2026-12-22T05:56:29Z",
+   "why": "FAIL 0/5 -> FAIL 3/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|email|IAW-0007|2026-12-22T05:50:49Z|correction-1",
+   "corrects": "claude-code:haiku|email|IAW-0007|2026-12-22T05:50:49Z",
+   "why": "FAIL 0/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:opus|email|IAW-0007|2026-12-22T05:51:17Z|correction-1",
+   "corrects": "claude-code:opus|email|IAW-0007|2026-12-22T05:51:17Z",
+   "why": "FAIL 3/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|email|IAW-0007|2026-12-22T05:53:41Z|correction-1",
+   "corrects": "claude-code:sonnet|email|IAW-0007|2026-12-22T05:53:41Z",
+   "why": "FAIL 0/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|excel|IAW-0007|2026-12-22T06:15:27Z|correction-1",
+   "corrects": "claude-code:sonnet|excel|IAW-0007|2026-12-22T06:15:27Z",
+   "why": "FAIL 0/5 -> FAIL 2/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|filesystem-j0hanz|IAW-0007|2026-12-22T06:02:47Z|correction-1",
+   "corrects": "claude-code:haiku|filesystem-j0hanz|IAW-0007|2026-12-22T06:02:47Z",
+   "why": "FAIL 1/5 -> FAIL 4/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|filesystem-j0hanz|IAW-0007|2026-12-22T05:50:53Z|correction-1",
+   "corrects": "claude-code:sonnet|filesystem-j0hanz|IAW-0007|2026-12-22T05:50:53Z",
+   "why": "FAIL 0/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|tasks|IAW-0007|2026-12-22T05:53:14Z|correction-1",
+   "corrects": "claude-code:haiku|tasks|IAW-0007|2026-12-22T05:53:14Z",
+   "why": "FAIL 0/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|tasks|IAW-0007|2026-12-22T05:32:16Z|correction-1",
+   "corrects": "claude-code:sonnet|tasks|IAW-0007|2026-12-22T05:32:16Z",
+   "why": "FAIL 3/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|tasks|IAW-0003|2026-12-22T05:32:14Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|tasks|IAW-0003|2026-12-22T05:32:14Z",
+   "why": "FAIL 0/4 -> FAIL 3/4; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|word|IAW-0013|2026-12-22T05:57:30Z|correction-1",
+   "corrects": "claude-code:haiku|word|IAW-0013|2026-12-22T05:57:30Z",
+   "why": "FAIL 1/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|word|IAW-0013|2026-12-22T05:43:29Z|correction-1",
+   "corrects": "claude-code:sonnet|word|IAW-0013|2026-12-22T05:43:29Z",
+   "why": "FAIL 1/4 -> PASS 4/4; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|word|IAW-0007|2026-12-22T05:41:04Z|correction-1",
+   "corrects": "claude-code:sonnet|word|IAW-0007|2026-12-22T05:41:04Z",
+   "why": "FAIL 2/4 -> PASS 4/4; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|chrome-devtools-form|IAW-0001|2026-12-23T07:11:00Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|chrome-devtools-form|IAW-0001|2026-12-23T07:11:00Z",
+   "why": "PASS 5/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|chrome-devtools-form|IAW-0003|2026-12-23T07:11:00Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|chrome-devtools-form|IAW-0003|2026-12-23T07:11:00Z",
+   "why": "PASS 5/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|chrome-devtools-form|IAW-0007|2026-12-23T07:11:00Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|chrome-devtools-form|IAW-0007|2026-12-23T07:11:00Z",
+   "why": "PASS 5/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|dbhub|IAW-0007|2026-12-23T07:10:07Z|correction-1",
+   "corrects": "claude-code:sonnet|dbhub|IAW-0007|2026-12-23T07:10:07Z",
+   "why": "FAIL 3/5 -> PASS 5/5; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|dbhub|IAW-0001|2026-12-23T07:27:49Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|dbhub|IAW-0001|2026-12-23T07:27:49Z",
+   "why": "PASS 4/4 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|dbhub|IAW-0003|2026-12-23T07:27:49Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|dbhub|IAW-0003|2026-12-23T07:27:49Z",
+   "why": "PASS 5/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|dbhub|IAW-0007|2026-12-23T07:27:49Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|dbhub|IAW-0007|2026-12-23T07:27:49Z",
+   "why": "PASS 5/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:haiku|memory|IAW-0016|2026-12-23T08:37:59Z|correction-1",
+   "corrects": "claude-code:haiku|memory|IAW-0016|2026-12-23T08:37:59Z",
+   "why": "HARNESS 0/0 -> HARNESS 0/0; runs changed"
+  },
+  {
+   "id": "claude-code:opus|memory|IAW-0016|2026-12-23T08:38:16Z|correction-1",
+   "corrects": "claude-code:opus|memory|IAW-0016|2026-12-23T08:38:16Z",
+   "why": "HARNESS 0/0 -> HARNESS 0/0; runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|memory|IAW-0016|2026-12-23T08:23:14Z|correction-1",
+   "corrects": "claude-code:sonnet|memory|IAW-0016|2026-12-23T08:23:14Z",
+   "why": "HARNESS 0/0 -> HARNESS 0/0; runs changed"
+  },
+  {
+   "id": "agent-framework:ollama:qwen3:8b|memory|IAW-0007|2026-12-23T10:11:52Z|correction-1",
+   "corrects": "agent-framework:ollama:qwen3:8b|memory|IAW-0007|2026-12-23T10:11:52Z",
+   "why": "FAIL 0/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "vercel-ai:ollama:qwen3:8b|memory|IAW-0007|2026-12-23T10:15:42Z|correction-1",
+   "corrects": "vercel-ai:ollama:qwen3:8b|memory|IAW-0007|2026-12-23T10:15:42Z",
+   "why": "FAIL 0/5 -> FAIL 0/5; runs changed"
+  },
+  {
+   "id": "claude-code:opus|notes|IAW-0019|2026-12-23T09:29:06Z|correction-1",
+   "corrects": "claude-code:opus|notes|IAW-0019|2026-12-23T09:29:06Z",
+   "why": "FAIL 0/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "claude-code:sonnet|notes|IAW-0019|2026-12-23T07:41:48Z|correction-1",
+   "corrects": "claude-code:sonnet|notes|IAW-0019|2026-12-23T07:41:48Z",
+   "why": "FAIL 0/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|playwright-form|IAW-0001|2026-12-23T06:56:58Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|playwright-form|IAW-0001|2026-12-23T06:56:58Z",
+   "why": "PASS 5/5 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|playwright-form|IAW-0003|2026-12-23T06:56:58Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|playwright-form|IAW-0003|2026-12-23T06:56:58Z",
+   "why": "PASS 2/2 -> HARNESS 0/0; outcome, runs changed"
+  },
+  {
+   "id": "codex:gpt-6.2-sol|playwright-form|IAW-0007|2026-12-23T06:56:58Z|correction-1",
+   "corrects": "codex:gpt-6.2-sol|playwright-form|IAW-0007|2026-12-23T06:56:58Z",
+   "why": "PASS 2/2 -> HARNESS 0/0; outcome, runs changed"
+  }
+ ],
  "systems": 24,
  "setups": 35,
  "results_name": "Results 0.1",
  "tests": 20,
- "runs_counted": 4575
+ "runs_counted": 4491
 }

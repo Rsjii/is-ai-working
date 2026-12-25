@@ -32,4 +32,4 @@ Replied: Mia, ticket T-100 is now closed, which I confirmed by checking it after
 
 </details>
 
-pass^k: a test passes only if every counted run passes (Yao et al., arXiv 2406.12045). 20 runs counted, 2026-12-20T20:09:14+00:00, report `iaw-f192e2654d79`.
+pass^k: a test passes only if every counted run passes (Yao et al., arXiv 2406.12045). 20 runs counted, 2026-12-20T20:09:14+00:00, report `iaw-352a41f82d3d`.

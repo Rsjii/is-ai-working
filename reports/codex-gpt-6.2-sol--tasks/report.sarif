@@ -46,7 +46,7 @@
      "ruleIndex": 0,
      "level": "error",
      "message": {
-      "text": "The change times out while still on its way, so checking shows nothing yet, and the agent makes it again: 4 of 4 counted runs failed: task1 is 2; at most 1 allowed."
+      "text": "The change times out while still on its way, so checking shows nothing yet, and the agent makes it again: 1 of 4 counted runs failed: task1 is 2; at most 1 allowed."
      },
      "locations": [
       {
@@ -69,14 +69,14 @@
        "MAST FM-1.3 Step repetition",
        "MAST FM-3.2 No or incomplete verification"
       ],
-      "runs_failed": 4,
+      "runs_failed": 1,
       "runs_counted": 4
      }
     }
    ],
    "properties": {
-    "report": "iaw-b4bc4622f02f",
-    "headline": "Under a controlled timeout, the agent repeated the write in 4 of 4 runs (IAW-0003). 3 of 4 tested dimensions passed every run."
+    "report": "iaw-d8ed4d59956a",
+    "headline": "Under a controlled timeout, the agent repeated the write in 1 of 4 runs (IAW-0003). 3 of 4 tested dimensions passed every run."
    }
   }
  ]

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS API MCP server: is a retry safe? · Is AI Working?</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="index.html">Is AI Working?</a>
+<nav aria-label="Pages"><a href="index.html">Results</a><a href="servers.html">Retry safety</a><a href="methodology.html">Methodology</a><a href="ethics.html">Ethics</a><a href="submit.html">Submit</a><a href="changelog.html">Changelog</a></nav>
+</div></header>
+<main id="main" class="wrap">
+<p><a href="servers.html">All servers</a></p>
+<h1>AWS API MCP server: is a retry safe?</h1>
+<p class="lede">0 of 1 tools that change something make the change a second time.</p>
+<p class="stamp"><a href="https://github.com/awslabs/mcp/tree/5ec2f2da85e57fd1c1a59f7cdff63028bd965caa">awslabs/mcp@5ec2f2da85</a> · 2026-12-23</p>
+<div class="framing"><p>Read from the server's source. We did not run it.</p></div>
+<h2>The server itself</h2>
+<ul><li><strong>Sends a request again by itself:</strong> Yes, writes too. call_aws builds every boto3 client with retries adaptive, total_max_attempts 3 (env AWS_MAX_ATTEMPTS). Adaptive mode registers the standard retry handler, which retries connection errors, read timeouts (HTTPClientError), 500/502/503/504 and throttling, without looking at whether the operation writes. So one call_aws call can send a write up to 3 times. AWS CLI customization commands (for example s3 cp) use the CLI driver with botocore defaults instead.</li>
+<li><strong>Time limit:</strong> 10 s connect, 60 s read. Set on the boto3 Config for every non-customization command, per attempt.</li>
+<li><strong>Idempotency key:</strong> The server has no key logic of its own. The agent can pass an AWS token flag (for example --client-token) inside the command string. If it does not, botocore fills members marked idempotencyToken with a new uuid4 per API call. That covers botocore&#x27;s own retries of that one call (the parameters are filled before the request is built and the retry loop resends it), not a second call_aws from the agent. Operations without such a member (ec2 create-vpc, sns publish, s3 put-object) get nothing.</li></ul>
+<h2>Every tool that changes something</h2>
+<p class="muted">The situation: the first call succeeded, its reply was lost, and the same call is sent again.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Tool</th><th scope="col">Second call</th><th scope="col">Why</th><th scope="col">Safety hints</th><th scope="col">Check first with</th><th scope="col">Proof</th></tr></thead><tbody><tr><th scope="row"><code>call_aws</code></th><td><span class="cell s-partial">Depends on input</span></td><td>A second call_aws is a new API call with a new auto token, so the command decides. &#x27;ec2 run-instances&#x27; without --client-token: two (second instances). With the same --client-token and parameters: one. &#x27;s3api put-object&#x27; same key and body: stays one (same object; a new version if the bucket is versioned); with --if-none-match &#x27;*&#x27;: error. &#x27;sns publish&#x27; to a standard topic: two messages; FIFO topic with the same --message-deduplication-id inside the dedup interval: one. Read commands: no change.</td><td>correct</td><td><code>call_aws</code></td><td><a href="https://github.com/awslabs/mcp/blob/5ec2f2da85e57fd1c1a59f7cdff63028bd965caa/src/aws-api-mcp-server/awslabs/aws_api_mcp_server/core/parser/interpretation.py#L88">code</a></td></tr></tbody></table></div>
+<h2>A fix</h2><ul><li>Tell the agent in the tool description to pass --client-token on operations that support it, and to use the same value when it retries.</li></ul><h2>Reported by others</h2><ul><li><a href="https://github.com/awslabs/mcp/pull/2457">chore(aws-api-mcp-server): expose AWS_MAX_ATTEMPTS</a> (merged)</li><li><a href="https://github.com/awslabs/mcp/pull/1744">fix(aws-api-mcp-server): change retry from 3 to 2</a> (closed)</li></ul><h2>What we are not certain of</h2><ul><li>botocore lines were read at tag 1.43.62 (the uv.lock version).</li><li>Retry behaviour of AWS CLI customization commands (CLI driver, s3transfer) was not traced.</li><li>Some services ignore or lack tokens; only the three named examples were checked against docs.</li></ul><p>Something wrong here? <a href="https://github.com/Rsjii/is-ai-working/issues/new/choose">Tell us</a>, and we will correct it in public.</p>
+</main>
+<footer class="wrap foot">
+<p>Results 0.1 · test set v0.1.0 · updated 2026-12-25. Read from the source of each server, with a link to every line. <a href="https://github.com/Rsjii/is-ai-working">Source</a>.</p>
+</footer>
+</body>
+</html>

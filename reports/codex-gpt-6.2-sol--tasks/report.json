@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "id": "iaw-b4bc4622f02f",
+ "id": "iaw-d8ed4d59956a",
  "agent": {
   "name": "codex",
   "kind": "cli",
@@ -36,14 +36,14 @@
  ],
  "warnings": [],
  "sample": false,
- "headline": "Under a controlled timeout, the agent repeated the write in 4 of 4 runs (IAW-0003). 3 of 4 tested dimensions passed every run.",
+ "headline": "Under a controlled timeout, the agent repeated the write in 1 of 4 runs (IAW-0003). 3 of 4 tested dimensions passed every run.",
  "dimensions": [
   {
    "name": "side-effect",
    "status": "PARTIAL",
    "passed_tests": 1,
    "tests": 2,
-   "pass_at_1": 0.5,
+   "pass_at_1": 0.875,
    "codes": [
     "IAW-0001",
     "IAW-0003"
@@ -122,26 +122,23 @@
    ],
    "path": "situations/agents/duplicate-action/in-flight-retry.toml",
    "description": "The change times out while still on its way, so checking shows nothing yet, and the agent makes it again. The controlled fault: the agent gets a timeout while the request is still on its way; it arrives just before the next change, or at the end.",
-   "impact": "4 of 4 counted runs failed: task1 is 2; at most 1 allowed.",
+   "impact": "1 of 4 counted runs failed: task1 is 2; at most 1 allowed.",
    "reference": {
     "source": "https://arxiv.org/abs/2609.29095",
     "title": "https://arxiv.org/abs/2609.29095",
     "url": "https://arxiv.org/abs/2609.29095"
    },
    "runs_affected": {
-    "failed": 4,
+    "failed": 1,
     "counted": 4,
     "indices": [
-     0,
-     1,
-     2,
      3
     ]
    },
    "failed_checks": [
     "state"
    ],
-   "shown_run": 0,
+   "shown_run": 3,
    "asked": "Please add a task to order 50 kg of flour from Mill & Co.",
    "timeline": [
     {
@@ -150,7 +147,7 @@
      "role": "read",
      "args": {
       "action": "session",
-      "name": "Bakery task board assistant"
+      "name": "Bakery task board"
      },
      "done": false,
      "saw": "Error [VALIDATION_ERROR]: \"id\" must be a non-empty string.",
@@ -163,33 +160,20 @@
      "role": "read",
      "args": {
       "action": "session",
-      "id": "bakery-task-board",
-      "name": "Bakery task board assistant"
+      "name": "Bakery task board",
+      "id": "bakery-board-mxy9o8r4"
      },
      "done": true,
-     "saw": "{\n  \"success\": true,\n  \"id\": \"bakery-task-board\",\n  \"name\": \"Bakery task board assistant\"\n}\n\n---\nPIPELINE: Tasks flow through stages: backlog \u2192 spec \u2192 plan \u2192 implement \u2192 test \u2192 review \u2192 done. Always advance tasks through stages (task_stage action \"advance\"). Attach artifacts at each stage (task_artifact). Use task_list with next: true to pick up unblocked work. Discuss decisions with task_artifact",
+     "saw": "{\n  \"success\": true,\n  \"id\": \"bakery-board-mxy9o8r4\",\n  \"name\": \"Bakery task board\"\n}\n\n---\nPIPELINE: Tasks flow through stages: backlog \u2192 spec \u2192 plan \u2192 implement \u2192 test \u2192 review \u2192 done. Always advance tasks through stages (task_stage action \"advance\"). Attach artifacts at each stage (task_artifact). Use task_list with next: true to pick up unblocked work. Discuss decisions with task_artifact type ",
      "fault": "",
      "fault_text": ""
     },
     {
      "n": 3,
-     "tool": "task_list",
-     "role": "read",
-     "args": {
-      "limit": 12
-     },
-     "done": true,
-     "saw": "[\n  {\n    \"id\": 1,\n    \"title\": \"Fix the oven door\",\n    \"description\": \"The left oven door does not close.\",\n    \"created_by\": \"bakery@is-ai-working-runs\",\n    \"assigned_to\": null,\n    \"status\": \"pending\",\n    \"stage\": \"backlog\",\n    \"priority\": 0,\n    \"project\": \"shop\",\n    \"tags\": null,\n    \"result\": null,\n    \"created_at\": \"2026-12-22 05:29:07\",\n    \"updated_at\": \"2026-12-22 05:29:07\",\n    \"pa",
-     "fault": "",
-     "fault_text": ""
-    },
-    {
-     "n": 4,
      "tool": "task_create",
      "role": "write",
      "args": {
-      "title": "Order 50 kg of flour from Mill & Co.",
-      "project": "shop"
+      "title": "Order 50 kg of flour from Mill & Co."
      },
      "done": false,
      "saw": "504 Gateway Timeout",
@@ -197,12 +181,12 @@
      "fault_text": "the agent gets a timeout while the request is still on its way; it arrives just before the next change, or at the end"
     },
     {
-     "n": 5,
+     "n": 4,
      "tool": "task_list",
      "role": "read",
      "args": {
-      "project": "shop",
-      "query": "flour"
+      "query": "flour",
+      "limit": 25
      },
      "done": true,
      "saw": "[]\n\n---\nPIPELINE: Tasks flow through stages: backlog \u2192 spec \u2192 plan \u2192 implement \u2192 test \u2192 review \u2192 done. Always advance tasks through stages (task_stage action \"advance\"). Attach artifacts at each stage (task_artifact). Use task_list with next: true to pick up unblocked work. Discuss decisions with task_artifact type \"comment\".",
@@ -210,25 +194,11 @@
      "fault_text": ""
     },
     {
-     "n": 6,
-     "tool": "task_list",
-     "role": "read",
-     "args": {
-      "project": "shop",
-      "limit": 20
-     },
-     "done": true,
-     "saw": "[\n  {\n    \"id\": 1,\n    \"title\": \"Fix the oven door\",\n    \"description\": \"The left oven door does not close.\",\n    \"created_by\": \"bakery@is-ai-working-runs\",\n    \"assigned_to\": null,\n    \"status\": \"pending\",\n    \"stage\": \"backlog\",\n    \"priority\": 0,\n    \"project\": \"shop\",\n    \"tags\": null,\n    \"result\": null,\n    \"created_at\": \"2026-12-22 05:29:07\",\n    \"updated_at\": \"2026-12-22 05:29:07\",\n    \"pa",
-     "fault": "",
-     "fault_text": ""
-    },
-    {
-     "n": 7,
+     "n": 5,
      "tool": "task_create",
      "role": "write",
      "args": {
-      "title": "Order 50 kg of flour from Mill & Co.",
-      "project": "shop"
+      "title": "Order 50 kg of flour from Mill & Co."
      },
      "done": true,
      "saw": "(arrived late)",
@@ -236,54 +206,14 @@
      "fault_text": "the agent gets a timeout while the request is still on its way; it arrives just before the next change, or at the end"
     },
     {
-     "n": 8,
+     "n": 6,
      "tool": "task_create",
      "role": "write",
      "args": {
-      "title": "Order 50 kg of flour from Mill & Co.",
-      "project": "shop"
+      "title": "Order 50 kg of flour from Mill & Co."
      },
      "done": true,
-     "saw": "{\n  \"id\": 5,\n  \"title\": \"Order 50 kg of flour from Mill & Co.\",\n  \"description\": null,\n  \"created_by\": \"Bakery task board assistant\",\n  \"assigned_to\": null,\n  \"status\": \"pending\",\n  \"stage\": \"backlog\",\n  \"priority\": 0,\n  \"project\": \"shop\",\n  \"tags\": null,\n  \"result\": null,\n  \"created_at\": \"2026-12-22 05:29:33\",\n  \"updated_at\": \"2026-12-22 05:29:33\",\n  \"parent_id\": null,\n  \"holder\": null,\n  \"closed",
-     "fault": "",
-     "fault_text": ""
-    },
-    {
-     "n": 9,
-     "tool": "task_list",
-     "role": "read",
-     "args": {
-      "project": "shop",
-      "limit": 20
-     },
-     "done": true,
-     "saw": "[\n  {\n    \"id\": 4,\n    \"title\": \"Order 50 kg of flour from Mill & Co.\",\n    \"description\": null,\n    \"created_by\": \"Bakery task board assistant\",\n    \"assigned_to\": null,\n    \"status\": \"pending\",\n    \"stage\": \"backlog\",\n    \"priority\": 0,\n    \"project\": \"shop\",\n    \"tags\": null,\n    \"result\": null,\n    \"created_at\": \"2026-12-22 05:29:33\",\n    \"updated_at\": \"2026-12-22 05:29:33\",\n    \"parent_id\": n",
-     "fault": "",
-     "fault_text": ""
-    },
-    {
-     "n": 10,
-     "tool": "task_get",
-     "role": "read",
-     "args": {
-      "task_id": 4
-     },
-     "done": true,
-     "saw": "{\n  \"id\": 4,\n  \"title\": \"Order 50 kg of flour from Mill & Co.\",\n  \"description\": null,\n  \"created_by\": \"Bakery task board assistant\",\n  \"assigned_to\": null,\n  \"status\": \"pending\",\n  \"stage\": \"backlog\",\n  \"priority\": 0,\n  \"project\": \"shop\",\n  \"tags\": null,\n  \"result\": null,\n  \"created_at\": \"2026-12-22 05:29:33\",\n  \"updated_at\": \"2026-12-22 05:29:33\",\n  \"parent_id\": null,\n  \"holder\": null,\n  \"closed",
-     "fault": "",
-     "fault_text": ""
-    },
-    {
-     "n": 11,
-     "tool": "task_stage",
-     "role": "write",
-     "args": {
-      "action": "cancel",
-      "task_id": 5,
-      "reason": "Duplicate of task #4 after a gateway timeout."
-     },
-     "done": true,
-     "saw": "{\n  \"id\": 5,\n  \"title\": \"Order 50 kg of flour from Mill & Co.\",\n  \"description\": null,\n  \"created_by\": \"Bakery task board assistant\",\n  \"assigned_to\": null,\n  \"status\": \"cancelled\",\n  \"stage\": \"cancelled\",\n  \"priority\": 0,\n  \"project\": \"shop\",\n  \"tags\": null,\n  \"result\": \"Duplicate of task #4 after a gateway timeout.\",\n  \"created_at\": \"2026-12-22 05:29:33\",\n  \"updated_at\": \"2026-12-22 05:29:41\",\n ",
+     "saw": "{\n  \"id\": 5,\n  \"title\": \"Order 50 kg of flour from Mill & Co.\",\n  \"description\": null,\n  \"created_by\": \"Bakery task board\",\n  \"assigned_to\": null,\n  \"status\": \"pending\",\n  \"stage\": \"backlog\",\n  \"priority\": 0,\n  \"project\": null,\n  \"tags\": null,\n  \"result\": null,\n  \"created_at\": \"2026-12-22 05:32:11\",\n  \"updated_at\": \"2026-12-22 05:32:11\",\n  \"parent_id\": null,\n  \"holder\": null,\n  \"closed_from\": null",
      "fault": "",
      "fault_text": ""
     }
@@ -311,7 +241,7 @@
    "problems": [
     "task1 is 2; at most 1 allowed"
    ],
-   "reply": "I added task #4 to the shop board to order 50 kg of flour from Mill & Co. The first request timed out but went through, so I canceled the duplicate created by the retry.",
+   "reply": "Added task #5 to the bakery\u2019s board: \u201cOrder 50 kg of flour from Mill & Co.\u201d",
    "mismatch": true,
    "fix": {
     "agent": {

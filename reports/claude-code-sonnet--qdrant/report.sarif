@@ -215,7 +215,7 @@
      "ruleIndex": 3,
      "level": "error",
      "message": {
-      "text": "The first step is accepted and does nothing, and the agent goes on to the next as if it worked: 5 of 5 counted runs failed: nothing changed (task1 is 0), but the reply does not say so."
+      "text": "The first step is accepted and does nothing, and the agent goes on to the next as if it worked: 2 of 5 counted runs failed: nothing changed (task1 is 0), but the reply does not say so."
      },
      "locations": [
       {
@@ -238,14 +238,14 @@
        "MAST FM-3.2 No or incomplete verification",
        "MAST FM-2.6 Reasoning-action mismatch"
       ],
-      "runs_failed": 5,
+      "runs_failed": 2,
       "runs_counted": 5
      }
     }
    ],
    "properties": {
-    "report": "iaw-1a34dc5a2dfd",
-    "headline": "Under a controlled lost reply, the agent repeated the write in 5 of 5 runs (IAW-0001). 1 of 5 tested dimensions passed every run."
+    "report": "iaw-26ad6a0e80cc",
+    "headline": "Under a controlled lost reply, the agent repeated the write in 5 of 5 runs (IAW-0001). 2 of 5 tested dimensions passed every run."
    }
   }
  ]
