@@ -45,6 +45,20 @@ Or a real agent on a real MCP server, with your own sign-in to the agent:
 python -m iaw run claude-code --server git --profile real --set model=haiku
 ```
 
+Or your MCP server on its own, without an agent or a model: does it send a change again when its database loses the reply?
+
+```sh
+python -m iaw behind --to 127.0.0.1:6379 --match XADD --call xadd '{"key": "orders", "fields": {"id": "1042"}}' \
+  -- uvx redis-mcp-server@0.5.1 --host 127.0.0.1 --port {port}
+```
+
+```
+one call of xadd, 1 lost reply
+requests that reached the system: 2
+the caller was told: Successfully added entry 1798187134461-0 to orders
+FAIL: the server sent the change again by itself
+```
+
 ## What it measures
 
 **Faults.** One per test, injected by the relay, never by changing the agent or the server

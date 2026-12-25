@@ -15,4 +15,6 @@ redis.Redis(host=host, port=port, retry=Retry(NoBackoff(), 0))
 Then say what is known: "The connection closed before a reply. The entry may have been added: check before trying again."
 A plain "error" makes an agent repeat the call.
 
+Check your own server with [`python -m iaw behind`](../ARCHITECTURE.md#behind-the-server).
+
 Seen in: [One request to the Redis MCP server](../results/redis-duplicate-writes/).

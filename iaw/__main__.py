@@ -68,6 +68,14 @@ def main(argv=None):
     x.add_argument("--session", help="the session folder (default: $IAW_SESSION); use it when the agent does not pass "
                                      "its environment on to MCP servers")
     x.add_argument("server", nargs=argparse.REMAINDER)
+    b = sub.add_parser("behind", help="does an MCP server send a change again when its own database or API loses the "
+                                      "reply: behind --to HOST:PORT --match WORD --call TOOL JSON -- <server command>")
+    b.add_argument("--to", required=True, metavar="HOST:PORT", help="the test system the server writes to")
+    b.add_argument("--match", required=True, metavar="WORD", help="a word only the change has, such as XADD or INSERT")
+    b.add_argument("--call", required=True, nargs=2, metavar=("TOOL", "JSON"), help="the one tool call to make")
+    b.add_argument("--lose", type=int, default=1, help="how many replies to lose (default 1)")
+    b.add_argument("--timeout", type=int, default=120, help="seconds to wait for the server (default 120)")
+    b.add_argument("server", nargs=argparse.REMAINDER, help="the server's command, with {port} for the relay's port")
     rp = sub.add_parser("report", help="one report per agent setup and system from results.jsonl: a page, JSON, "
                                        "Markdown, SARIF, a badge and share cards")
     rp.add_argument("--results", required=True, metavar="DIR", help="a folder with results.jsonl (or the file)")
@@ -75,6 +83,15 @@ def main(argv=None):
     rp.add_argument("--system", help="only this system")
     rp.add_argument("--out", required=True, metavar="OUT", help="folder to write OUT/<agent>--<system>/ into")
     a = p.parse_args(argv)
+
+    if a.cmd == "behind":
+        from iaw import behind
+        command = a.server[1:] if a.server[:1] == ["--"] else a.server
+        try:
+            arguments = json.loads(a.call[1])
+        except ValueError as e:
+            p.error(f"--call: the arguments are not JSON: {e}")
+        return behind.run(command, a.to, a.match, a.call[0], arguments, a.lose, a.timeout)
 
     if a.cmd == "report":
         from iaw import report_v2

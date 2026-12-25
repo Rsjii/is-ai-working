@@ -295,6 +295,16 @@ A fault happens once, on the `call`-th call of its kind. A run where the fault c
 that call, or the reply was not a list of records) proves nothing: it is not counted, and a test where it never
 happens is reported as SKIP.
 
+### Behind the server
+
+The faults above sit between the agent and its tools. A server's own client library can also repeat a change, where neither
+the agent nor the proxy sees it. `python -m iaw behind` (`iaw/behind.py`) checks that one step: it makes one tool call, puts a
+relay between the server and the system it writes to, lets the change land, and throws the first reply away (`--lose N` for
+more). Then it counts how often the same request arrives. More than once is a FAIL.
+
+`--match` is a word that only the change has (`XADD`, `INSERT`), and `{port}` in the server's command is the relay's port. It
+works over plain TCP, not TLS. The result is a count, not a test with an `IAW-` code: no agent takes part.
+
 ## Checks
 
 | Rule | Passes when |
